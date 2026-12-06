@@ -27,7 +27,7 @@
 | 字段 | 类型 | 说明 | MVP |
 | --- | --- | --- | --- |
 | `card_id` | 字符串 | 本项目给的稳定 id，由主出处生成（如 `arxiv:2401.01234v2#thm-3.2`） | 必有 |
-| `kind` | 枚举 | theorem / lemma / proposition / corollary / definition / conjecture / open_problem（扩展） | 必有 |
+| `kind` | 枚举 | theorem / lemma / proposition / corollary / definition / conjecture / discussion（论坛问答） / open_problem（扩展） | 必有 |
 | `title` | 字符串 | 定理的通用名（如“Banach 不动点定理”），没有就空 | 可选 |
 | `statement_latex` | 字符串 | 原文陈述，LaTeX，宏已展开 | 必有 |
 | `statement_text` | 字符串 | 一句话的自然语言版本（slogan），标明是上游生成还是本项目生成 | 可选 |
@@ -35,7 +35,7 @@
 | `conclusion` | 字符串 | 结论部分 | 尽量有 |
 | `conventions` | 列表 | 记号和全局约定（如“本文环都是交换的”），注明在原文哪一段 | 第二阶段 |
 | `dependencies` | 列表 | 陈述用到的定义，指向其他卡片或外部链接 | 第二阶段 |
-| `source` | 对象 | 主出处：`type`（arxiv / journal / textbook / lean / wiki / notes）、`id`、`version`、`label`（原文编号，如 Theorem 3.2）、`page`、`url`、`doi`、`authors`、`year` | 必有 |
+| `source` | 对象 | 主出处：`type`（arxiv / journal / textbook / lean / wiki / forum / notes）、`id`、`version`、`label`（原文编号，如 Theorem 3.2）、`page`、`url`、`doi`、`authors`、`year` | 必有 |
 | `license` | 对象 | 原文许可（如 CC BY 4.0、Apache-2.0）和必须附带的署名文字 | 必有 |
 | `formal` | 列表 | 对应的 Lean 声明：`name`、`package`、`version`、`type_signature`、`match`（exact / generalization / special_case / related）、`match_evidence` | 有就给 |
 | `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本） | 有就给 |
@@ -85,6 +85,7 @@ flowchart TD
         LS["LeanSearch<br/>Mathlib 自然语言检索"]
         LE["LeanExplore<br/>多个 Lean 包，可本地跑"]
         LG["Loogle<br/>按类型和子表达式精确搜"]
+        SE["Stack Exchange<br/>MathOverflow + Math SE 论坛问答"]
         MT["Matlas（第二阶段）<br/>期刊与教材，先问清条款"]
         NT["私有笔记（第二阶段）<br/>用户自己的讲义，本地索引"]
     end
@@ -100,6 +101,7 @@ flowchart TD
 | `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数 | 3 到 10 张压缩卡片，按相关度排 |
 | `get_card` | `card_id` | 完整卡片 JSON |
 | `find_formal` | 一张卡片或一段陈述 | 候选 Lean 声明及对应程度 |
+| `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题和高票答案摘要、链接、作者署名，提到的定理链到定理卡片 |
 | `search_lean` | Lean 类型或表达式模式 | 直接转给 Loogle 的结果，包成卡片 |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
 
@@ -122,11 +124,13 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | 1 | [TheoremSearch](https://theoremsearch.com)（华盛顿大学） | arXiv 约 920 万条 + ProofWiki、Stacks Project 等约 3.9 万条 | REST `POST api.theoremsearch.com/search`（`query`、`n_results`），MCP 工具 `theorem_search` | 量最大；结果已带原文 LaTeX、定理编号、论文元数据，离卡片最近 |
 | 1 | [LeanSearch](https://leansearch.net/)（北大） | Mathlib | 网页 + API，lean-lsp-mcp 已封装 | 自然语言搜 Mathlib 的主流工具，补上 Lean 那一侧 |
+| 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | 官方 REST API（`api.stackexchange.com`），按关键词、标签搜；不带 key 每天约 300 次，免费注册 key 后约 1 万次（据第三方整理）；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
 | 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib，按类型和子表达式 | `/json?q=…`，作者说格式不保证稳定；代码 Apache-2.0 | agent 手上已有 Lean 目标时最准，接入成本低 |
 | 2 | [LeanExplore](https://pypi.org/project/lean-explore/) | Mathlib、Batteries 等多个 Lean 包 | MCP（`search`、`get_by_id`、`get_dependencies`）；可本地跑 | 有依赖关系，可本地部署，不怕上游挂掉 |
 | 3 | TheoremGraph（同 TheoremSearch 团队） | 约 4.8 万对“论文 ↔ Lean”匹配 | HTTP API + MCP | 现成的对应关系，直接填 `formal` 字段 |
 | 3 | zbMATH Open | 论文级书目和评论 | REST API，数据按 CC BY-SA | 补全出处元数据（期刊版、DOI、MSC 分类），不提供定理 |
 | 第二阶段 | [Matlas](https://matlas.ai/)（北大） | 期刊约 43.5 万篇 + 教材约 1900 本 | 有 API 文档 | 唯一覆盖期刊和教材的；内容来自有版权的 PDF，要先问清能否转用 |
+| 第二阶段 | AoPS、中文论坛（知乎、贴吧等） | 竞赛题讨论、中文问答 | 没查到公开 API，只能抓网页 | 条款和反爬都不友好，先问清条款再定 |
 
 排序的依据：先拿最大、最接近卡片格式的两家把核心流程跑通；有公开代码或可本地部署的排在前面，因为单个维护者的服务随时可能下线。
 
@@ -148,12 +152,13 @@ flowchart TD
 | ProofWiki | 未核实（据我所知是 CC BY-SA 一类） | 接入前查清 |
 | Matlas | 未核实；内容来自期刊和教材 PDF | 先问团队能否转用 |
 
-### 第二阶段：中文讲义、MathOverflow、AoPS
+### 论坛与中文资料
 
-这三类都值得做，但各有限制，所以放在第二阶段，并且分开处理。
+论坛搜索难度差别很大：Stack Exchange 两个站有官方 API，第一版就接；AoPS 和中文论坛没有公开 API，放第二阶段。中文教材和讲义另走私有笔记模式。
 
-- **MathOverflow：** 内容按 CC BY-SA（按发帖时间是 2.5、3.0 或 4.0）。可以引用，但每条都要写明来自 MathOverflow、链到原帖、写出作者名并链到作者主页，派生内容要按相同方式共享。Stack Exchange 2024 年起限制数据导出用于商业 AI，并对不署名的商用应用设限；本项目不商用、带完整署名，属于他们说的不应限制的用途，但最好走官方 API 并控制速率，不批量爬取。
-- **AoPS：** 帖子版权归发帖人，AoPS 有使用许可；服务条款禁止以商业目的复制网站任何部分，没写爬虫条款，但保留限制访问的权利。竞赛题本身的版权还可能属于出题机构。建议只存题目出处和链接，不复制题面和解答，并先在 AoPS 上问清楚（recommended）。
+- **MathOverflow 和 Math Stack Exchange（第一版）：** 内容按 CC BY-SA（按发帖时间是 2.5、3.0 或 4.0）。走官方 API 实时查，不批量下载、不发布数据集。每张问答卡片都要写明来自哪个站、链到原帖、写出作者名并链到作者主页，派生内容按相同方式共享；这些署名信息放进卡片的 `license` 字段，agent 转述时也能带上。Stack Exchange 2024 年起限制数据导出用于商业 AI，并对不署名的商用应用设限；本项目不商用、带完整署名，属于他们说的不应限制的用途。正式接入前读一遍 API 使用条款，并在 stackapps.com 注册免费 key。
+- **AoPS（第二阶段）：** 帖子版权归发帖人，AoPS 有使用许可；服务条款禁止以商业目的复制网站任何部分，没写爬虫条款，但保留限制访问的权利。竞赛题本身的版权还可能属于出题机构。建议只存题目出处和链接，不复制题面和解答，并先在 AoPS 上问清楚（recommended）。
+- **中文论坛（第二阶段）：** 知乎、贴吧这类反爬严，条款基本不允许抓取，暂不接；如果以后做，只做“给出链接”的轻量方式。
 - **中文教材和讲义：** 绝大多数有版权，不能直接收录。可行的路是两条：一是只收作者明确开放许可的讲义（比如 CC 许可的课程笔记）；二是“私有笔记”模式。
 - **私有笔记模式（recommended）：** 用户把自己合法持有的讲义或笔记（PDF、LaTeX、Markdown）交给本地工具，本地抽取成卡片，只存在用户自己机器上，不上传、不分享。这能覆盖中文资料，又不碰版权；卡片 `source.type` 标为 `notes`，`license` 标为 private。
 
@@ -163,7 +168,7 @@ flowchart TD
 
 **基准集：** 人工核对的定理列表，每条有一个查询、标准答案的出处（到定理编号）、完整假设列表，有对应的话加上 Lean 名。
 
-- 第一版 100 条左右，从你自己熟的领域开始（分析、代数、最优化），故意放进容易漏假设的：全局约定里藏着条件、Mathlib 版本更一般、同名定理有多个版本。
+- 第一版 100 条左右，先做分析和线性代数（已定），故意放进容易漏假设的：全局约定里藏着条件、Mathlib 版本更一般、同名定理有多个版本。
 - 查询分三种：自然语言描述、公式、Lean 目标。
 - 基准集本身开源，欢迎别人贡献条目，这也是吸引数学系同学参与的最低门槛方式。
 
@@ -196,7 +201,8 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [ ] 在本机实测各上游，记下真实返回字段和限额
 - [ ] 定 `theorem-card/v0.1` schema（Pydantic + JSON Schema）
 - [ ] 接入 TheoremSearch、LeanSearch，跑通归一化和硬标识去重
-- [ ] MCP server：`search_theorems`、`get_card`、`find_formal`
+- [ ] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名
+- [ ] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`
 - [ ] 出处核验：回 arXiv 源码或 Mathlib 源文件确认陈述和编号存在
 - [ ] 本地 SQLite 缓存
 - [ ] 基准集第一版约 100 条，评测脚本和第一份分数
@@ -213,8 +219,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 **第二阶段：新语料**
 
 - [ ] 私有笔记模式：本地导入 PDF / LaTeX / Markdown 讲义，生成只存在本机的卡片（中文资料从这里起步）
-- [ ] MathOverflow：经官方 API，只收带完整署名的引用
-- [ ] 问过条款后再定是否接 Matlas、AoPS
+- [ ] 问过条款后再定是否接 Matlas、AoPS、中文论坛
 - [ ] 开放许可的中文讲义收录
 
 **可选扩展：未解决问题卡片**
@@ -261,11 +266,11 @@ theorem-cards/
 
 ## 待确认
 
-- **上游接口都没实测。** 云端调不通，接口和字段照各家页面写的；TheoremSearch 页面没列返回字段，LeanExplore 是否要 API key 文档说法不一。
+- **上游接口都没实测。** 云端调不通，接口和字段照各家页面写的；TheoremSearch 页面没列返回字段，LeanExplore 是否要 API key 文档说法不一，Stack Exchange 的每日配额是第三方整理的数字。
 - **各服务都没写使用条款。** 建议给 TheoremSearch 和 LeanSearch 团队各发一封邮件，说明是非商用开源聚合，问能否接入、有没有限额。
 - **ProofWiki 和 Matlas 的内容许可未核实。**
 - **示例卡片是示意。** 里面的教材编号和 Mathlib 名没有对着原书和当前 Mathlib 核过。
-- **需要定：** 第一版基准集从哪几个领域开始。
+- **需要你定：** 第一版基准集已定为分析和线性代数，待定的是两边各分多少条。
 
 ## 来源
 
