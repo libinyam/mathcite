@@ -1,6 +1,7 @@
 # theorem-cards 设计草稿
 
 2026-12-06 · 草稿 v0.1（在线版：Claude Doc《数学定理卡片开源项目 · 设计草稿》）
+2026-12-09 · 草稿 v0.2：参考 [monid](https://github.com/monid-ai/monid) 定下适配器约定、fixture 录制回放和漂移检查；TheoremSearch、LeanSearch、Stack Exchange 已在本机实测，并搭好代码骨架（在线版未同步）
 
 ## 定位
 
@@ -26,19 +27,20 @@
 
 | 字段 | 类型 | 说明 | MVP |
 | --- | --- | --- | --- |
-| `card_id` | 字符串 | 本项目给的稳定 id，由主出处生成（如 `arxiv:2401.01234v2#thm-3.2`） | 必有 |
-| `kind` | 枚举 | theorem / lemma / proposition / corollary / definition / conjecture / discussion（论坛问答） / open_problem（扩展） | 必有 |
+| `schema_version` | 字符串 | 固定为 `theorem-card/v0.1` | 必有 |
+| `card_id` | 字符串 | 本项目给的稳定 id，由主出处生成：`类型:id[版本][#编号]`，如 `arxiv:2401.01234v2#thm-3.2`。没有编号的论文定理用陈述哈希（`#h-…`）；Lean 声明、论坛帖、ProofWiki 页面本身就是一条，不加锚点。规则在 `ids.py`，生成结果由测试钉死 | 必有 |
+| `kind` | 枚举 | theorem / lemma / proposition / corollary / definition / conjecture / discussion（论坛问答） / open_problem（扩展） / other（上游类型对不上时） | 必有 |
 | `title` | 字符串 | 定理的通用名（如“Banach 不动点定理”），没有就空 | 可选 |
-| `statement_latex` | 字符串 | 原文陈述，LaTeX，宏已展开 | 必有 |
-| `statement_text` | 字符串 | 一句话的自然语言版本（slogan），标明是上游生成还是本项目生成 | 可选 |
+| `statement_latex` | 字符串 | 原文陈述，LaTeX；来源是 Lean 时存 Lean 类型原文。设计目标是宏已展开，但 TheoremSearch 给的是未展开的原文，展开要等回原文核验时做 | 必有 |
+| `statement_text` | 字符串 | 一句话的自然语言版本（slogan）；谁写的看 `provenance`（上游名，或 `theorem-cards`） | 可选 |
 | `hypotheses` | 列表 | 拆开的每一条假设：`text`、`origin`（写在陈述里 / 来自上下文的全局约定 / 来自引用的定义） | 尽量有 |
 | `conclusion` | 字符串 | 结论部分 | 尽量有 |
 | `conventions` | 列表 | 记号和全局约定（如“本文环都是交换的”），注明在原文哪一段 | 第二阶段 |
 | `dependencies` | 列表 | 陈述用到的定义，指向其他卡片或外部链接 | 第二阶段 |
-| `source` | 对象 | 主出处：`type`（arxiv / journal / textbook / lean / wiki / forum / notes）、`id`、`version`、`label`（原文编号，如 Theorem 3.2）、`page`、`url`、`doi`、`authors`、`year` | 必有 |
+| `source` | 对象 | 主出处：`type`（arxiv / journal / textbook / lean / wiki / forum / notes）、`id`（不含版本）、`version`、`label`（原文编号，如 Theorem 3.2）、`title`（所在论文、书、Lean 模块或帖子的标题）、`page`、`url`、`doi`、`authors`、`year` | 必有 |
 | `license` | 对象 | 原文许可（如 CC BY 4.0、Apache-2.0）和必须附带的署名文字 | 必有 |
-| `formal` | 列表 | 对应的 Lean 声明：`name`、`package`、`version`、`type_signature`、`match`（exact / generalization / special_case / related）、`match_evidence` | 有就给 |
-| `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本） | 有就给 |
+| `formal` | 列表 | 对应的 Lean 声明：`name`、`package`、`version`、`type_signature`、`url`、`match`（exact / generalization / special_case / related / candidate）、`match_evidence`。`candidate` = 检索召回、还没判断 | 有就给 |
+| `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本）：`card_id`、`source`、`upstream`、`relation`（same = 按硬标识合并 / possibly_same = 只是相似） | 有就给 |
 | `provenance` | 列表 | 每个字段来自哪个上游、何时取的 | 必有 |
 | `verification` | 对象 | 每项核验的状态：出处已打开原文核对 / 假设已从原文抽取 / Lean 对应已类型检查，各为 passed / unverified / failed | 必有 |
 | `notes` | 列表 | 勘误、反例、被推广等提示，带链接 | 后期 |
@@ -47,7 +49,8 @@
 
 ```json
 {
-  "card_id": "textbook:rudin-pma#thm-9.23",
+  "schema_version": "theorem-card/v0.1",
+  "card_id": "textbook:rudin-pma-3e#thm-9.23",
   "kind": "theorem",
   "title": "Contraction mapping principle",
   "statement_latex": "If $X$ is a complete metric space, and if $\\varphi$ is a contraction of $X$ into $X$, then there exists one and only one $x \\in X$ such that $\\varphi(x) = x$.",
@@ -68,7 +71,7 @@
 
 - **输出两种格式**：JSON（给程序）和一段压缩的 Markdown（给 agent 读，省 token）。MCP 默认返回 Markdown，带 `card_id`，要细节再调 `get_card`。
 - **`formal.match` 必须如实。** Mathlib 版本常比论文更一般或换了写法，标成 exact 之前要有证据。
-- **schema 用 JSON Schema 发布并带版本号**（`theorem-card/v0.1`），这样别的项目也能直接产出这种卡片（recommended）。
+- **schema 用 JSON Schema 发布并带版本号**（`theorem-card/v0.1`），这样别的项目也能直接产出这种卡片。已实现：`src/theorem_cards/schema.py` 是唯一定义处，导出到 `schema/theorem-card-v0.1.json`，测试检查两者一致；破坏兼容的改动要升版本号。
 
 ## 架构
 
@@ -100,31 +103,62 @@ flowchart TD
 | --- | --- | --- |
 | `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数 | 3 到 10 张压缩卡片，按相关度排 |
 | `get_card` | `card_id` | 完整卡片 JSON |
-| `find_formal` | 一张卡片或一段陈述 | 候选 Lean 声明及对应程度 |
-| `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题和高票答案摘要、链接、作者署名，提到的定理链到定理卡片 |
+| `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2 |
+| `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题和高票答案摘要、链接、作者署名，提到的定理链到定理卡片（骨架目前只有问题，没有答案） |
 | `search_lean` | Lean 类型或表达式模式 | 直接转给 Loogle 的结果，包成卡片 |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
 
-给 agent 的细节：返回默认很短（陈述、假设、出处、Lean 名各一行），避免把上下文塞满；每张卡片都带 `verification`，让 agent 自己决定敢不敢直接引用；上游超时或限流时照常返回其余结果，并在结果里说明哪家没回。
+给 agent 的细节：返回默认很短（陈述、假设、出处、Lean 名各一行），避免把上下文塞满；每张卡片都带 `verification`，让 agent 自己决定敢不敢直接引用；上游超时或限流时照常返回其余结果，并在结果里说明哪家没回：每次查询都带 `upstreams` 字段，逐家写明 ok / timeout / rate_limited / error、结果数、耗时，有的话再加剩余额度。
+
+工具描述按 monid 的写法：写清这个工具做什么、不做什么、不合适时改用哪个。agent 选工具全看这段文字。
 
 **几处关键做法**
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
 - **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有经过 Lean 类型检查对照的才标 exact（第二阶段）。
 - **核验：** MVP 只做最便宜的一步：打开原文（arXiv 源码或 Mathlib 源文件），确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。
-- **缓存：** 本地 SQLite 缓存上游结果和生成的卡片，带过期时间。这既省上游的限额，也让评测可以复现。
+- **缓存：** 运行时用本地 SQLite 缓存上游结果和生成的卡片，带过期时间，省上游的限额。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
 
-**技术选型：** Python（上游大多给 Python 示例，数学社区也熟），官方 MCP Python SDK，httpx 做并发请求，SQLite 做缓存，卡片格式用 Pydantic 定义并导出 JSON Schema（recommended）。也可以用 TypeScript，MCP 生态同样成熟，但数学用户更少。
+**适配器约定（参考 monid）**
+
+monid 和本项目只在“接很多家上游”这一层重合：它每次挑一家上游、原样返回、按次计费；本项目是多家并发、合并、核验。所以只借它接上游和测试的做法，不借它的编译器、计费和 TypeScript 技术栈。
+
+每个上游一个目录 `adapters/<name>/`，里面是 `adapter.py`、`fixtures/`、`test_adapter.py`。适配器是一份声明加两个纯函数：
+
+```python
+ADAPTER = Adapter(
+    name="theoremsearch",
+    summary="…",                  # 一行，给列表用
+    description="…",              # 做什么、不做什么、该改用哪家
+    docs_url="https://theoremsearch.com",
+    covers=(SourceType.arxiv, SourceType.wiki),
+    terms="…",                    # 内容许可和服务条款，知道多少写多少
+    build_request=build_request,  # Query -> HttpRequest，不做 IO
+    to_records=to_records,        # 解析好的响应 -> list[SourceRecord]，不做 IO
+    timeout_s=30.0,
+    rate_limit=RateLimit(min_interval_s=1.0),
+    auth=None,                    # 或 Auth(env="STACKEXCHANGE_KEY", param="key")
+    notes=("`label` 字段为空，定理编号在 `name` 里", ...),
+)
+```
+
+- **统一执行：** 限速、凭证、超时，以及把失败转成状态，都只在 `run_adapter` 和传输层写一次，每家共用。
+- **失败是数据：** 超时、限流、非 2xx、响应格式变了，都变成 `UpstreamStatus` 返回，不抛异常。
+- **凭证只在传输层加：** 适配器和 fixture 里永远不出现 key。
+- **录制回放：** `theorem-cards record <上游> <场景> --query …` 真调一次，把请求和响应（不含 headers）存成 `fixtures/<场景>.json`。测试从 fixture 回放，不联网。真实错误录不到时手写一份，文件名加 `synthetic-` 前缀。
+- **AGENT.md：** 把它、上游 API 文档和参考适配器（TheoremSearch）一起交给编程 agent，就能写出新适配器。CI 不联网，所以评审只需要看适配器是否如实描述了上游。
+
+**技术选型：** Python（上游大多给 Python 示例，数学社区也熟），官方 MCP Python SDK（已是 2.x，`FastMCP` 改名为 `MCPServer`），httpx 做并发请求，SQLite 做缓存，卡片格式用 Pydantic 定义并导出 JSON Schema。也可以用 TypeScript，MCP 生态同样成熟，但数学用户更少。
 
 ## 上游接入顺序
 
 先接 TheoremSearch 和 LeanSearch：一个管论文、一个管 Mathlib，两家合起来就能做出“论文定理 + 对应 Lean 名”这张最有价值的卡片（recommended）。
 
-| 顺序 | 上游 | 覆盖 | 接口（据官方页面，未实测） | 为什么排这里 |
+| 顺序 | 上游 | 覆盖 | 接口（标“实测”的已于 2026-12-09 在本机调通，其余据官方页面） | 为什么排这里 |
 | --- | --- | --- | --- | --- |
-| 1 | [TheoremSearch](https://theoremsearch.com)（华盛顿大学） | arXiv 约 920 万条 + ProofWiki、Stacks Project 等约 3.9 万条 | REST `POST api.theoremsearch.com/search`（`query`、`n_results`），MCP 工具 `theorem_search` | 量最大；结果已带原文 LaTeX、定理编号、论文元数据，离卡片最近 |
-| 1 | [LeanSearch](https://leansearch.net/)（北大） | Mathlib | 网页 + API，lean-lsp-mcp 已封装 | 自然语言搜 Mathlib 的主流工具，补上 Lean 那一侧 |
-| 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | 官方 REST API（`api.stackexchange.com`），按关键词、标签搜；不带 key 每天约 300 次，免费注册 key 后约 1 万次（据第三方整理）；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
+| 1 | [TheoremSearch](https://theoremsearch.com)（华盛顿大学） | arXiv 约 920 万条 + ProofWiki、Stacks Project 等约 3.9 万条 | **实测：** `POST api.theoremsearch.com/search`，`{"query", "n_results"}`；按 [OpenAPI](https://api.theoremsearch.com/openapi.json) 还能按来源、作者、类型、标签、年份过滤。返回 `theorems[]`，每条有 `name`（定理编号如 “Theorem 1.1”；ProofWiki 则是页面标题）、`body`（原文 LaTeX）、`slogan`、`theorem_type`、`score`、`paper`（`paper_id` 带版本号、作者、年份、链接）。`label` 为空。一次约 3–10 秒。另有 MCP 工具 `theorem_search` | 量最大；结果已带原文 LaTeX、定理编号、论文元数据，离卡片最近 |
+| 1 | [LeanSearch](https://leansearch.net/)（北大） | Mathlib | **实测：** `POST leansearch.net/search`，`{"query": [...], "num_results"}`，每个查询返回一个列表。每条有 `name`、`module_name`、`kind`、`type`、`signature`、`informal_name`、`informal_description`（后两项由 LeanSearch 用模型生成）和 `distance`。结果经过重排，顺序和 `distance` 不一致；不返回 Mathlib 版本 | 自然语言搜 Mathlib 的主流工具，补上 Lean 那一侧 |
+| 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | **实测：** `GET api.stackexchange.com/2.3/search/advanced`，`filter=withbody` 带正文。不带 key 时返回的 `quota_max` 是 300（每 IP 每天）；每个帖子带自己的 `content_license`；限流时返回 HTTP 400 + `error_id` 502，而不是 429。免费注册 key 后的额度据第三方整理约 1 万次；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
 | 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib，按类型和子表达式 | `/json?q=…`，作者说格式不保证稳定；代码 Apache-2.0 | agent 手上已有 Lean 目标时最准，接入成本低 |
 | 2 | [LeanExplore](https://pypi.org/project/lean-explore/) | Mathlib、Batteries 等多个 Lean 包 | MCP（`search`、`get_by_id`、`get_dependencies`）；可本地跑 | 有依赖关系，可本地部署，不怕上游挂掉 |
 | 3 | TheoremGraph（同 TheoremSearch 团队） | 约 4.8 万对“论文 ↔ Lean”匹配 | HTTP API + MCP | 现成的对应关系，直接填 `formal` 字段 |
@@ -134,7 +168,7 @@ flowchart TD
 
 排序的依据：先拿最大、最接近卡片格式的两家把核心流程跑通；有公开代码或可本地部署的排在前面，因为单个维护者的服务随时可能下线。
 
-**接入前要做的：** 云端调不通这些 API（代理拦了），以上接口都是照各家页面写的。建仓库后第一件事，是在本机把每家调一遍，记下真实返回字段和限额。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
+**实测情况：** TheoremSearch、LeanSearch、Stack Exchange 已于 2026-12-09 在本机调通，真实返回录在 `src/theorem_cards/adapters/*/fixtures/`。其余几家（Loogle、LeanExplore、TheoremGraph、zbMATH）接入时走同样的流程：先用 `record` 录 fixture，看清真实字段，再写适配器。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
 
 ## 许可与合规
 
@@ -182,14 +216,19 @@ flowchart TD
 | Lean 对应准确率 | `formal.match` 标的程度是否和人工判断一致，尤其是不能把 related 标成 exact |
 | 核验诚实度 | 标 passed 的字段里有多少其实是错的，目标是 0 |
 
-- CI 里用缓存的上游结果跑评测，保证改代码时分数可比；另定期用实时上游跑一次，看上游有没有变。
 - 拿同一套基准直接测各个上游，结果本身就是对社区有价值的一份对比。
+
+**测试和漂移检查分开（参考 monid）：** 一类问题是“我们的代码对不对”，另一类是“上游有没有变”，两者分开跑，免得上游一改接口，就被误当成我们的 bug。
+
+- **CI（`ci.yml`，每次提交）：** 只回放 fixture，不联网、不要 key。另外检查两件事：`card_id` 的生成结果和 `tests/test_ids.py` 里钉死的值一致（有人引用过的 id 不能变）；导出的 JSON Schema 和 `schema.py` 一致。
+- **漂移检查（`drift.yml`，每周一次，也可手动触发）：** 带 `@pytest.mark.live` 的测试实际调用每家上游，检查返回还能解析成卡片。失败说明上游变了：重新录 fixture，再改适配器。
+- **评测同理：** 用 fixture 跑出可比的分数；用实时上游跑的分数单独报告。
 
 ## 风险
 
-- **上游依赖：** 全部上游都是实验室或个人项目，没有服务承诺，可能改接口、加限额或下线。应对：每个适配器独立、可开关；一家失败不影响其他；优先接能本地部署的（LeanExplore、Loogle）；缓存兼做降级；评测定期抓上游变化。
+- **上游依赖：** 全部上游都是实验室或个人项目，没有服务承诺，可能改接口、加限额或下线。应对：每个适配器独立、可开关；一家失败不影响其他；优先接能本地部署的（LeanExplore、Loogle）；缓存兼做降级；每周的漂移检查会尽早发现上游的变化。
 - **上游自己做了卡片：** 他们迭代很快，可能自己加上假设和 Lean 对应。应对：本项目的价值在跨家统一、公开的卡片格式和评测基准。如果上游直接输出这个格式，恰好是成功。
-- **抽取出错：** 用模型拆假设、判断 Lean 对应都会错。应对：`verification` 如实标注，没核验的就写 unverified；用评测的“核验诚实度”卡住。
+- **抽取出错：** 用模型拆假设、判断 Lean 对应都会错，上游自己的抽取也会错。实测已经碰到一例：TheoremSearch 返回的一条 ProofWiki 陈述丢了 “iff”，成了 “Then $f$ is an injection $f$ is a surjection.”。应对：`verification` 如实标注，没核验的就写 unverified；用评测的“核验诚实度”卡住。
 - **版权：** 见上节。MVP 不发布数据集，风险主要在第二阶段。
 
 ## 路线图
@@ -198,15 +237,16 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 
 **MVP（v0.1）**
 
-- [ ] 在本机实测各上游，记下真实返回字段和限额
-- [ ] 定 `theorem-card/v0.1` schema（Pydantic + JSON Schema）
-- [ ] 接入 TheoremSearch、LeanSearch，跑通归一化和硬标识去重
-- [ ] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名
-- [ ] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`
+- [x] 在本机实测 TheoremSearch、LeanSearch、Stack Exchange，录下 fixture（2026-12-09）
+- [x] 适配器约定、fixture 录制回放、每周漂移检查、AGENT.md 和参考适配器（参考 monid）
+- [x] 定 `theorem-card/v0.1` schema（Pydantic + JSON Schema，测试检查一致）
+- [x] 接入 TheoremSearch、LeanSearch，跑通归一化和硬标识去重
+- [ ] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名（问题搜索和署名已完成，高票答案摘要还没做）
+- [x] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`（`get_card` 暂时只认本次会话里出现过的卡片，等缓存做好）
 - [ ] 出处核验：回 arXiv 源码或 Mathlib 源文件确认陈述和编号存在
 - [ ] 本地 SQLite 缓存
-- [ ] 基准集第一版约 100 条，评测脚本和第一份分数
-- [ ] README、示例、在 Claude Code 里的安装说明
+- [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
+- [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
 
 **v0.2：更全、更准**
 
@@ -247,26 +287,43 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 8. 路线图
 9. 怎么贡献：最低门槛是贡献基准条目；其次是新上游适配器
 
-**仓库结构建议**
+**仓库结构（已按此搭好）**
 
 ```
 theorem-cards/
+  AGENT.md                   # 给编程 agent 和贡献者：适配器约定和不能破坏的规则
   src/theorem_cards/
-    schema.py        # 卡片格式
-    adapters/        # 每个上游一个文件
-    pipeline/        # 归一化、去重、关联、核验
+    schema.py                # 卡片格式（唯一定义处）
+    ids.py                   # card_id 和去重键
+    http.py                  # 请求/响应；live、recording、replay 三种传输
+    adapters/
+      base.py                # 适配器约定 + run_adapter
+      theoremsearch/         # 参考实现：adapter.py、fixtures/、test_adapter.py
+      leansearch/
+      stackexchange/
+    pipeline/                # 并发查询、合并（以后加关联、核验）
+    render.py                # 给 agent 的压缩 Markdown
     mcp_server.py
-    cli.py
+    cli.py                   # search / record / upstreams / export-schema
   schema/theorem-card-v0.1.json
-  bench/             # 基准集和评测脚本
-  docs/design.md     # 本文档
+  tests/                     # card_id 钉死、schema 一致、管线
+  bench/                     # 基准集和评测脚本
+  .github/workflows/         # ci.yml（回放）、drift.yml（每周实时）
+  docs/design.md             # 本文档
 ```
 
 **项目名：** 已定为 `theorem-cards`。
 
 ## 待确认
 
-- **上游接口都没实测。** 云端调不通，接口和字段照各家页面写的；TheoremSearch 页面没列返回字段，LeanExplore 是否要 API key 文档说法不一，Stack Exchange 的每日配额是第三方整理的数字。
+- **上游接口：** TheoremSearch、LeanSearch、Stack Exchange 已实测（2026-12-09）；Loogle、LeanExplore、TheoremGraph、zbMATH 还没测。Stack Exchange 不带 key 每天 300 次已由返回的 `quota_max` 确认；带 key 的额度仍是第三方整理的数字。
+- **实测发现和原设计不一样的地方：**
+  - TheoremSearch 给的是原文 LaTeX：宏没展开，有的以 `\cite{…}` 开头（表示这条是从别处转引的）。“宏已展开”要等回 arXiv 源码核验时做。
+  - TheoremSearch 不返回每篇论文的许可，卡片 `license.spdx` 先留空，只给署名。
+  - ProofWiki 的结果里 `paper_id` 恒为 `"proofwiki"`，具体页面要从链接里取；页面标题就是定理的通用名，填进 `title`。
+  - LeanSearch 不返回 Mathlib 版本，`formal.version` 留空；结果顺序和 `distance` 不一致，所以不从 `distance` 推分数，保留上游给的顺序。
+- **因此对 schema 做的小改动：** `kind` 加 `other`；`source` 加 `title`；`formal.match` 加 `candidate`，`formal` 加 `url`；卡片加 `schema_version`。
+- **代码许可：** 仓库里放的是 Apache-2.0（本文的推荐项）。如果改用 MIT，要改 `LICENSE` 和 `pyproject.toml` 两处。
 - **各服务都没写使用条款。** 建议给 TheoremSearch 和 LeanSearch 团队各发一封邮件，说明是非商用开源聚合，问能否接入、有没有限额。
 - **ProofWiki 和 Matlas 的内容许可未核实。**
 - **示例卡片是示意。** 里面的教材编号和 Mathlib 名没有对着原书和当前 Mathlib 核过。
@@ -274,7 +331,9 @@ theorem-cards/
 
 ## 来源
 
+- [monid](https://github.com/monid-ai/monid)（适配器约定、fixture 录制回放、漂移检查的参考）
 - [TheoremSearch 主页](https://theoremsearch.com)（API 和 MCP 入口）
+- [TheoremSearch OpenAPI](https://api.theoremsearch.com/openapi.json)（`/search` 的请求字段）
 - [TheoremSearch 论文](https://arxiv.org/html/2602.05216v2)（索引字段、覆盖、arXiv 许可筛选）
 - [LeanExplore MCP 文档](https://kellyjdavis.github.io/lean-explore/user-guide/mcp-server)
 - [Loogle 仓库](https://github.com/nomeata/loogle)（JSON 接口、Apache-2.0）
