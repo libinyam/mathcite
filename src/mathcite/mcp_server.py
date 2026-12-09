@@ -11,7 +11,7 @@ from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from .adapters import FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .adapters import AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
 from .http import LiveTransport
 from .pipeline import find_formal as _find_formal
 from .pipeline import search
@@ -54,8 +54,9 @@ async def search_theorems(query: str, limit: int = 5) -> str:
 @server.tool(
     description=(
         "Full JSON of one card returned earlier in this session by search_theorems or "
-        "search_forums: provenance of every field, license and attribution text, "
-        "verification status. Cards are kept in memory for this session only, for now."
+        "search_forums or search_ai_results: provenance of every field, license and attribution text, "
+        "verification status, and for AI-produced results the producer, pinned commit and "
+        "what backs the claim. Cards are kept in memory for this session only, for now."
     )
 )
 def get_card(card_id: str) -> dict[str, Any]:
@@ -100,6 +101,26 @@ async def search_forums(
     adapters = list(FORUM_UPSTREAMS.values()) if site == "both" else [FORUM_UPSTREAMS[site]]
     q = Query(text=query, limit=max(1, min(limit, 10)), tags=tags or [], accepted_only=accepted_only)
     result = await search(adapters, q, _transport)
+    _remember(result.cards)
+    return render_search(result)
+
+
+@server.tool(
+    description=(
+        "Search new results produced by AI systems: the repositories OpenAI, Anthropic and "
+        "Google publish (openai/math, anthropics/formal-math, google/gemini-math, read at pinned "
+        "commits) and the Hexagon preprint server for AI-assisted mathematics. Each card names the "
+        "producer and what backs the claim: 'formal' (the producer publishes a Lean proof), "
+        "'paper' (a manuscript only) or 'claim'; and whether mathcite itself has built the Lean "
+        "proof (almost always not yet). These results are recent and mostly unrefereed: present "
+        "them as claims with their producer, never as established theorems. `formal_only` keeps "
+        "Lean-backed results. Use short key phrases ('Hirsch conjecture', 'zeta zeros'). For "
+        "established results use search_theorems."
+    )
+)
+async def search_ai_results(query: str, limit: int = 5, formal_only: bool = False) -> str:
+    q = Query(text=query, limit=max(1, min(limit, 10)), formal_only=formal_only)
+    result = await search(AI_RESULT_UPSTREAMS, q, _transport)
     _remember(result.cards)
     return render_search(result)
 

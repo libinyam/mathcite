@@ -171,6 +171,38 @@ ADAPTER = Adapter(
 
 **实测情况：** TheoremSearch、LeanSearch、Stack Exchange 已于 2026-12-09 在本机调通，真实返回录在 `src/mathcite/adapters/*/fixtures/`。其余几家（Loogle、LeanExplore、TheoremGraph、zbMATH）接入时走同样的流程：先用 `record` 录 fixture，看清真实字段，再写适配器。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
 
+## AI 产出的结果
+
+2026 年起，AI 实验室开始成批公开 AI 做出的新结果。它们和已发表的定理不同：多数没有同行评审，有的附了 Lean 证明，有的只有论文。mathcite 把它们单独收成一组，卡片上始终写明“谁做的、靠什么支撑”，不和已有定理混在一起。
+
+**来源（2026-12-09 接入）**
+
+| 来源 | 内容 | 接入方式 |
+| --- | --- | --- |
+| [openai/math](https://github.com/openai/math) | 767 篇手稿（`preprints/`），按“家族”整理在 `CONTENTS.md`；`lean/` 里有形式化，`lean/docs/NNN.md` 说明每个家族形式化了什么，`ComparatorChallenges/` 是可机器比对的陈述 | 本地目录：读固定 commit，生成 `catalog.json` |
+| [anthropics/formal-math](https://github.com/anthropics/formal-math) | 6 个 Lean 项目（不是 3 个）：其中 zeta23、3sum-apsp 是别人论文的形式化，其余是 Claude 自己的结果、论文放在同目录；CI 要求挑战文件以外没有 `sorry`，并用 Palomar 的 comparator 比对 | 同上 |
+| [google/gemini-math](https://github.com/google/gemini-math) | 3 篇论文（LaTeX）；2 篇附 Lean 包，用 `#print axioms` 自查，但没写明哪条是论文主定理 | 同上 |
+| [Hexagon](https://hexagonmath.org)（hexagonmath.org） | 类 arXiv 的预印本平台，专收 AI 辅助或 AI 生成的数学论文；有审核但不是同行评审；每篇声明用了哪些 AI 工具、人理解了多少，可附 Palomar / Mathlib 等形式化链接 | 实时 HTTP：`GET /api/v1/works?q=…` |
+
+**三档：生产方自己怎么说（`ai_origin.claim_status`）**
+
+- `formal`：生产方公开了 Lean 证明，并说除挑战陈述外没有 `sorry`。
+- `paper`：只有论文或手稿。
+- `claim`：只有一句声明（目前四个来源里还没有这一档的条目，留给以后接新来源）。
+
+这是生产方的说法，不是 mathcite 的核验。mathcite 自己的结论另放在 `ai_origin.mathcite_build`：只有 `mathcite check-ai-formal` 在固定 commit、生产方指定的 toolchain 下真跑过 `lake build` 并且挑战文件以外没有 `sorry`，才会是 `passed`；结果记在 `ai_results/checks.json`。`verification.formal` 仍然只表示“Lean 陈述和论文陈述对得上”，这件事 build 通过也说明不了。
+
+**固定版本：** 每张卡片带 `repo`、`commit`、`path`、`toolchain` 和 comparator 配置路径。仓库更新后要手动 `mathcite ingest-ai-results` 重建目录再提交，所以引用永远指向一个确定的 commit。生产方文件里链到的 Lean 名一律标 `candidate`：OpenAI 一个家族常有几篇论文共用一份形式化说明，说明里没写哪条陈述对应哪篇，卡片会注明这一点。
+
+**卡片怎么写：** OpenAI 的手稿以摘要为陈述（`kind: other`）；家族标题和概述只在家族只有一篇时才放到卡片上，免得把姊妹篇的结论安到这一篇头上（实测：Landau–Siegel 那篇和 7/8 半平面那篇同属一个家族）。还没写进 `CONTENTS.md` 的 31 篇只有标题。formal-math 用 README 表格里的陈述；gemini-math 取论文里第一个 `theorem` 环境。
+
+**许可：** 三个仓库都是 Apache-2.0，卡片署名写生产方和 commit。OpenAI 的 README 说未形式化的结果可能有问题。Hexagon 每篇自带许可（CC BY 4.0、CC BY-SA 4.0 或 CC0 1.0），没有公布使用条款和限额，适配器按每秒 1 次请求。
+
+**没测到的：**
+
+- Hexagon：云端机器连不上 hexagonmath.org，字段是通过网页抓取读 OpenAPI 和两次返回得到的，fixture 是手写的（`synthetic-shape`）。需要在本机录一次：`python -m mathcite record hexagon happy --query "Hirsch conjecture"`。另外列表接口不带 `formalizations`，所以搜索结果里附了形式化的论文也先显示成 `paper`，要逐篇查详情接口才能分清。
+- `lake build`：云端装不了 elan，`check-ai-formal` 写好了但一次都没跑过，所有卡片的 `mathcite_build` 都是 `unverified`。
+
 ## 许可与合规
 
 原则：MVP 不打包、不发布任何数据集，只在查询时实时取上游结果并转成卡片；每张卡片带自己来源的许可和署名，不给整体数据另定许可。这样风险最低，也最好解释。
@@ -248,6 +280,8 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [ ] 本地 SQLite 缓存
 - [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
+- [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）
+- [ ] 在本机录 Hexagon 的真实 fixture；对 formal-math 六个项目跑一遍 `check-ai-formal`
 
 **v0.2：更全、更准**
 
@@ -302,10 +336,13 @@ mathcite/
       theoremsearch/         # 参考实现：adapter.py、fixtures/、test_adapter.py
       leansearch/
       stackexchange/
+      ai_results/            # 本地目录适配器（不发请求）
+      hexagon/
     pipeline/                # 并发查询、合并（以后加关联、核验）
     render.py                # 给 agent 的压缩 Markdown
     mcp_server.py
-    cli.py                   # search / record / upstreams / export-schema
+    ai_results/              # AI 结果来源：manifest.toml（固定 commit）、catalog.json、checks.json、读取和 lake 检查脚本
+    cli.py                   # search / record / upstreams / export-schema / ingest-ai-results / check-ai-formal
   schema/theorem-card-v0.1.json
   tests/                     # card_id 钉死、schema 一致、管线
   bench/                     # 基准集和评测脚本
@@ -324,6 +361,7 @@ mathcite/
   - ProofWiki 的结果里 `paper_id` 恒为 `"proofwiki"`，具体页面要从链接里取；页面标题就是定理的通用名，填进 `title`。
   - LeanSearch 不返回 Mathlib 版本，`formal.version` 留空；结果顺序和 `distance` 不一致，所以不从 `distance` 推分数，保留上游给的顺序。
 - **因此对 schema 做的小改动：** `kind` 加 `other`；`source` 加 `title`；`formal.match` 加 `candidate`，`formal` 加 `url`；卡片加 `schema_version`。
+- **AI 产出的结果：** Hexagon 接口未实测；`lake build` 检查未跑过；搜索是关键词匹配，等有统一的检索再换。目录 `catalog.json` 约 1.9 MB，随仓库提交，之后如果太大可以改成发布时生成。
 - **代码许可：** 仓库里放的是 Apache-2.0（本文的推荐项）。如果改用 MIT，要改 `LICENSE` 和 `pyproject.toml` 两处。
 - **各服务都没写使用条款。** 建议给 TheoremSearch 和 LeanSearch 团队各发一封邮件，说明是非商用开源聚合，问能否接入、有没有限额。
 - **ProofWiki 和 Matlas 的内容许可未核实。**

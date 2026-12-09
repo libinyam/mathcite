@@ -25,7 +25,9 @@ _ABBREV = {
 
 # Sources whose id already names a single statement (a declaration, a thread,
 # a ProofWiki page or a Stacks tag) need no anchor unless they carry a label.
-_ONE_STATEMENT_PER_ID = {SourceType.lean, SourceType.forum, SourceType.wiki}
+# A preprint without a label stands for the whole manuscript (an AI-result
+# repository entry, a Hexagon work), so its id needs no anchor either.
+_ONE_STATEMENT_PER_ID = {SourceType.lean, SourceType.forum, SourceType.wiki, SourceType.preprint}
 
 
 def label_slug(label: str) -> str:

@@ -46,6 +46,23 @@ def _verification_line(card: Card) -> str:
     return "- verified: " + " · ".join(f"{name} {state}" for name, state in checks.items())
 
 
+def _ai_line(card: Card) -> str | None:
+    """Who produced the result, what backs it, and whether mathcite built the proof itself."""
+    ai = card.ai_origin
+    if ai is None:
+        return None
+    line = f"- ai: {ai.producer} ({ai.contribution}) · backed by: {ai.claim_status}"
+    if ai.paper:
+        line += f" · paper: {ai.paper}"
+    line += f" · built by mathcite: {ai.mathcite_build}"
+    pins = [f"{ai.repo}@{ai.commit[:12]}" if ai.repo and ai.commit else None, ai.toolchain]
+    if any(pins):
+        line += "\n- pinned: " + ", ".join(p for p in pins if p)
+    if ai.formalization_urls:
+        line += "\n- formal proof linked: " + ", ".join(ai.formalization_urls[:2])
+    return line
+
+
 def render_card(number: int, card: Card) -> str:
     head = f"**[{number}] `{card.card_id}`** {card.kind}"
     if card.title:
@@ -64,6 +81,8 @@ def render_card(number: int, card: Card) -> str:
         lines.append("- also in: " + ", ".join(f"`{a.card_id}`" for a in card.also_in[:3]))
     if card.license.spdx:
         lines.append(f"- license: {card.license.spdx}")
+    if ai := _ai_line(card):
+        lines.append(ai)
     lines.append(_verification_line(card))
     return "\n".join(lines)
 
@@ -85,8 +104,14 @@ def render_upstreams(statuses: list[UpstreamStatus]) -> str:
 def render_search(result: SearchResult) -> str:
     out: list[str] = []
     number = 0
-    for heading, types in _GROUPS:
-        cards = [c for c in result.cards if c.source.type in types]
+    # AI-produced results first and on their own, so they are never read as established ones.
+    groups = [("AI-produced results (claims; check before citing)", lambda c: c.ai_origin is not None)]
+    groups += [
+        (heading, lambda c, types=types: c.ai_origin is None and c.source.type in types)
+        for heading, types in _GROUPS
+    ]
+    for heading, belongs in groups:
+        cards = [c for c in result.cards if belongs(c)]
         if not cards:
             continue
         out.append(f"### {heading}")

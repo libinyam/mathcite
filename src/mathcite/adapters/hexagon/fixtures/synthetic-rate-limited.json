@@ -1,0 +1,31 @@
+{
+  "name": "synthetic-rate-limited",
+  "description": "hand-written: HTTP 429. Hexagon documents 429 only for write routes; this exercises the generic path.",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "text": "Hirsch conjecture",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://hexagonmath.org/api/v1/works",
+        "params": {
+          "q": "Hirsch conjecture",
+          "limit": "3"
+        }
+      },
+      "res": {
+        "status": 429,
+        "body": {
+          "error": "Too Many Requests"
+        }
+      }
+    }
+  ]
+}

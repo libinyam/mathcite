@@ -10,7 +10,9 @@ from __future__ import annotations
 from ..ids import dedupe_key, make_card_id
 from ..schema import AlsoIn, Card, Provenance, SourceRecord
 
-_COPIED_FIELDS = ("kind", "title", "statement_latex", "statement_text", "source", "license", "formal")
+_COPIED_FIELDS = (
+    "kind", "title", "statement_latex", "statement_text", "source", "license", "formal", "ai_origin",
+)
 
 
 def _provenance(record: SourceRecord) -> list[Provenance]:
@@ -50,6 +52,7 @@ def build_cards(records: list[SourceRecord]) -> list[Card]:
                 formal=primary.formal,
                 also_in=also_in,
                 provenance=provenance,
+                ai_origin=primary.ai_origin,
             )
         )
     return cards

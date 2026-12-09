@@ -1,0 +1,216 @@
+{
+  "name": "synthetic-shape",
+  "description": "hand-written: the field names Hexagon's /api/v1/works returned when read through a web fetch on 2026-12-09, with placeholder values (not a recording). The second work carries `formalizations`, which the list endpoint did not show but the single-work endpoint does. Replace with a recorded `happy` fixture.",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "text": "Hirsch conjecture",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://hexagonmath.org/api/v1/works",
+        "params": {
+          "q": "Hirsch conjecture",
+          "limit": "3"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "works": [
+            {
+              "identifier": "2612.00001",
+              "title": "Example work with declared tools",
+              "abstract": "Placeholder abstract of Example work with declared tools.",
+              "subject": "math.CO",
+              "authorshipMode": "no-human-author-claimed",
+              "humanUnderstanding": "some",
+              "sponsorUserId": "user_placeholder",
+              "submittingOrganizationId": null,
+              "sponsorName": "Placeholder Sponsor",
+              "orcid": "0000-0000-0000-0000",
+              "status": "published",
+              "createdAt": "2026-12-03 09:13:55",
+              "publishedAt": "2026-12-03 10:30:29",
+              "versionNumber": 1,
+              "versionCreatedAt": "2026-12-03 09:13:55",
+              "comments": null,
+              "pageCount": 9,
+              "doi": null,
+              "arxivId": null,
+              "license": "CC BY 4.0",
+              "tags": [
+                "placeholder"
+              ],
+              "crossListSubjects": [],
+              "authors": [
+                {
+                  "id": "00000000-0000-0000-0000-000000000000",
+                  "name": "Placeholder Author",
+                  "orcid": null,
+                  "affiliation": null,
+                  "claimed": 0,
+                  "contributorKind": "person",
+                  "organizationId": null,
+                  "organizationSlug": null
+                }
+              ],
+              "mscCodes": [
+                "52B05"
+              ],
+              "licenseDetails": {
+                "value": "CC BY 4.0",
+                "name": "placeholder",
+                "url": "https://creativecommons.org/licenses/by/4.0/"
+              },
+              "tools": [
+                {
+                  "provider": "Anthropic",
+                  "name": "Claude Opus",
+                  "version": "5.5"
+                }
+              ],
+              "id": "hexagon:2612.00001v1",
+              "links": {
+                "record": "https://hexagonmath.org/abs/2612.00001v1",
+                "pdf": "https://hexagonmath.org/pdf/2612.00001v1",
+                "source": "https://hexagonmath.org/src/2612.00001v1",
+                "source_tree": "https://hexagonmath.org/api/v1/works/2612.00001v1/source",
+                "api": "https://hexagonmath.org/api/v1/works/2612.00001v1"
+              }
+            },
+            {
+              "identifier": "2612.00002",
+              "title": "Example work linking a formal proof",
+              "abstract": "Placeholder abstract of Example work linking a formal proof.",
+              "subject": "math.CO",
+              "authorshipMode": "no-human-author-claimed",
+              "humanUnderstanding": "none",
+              "sponsorUserId": "user_placeholder",
+              "submittingOrganizationId": null,
+              "sponsorName": "Placeholder Sponsor",
+              "orcid": "0000-0000-0000-0000",
+              "status": "published",
+              "createdAt": "2026-12-03 09:13:55",
+              "publishedAt": "2026-12-03 10:30:29",
+              "versionNumber": 2,
+              "versionCreatedAt": "2026-12-03 09:13:55",
+              "comments": null,
+              "pageCount": 9,
+              "doi": null,
+              "arxivId": null,
+              "license": "CC BY-SA 4.0",
+              "tags": [
+                "placeholder"
+              ],
+              "crossListSubjects": [],
+              "authors": [
+                {
+                  "id": "00000000-0000-0000-0000-000000000000",
+                  "name": "Placeholder Author",
+                  "orcid": null,
+                  "affiliation": null,
+                  "claimed": 0,
+                  "contributorKind": "person",
+                  "organizationId": null,
+                  "organizationSlug": null
+                }
+              ],
+              "mscCodes": [
+                "52B05"
+              ],
+              "licenseDetails": {
+                "value": "CC BY-SA 4.0",
+                "name": "placeholder",
+                "url": "https://creativecommons.org/licenses/by/4.0/"
+              },
+              "tools": [],
+              "id": "hexagon:2612.00002v2",
+              "links": {
+                "record": "https://hexagonmath.org/abs/2612.00002v2",
+                "pdf": "https://hexagonmath.org/pdf/2612.00002v2",
+                "source": "https://hexagonmath.org/src/2612.00002v2",
+                "source_tree": "https://hexagonmath.org/api/v1/works/2612.00002v2/source",
+                "api": "https://hexagonmath.org/api/v1/works/2612.00002v2"
+              },
+              "formalizations": [
+                {
+                  "platform": "Palomar",
+                  "url": "https://palomar-registry.org/entry?id=PLACEHOLDER&version=1"
+                }
+              ]
+            },
+            {
+              "identifier": "2612.00003",
+              "title": "Example withdrawn work",
+              "abstract": "Placeholder abstract of Example withdrawn work.",
+              "subject": "math.CO",
+              "authorshipMode": "no-human-author-claimed",
+              "humanUnderstanding": "all",
+              "sponsorUserId": "user_placeholder",
+              "submittingOrganizationId": null,
+              "sponsorName": "Placeholder Sponsor",
+              "orcid": "0000-0000-0000-0000",
+              "status": "published",
+              "createdAt": "2026-12-03 09:13:55",
+              "publishedAt": "2026-12-03 10:30:29",
+              "versionNumber": 1,
+              "versionCreatedAt": "2026-12-03 09:13:55",
+              "comments": null,
+              "pageCount": 9,
+              "doi": null,
+              "arxivId": null,
+              "license": "CC0 1.0",
+              "tags": [
+                "placeholder"
+              ],
+              "crossListSubjects": [],
+              "authors": [
+                {
+                  "id": "00000000-0000-0000-0000-000000000000",
+                  "name": "Placeholder Author",
+                  "orcid": null,
+                  "affiliation": null,
+                  "claimed": 0,
+                  "contributorKind": "person",
+                  "organizationId": null,
+                  "organizationSlug": null
+                }
+              ],
+              "mscCodes": [
+                "52B05"
+              ],
+              "licenseDetails": {
+                "value": "CC0 1.0",
+                "name": "placeholder",
+                "url": "https://creativecommons.org/licenses/by/4.0/"
+              },
+              "tools": [],
+              "id": "hexagon:2612.00003v1",
+              "links": {
+                "record": "https://hexagonmath.org/abs/2612.00003v1",
+                "pdf": "https://hexagonmath.org/pdf/2612.00003v1",
+                "source": "https://hexagonmath.org/src/2612.00003v1",
+                "source_tree": "https://hexagonmath.org/api/v1/works/2612.00003v1/source",
+                "api": "https://hexagonmath.org/api/v1/works/2612.00003v1"
+              },
+              "withdrawnAt": "2026-12-05 00:00:00"
+            }
+          ],
+          "page": {
+            "limit": 3,
+            "next_cursor": "placeholder",
+            "has_more": true,
+            "total": 7
+          }
+        }
+      }
+    }
+  ]
+}

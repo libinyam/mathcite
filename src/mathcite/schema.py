@@ -48,6 +48,7 @@ class SourceType(StrEnum):
     wiki = "wiki"
     forum = "forum"
     notes = "notes"
+    preprint = "preprint"  # a manuscript outside arXiv: an AI-result repository, Hexagon
 
 
 class Status(StrEnum):
@@ -164,6 +165,70 @@ class Verification(_Model):
     )
 
 
+class ClaimStatus(StrEnum):
+    formal = "formal"
+    paper = "paper"
+    claim = "claim"
+
+
+class AiOrigin(_Model):
+    """Where an AI-produced result comes from and what its producer says backs it.
+
+    `claim_status` is the producer's word, not a check by mathcite: a result the
+    producer calls formally proved is 'formal' even though mathcite has not built
+    it. Whether mathcite built it is `verification.formal` on the card.
+    """
+
+    producer: str = Field(
+        description="Who produced the result or its formalization, as the source states it, "
+        "e.g. 'OpenAI', 'Anthropic (Claude)', 'Google (Gemini)', or the tools a Hexagon "
+        "submitter declared."
+    )
+    contribution: Literal["result", "formalization"] = Field(
+        description="'result': the AI produced the mathematics. 'formalization': the "
+        "mathematics is a human paper and the AI produced its Lean proof."
+    )
+    claim_status: ClaimStatus = Field(
+        description="What the producer offers as backing. 'formal': a Lean proof it says has no "
+        "sorry (and passes its own checker); 'paper': a manuscript only; 'claim': an "
+        "announcement with neither."
+    )
+    repo: str | None = Field(None, description="Git repository, e.g. 'github.com/openai/math'.")
+    commit: str | None = Field(None, description="Commit the card was read at.")
+    path: str | None = Field(None, description="Directory or file of the result in the repository.")
+    toolchain: str | None = Field(
+        None, description="Lean toolchain the producer pins, e.g. 'leanprover/lean4:v4.34.1'."
+    )
+    checker_configs: list[str] = Field(
+        default_factory=list,
+        description="Comparator configurations the producer declares for the result, "
+        "relative to the repository root.",
+    )
+    formalization_urls: list[str] = Field(
+        default_factory=list,
+        description="Formal proofs the source links to elsewhere, e.g. a Palomar registry entry.",
+    )
+    paper: str | None = Field(
+        None,
+        description="The paper the result is from when it is not the source itself, "
+        "e.g. 'arXiv:2608.13637' for a formalization of a human paper.",
+    )
+    human_understanding: str | None = Field(
+        None,
+        description="How much of the work a human submitter declares to understand "
+        "(Hexagon: 'all', 'some' or 'none').",
+    )
+    mathcite_build: Status = Field(
+        Status.unverified,
+        description="Whether mathcite itself built the producer's Lean proof at `commit` with "
+        "`toolchain` and found no sorry outside the challenge statements. 'passed' only "
+        "after such a run; it says nothing about whether the Lean statement matches the paper.",
+    )
+    mathcite_build_detail: str | None = Field(
+        None, description="When and how that build ran, or why it failed."
+    )
+
+
 class Note(_Model):
     text: str
     url: str | None = None
@@ -199,6 +264,11 @@ class Card(_Model):
     provenance: list[Provenance]
     verification: Verification = Field(default_factory=Verification)
     notes: list[Note] = Field(default_factory=list)
+    ai_origin: AiOrigin | None = Field(
+        None,
+        description="Set only on AI-produced results: producer, what backs the claim, and the "
+        "pinned repository, commit and toolchain. Null for every other card.",
+    )
 
 
 def card_json_schema() -> dict[str, Any]:
@@ -233,6 +303,7 @@ class SourceRecord(_Model):
         "Scales differ between upstreams; never compare across them.",
     )
     fetched_at: datetime
+    ai_origin: AiOrigin | None = None
 
 
 class UpstreamState(StrEnum):

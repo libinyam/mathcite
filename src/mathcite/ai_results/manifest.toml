@@ -1,0 +1,30 @@
+# Repositories of AI-produced mathematics that mathcite reads, each pinned to one commit.
+#
+# To move a pin: check out the new commit, run
+#   python -m mathcite ingest-ai-results --checkout <name>=<path> ...
+# review the diff of catalog.json, and commit both files together.
+# Every field below was read from the repository itself at the pinned commit.
+
+[[repo]]
+name = "openai-math"
+url = "https://github.com/openai/math"
+commit = "231fff3d84657fd4e36282e32c099d048bbe6b68"  # 2026-12-04
+license = "Apache-2.0"
+producer = "OpenAI"
+layout = "openai"
+
+[[repo]]
+name = "anthropic-formal-math"
+url = "https://github.com/anthropics/formal-math"
+commit = "6bb031d7ecd6f25331359cd20e5d4333f389da9b"  # 2026-12-02
+license = "Apache-2.0"
+producer = "Anthropic (Claude)"
+layout = "formal-math"
+
+[[repo]]
+name = "gemini-math"
+url = "https://github.com/google/gemini-math"
+commit = "9217eba52368cd368dbaf2632afbbd0f4f0ddbb2"  # 2026-12-07
+license = "Apache-2.0"
+producer = "Google (Gemini)"
+layout = "gemini"

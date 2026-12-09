@@ -2,7 +2,7 @@
 
 给 agent 找可引用的数学出处。mathcite 把散落在几家数学检索服务里的结果，统一成“定理卡片”（theorem card）：完整陈述、可引用的出处（到定理编号）、许可和署名、对应的 Lean 名，以及每一项核验到什么程度。
 
-> **状态：v0.0.1 骨架。** 已接入 TheoremSearch、LeanSearch、MathOverflow / Math Stack Exchange，能搜、能出卡片，但**还没有任何核验**：每张卡片都标 `verified: nothing yet`。设计见 [docs/design.md](docs/design.md)。
+> **状态：v0.0.1 骨架。** 已接入 TheoremSearch、LeanSearch、MathOverflow / Math Stack Exchange，以及 AI 产出的结果（OpenAI、Anthropic、Google 的公开仓库和 Hexagon），能搜、能出卡片，但**还没有任何核验**：每张卡片都标 `verified: nothing yet`。设计见 [docs/design.md](docs/design.md)。
 
 ## 快速开始
 
@@ -17,6 +17,7 @@ python -m pip install -e ".[dev]"
 
 python -m mathcite search "a contraction on a complete metric space has a unique fixed point"
 python -m mathcite search "Banach fixed point counterexample" --upstream mathoverflow
+python -m mathcite search "zeta zeros" --upstream ai_results --formal-only
 python -m mathcite upstreams -v
 ```
 
@@ -28,7 +29,9 @@ python -m mathcite upstreams -v
 claude mcp add mathcite -- /path/to/mathcite/.venv/Scripts/python -m mathcite.mcp_server
 ```
 
-MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`。
+MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`。
+
+`search_ai_results` 搜 AI 做出的新结果，和已有定理分开列。每张卡片写明生产方、固定的 commit，以及支撑程度：`formal`（生产方公开了 Lean 证明）、`paper`（只有论文）或 `claim`；mathcite 自己有没有跑通 Lean 证明另列在 `built by mathcite`。详见 [docs/design.md](docs/design.md#ai-产出的结果)。
 
 ## 卡片格式
 
@@ -41,8 +44,12 @@ MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`。
 | TheoremSearch（华盛顿大学） | arXiv 论文里的定理，以及 ProofWiki、Stacks Project | https://theoremsearch.com |
 | LeanSearch（北京大学） | Mathlib | https://leansearch.net |
 | Stack Exchange API | MathOverflow、Mathematics Stack Exchange（内容按 CC BY-SA） | https://api.stackexchange.com |
+| openai/math | OpenAI 公开的数学手稿和 Lean 形式化（Apache-2.0），读固定 commit | https://github.com/openai/math |
+| anthropics/formal-math | Anthropic 公开的 Lean 项目（Apache-2.0），读固定 commit | https://github.com/anthropics/formal-math |
+| google/gemini-math | Google 公开的 Gemini 数学论文和 Lean 包（Apache-2.0），读固定 commit | https://github.com/google/gemini-math |
+| Hexagon | AI 辅助数学论文的预印本平台（每篇自带 CC 许可） | https://hexagonmath.org |
 
-这些服务都由各自团队维护，本项目只在查询时实时调用，并按各家的许可在卡片里给出署名。
+这些服务都由各自团队维护。在线服务只在查询时实时调用；三个 GitHub 仓库是按固定 commit 读成本地目录（`src/mathcite/ai_results/catalog.json`），并按各家的许可在卡片里给出署名。
 
 ## 测试
 

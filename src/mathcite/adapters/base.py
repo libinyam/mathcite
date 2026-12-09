@@ -32,6 +32,7 @@ class Query(BaseModel):
     limit: int = Field(5, ge=1, le=20)
     tags: list[str] = Field(default_factory=list)
     accepted_only: bool = False
+    formal_only: bool = False  # AI-result sources: only results the producer backs with Lean
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,7 @@ class Adapter:
     docs_url: str
     covers: tuple[SourceType, ...]
     terms: str  # license of the content and terms of the service, as far as known
-    build_request: Callable[[Query], HttpRequest]
+    build_request: Callable[[Query], HttpRequest] | None  # None for a local source
     to_records: Callable[[Any, datetime], list[SourceRecord]]
     home: Path  # the adapter's directory
     timeout_s: float = 20.0
@@ -79,6 +80,14 @@ class Adapter:
     read_quota: Callable[[Any], int | None] | None = None
     notes: tuple[str, ...] = ()  # operational caveats, one fact each
     fixtures_subdir: str = ""
+    # A local source answers from data shipped in the package instead of over HTTP.
+    # It returns the same HttpResponse shape, with fetched_at = when the data was read
+    # from its origin, so the rest of run_adapter treats both kinds alike.
+    local_search: Callable[[Query], HttpResponse] | None = None
+
+    @property
+    def is_local(self) -> bool:
+        return self.local_search is not None
 
     @property
     def fixtures_dir(self) -> Path:
@@ -101,7 +110,6 @@ def _brief(body: Any) -> str:
 
 async def run_adapter(adapter: Adapter, query: Query, transport: Transport) -> AdapterResult:
     """Run one upstream. Its failures come back as data in `status`, never as exceptions."""
-    request = adapter.build_request(query)
     started = time.perf_counter()
 
     def done(state: UpstreamState, records: list[SourceRecord] | None = None, **kw: Any) -> AdapterResult:
@@ -116,12 +124,17 @@ async def run_adapter(adapter: Adapter, query: Query, transport: Transport) -> A
         return AdapterResult(records, status)
 
     try:
-        response = await transport.send(adapter, request)
+        if adapter.local_search is not None:
+            response = adapter.local_search(query)
+        else:
+            response = await transport.send(adapter, adapter.build_request(query))
     except httpx.TimeoutException:
         return done(UpstreamState.timeout, detail=f"no answer within {adapter.timeout_s:g} s")
     except MissingCredential as exc:
         return done(UpstreamState.error, detail=str(exc))
     except httpx.HTTPError as exc:
+        return done(UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
+    except OSError as exc:  # a local source whose data file is missing or unreadable
         return done(UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
 
     quota = None
