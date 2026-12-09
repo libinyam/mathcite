@@ -1,0 +1,94 @@
+{
+  "name": "happy",
+  "description": "live call to math-se, recorded with `theorem-cards record`",
+  "recorded_at": "2026-12-09T07:52:28.538132+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "contraction mapping fixed point",
+    "limit": 2,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.stackexchange.com/2.3/search/advanced",
+        "params": {
+          "order": "desc",
+          "sort": "relevance",
+          "q": "contraction mapping fixed point",
+          "site": "math",
+          "pagesize": "2",
+          "filter": "withbody"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "tags": [
+                "metric-spaces",
+                "fixed-point-theorems",
+                "complete-spaces"
+              ],
+              "owner": {
+                "account_id": 13483767,
+                "reputation": 1341,
+                "user_id": 558071,
+                "user_type": "registered",
+                "profile_image": "https://lh3.googleusercontent.com/-XdUIqdMkCWA/AAAAAAAAAAI/AAAAAAAAAAA/4252rscbv5M/photo.jpg=k-s256",
+                "display_name": "math student",
+                "link": "https://math.stackexchange.com/users/558071/math-student"
+              },
+              "is_answered": false,
+              "view_count": 189,
+              "answer_count": 0,
+              "score": 1,
+              "last_activity_date": 1615883615,
+              "creation_date": 1615882705,
+              "last_edit_date": 1615882913,
+              "question_id": 4063779,
+              "content_license": "CC BY-SA 4.0",
+              "link": "https://math.stackexchange.com/questions/4063779/fx-not-satisfying-contraction-mapping-theorem-but-has-fixed-point",
+              "title": "$f(x)$ not satisfying Contraction Mapping Theorem but has fixed point",
+              "body": "<p>Topology without tears:</p>\n<p>I am asked to show using exercise 2 and 3 that <span class=\"math-container\">$f:\\mathbb{R}\\to \\mathbb{R}$</span> defined as <span class=\"math-container\">$f(x)=\\cos x$</span> does not satisfy the contraction mapping theorem but does have a fixed point.</p>\n<p>Contraction mapping theorem:Let <span class=\"math-container\">$(X,d)$</span> be a complete metric space and <span class=\"math-container\">$f$</span> a contraction mapping of <span class=\"math-container\">$(X,d)$</span> into itself.Then <span class=\"math-container\">$f$</span> has precisely one fixed point.</p>\n<p>Exercise 2:Extend the contraction mapping theorem by showing that if <span class=\"math-container\">$f$</span> is  a mapping of a complete metric space <span class=\"math-container\">$(X,d)$</span> into itself and <span class=\"math-container\">$f^N$</span> is a contraction mapping for some positive integer <span class=\"math-container\">$N$</span>, then <span class=\"math-container\">$f$</span> has precisely one point.</p>\n<p>Exercise 3:Let <span class=\"math-container\">$f:[a,b]\\to[a,b]$</span> be differentiable.Then <span class=\"math-container\">$f$</span> is a contraction if and only if <span class=\"math-container\">$f'(x)\\leq r&lt;1,\\forall x\\in[a,b]$</span></p>\n<p>To say <span class=\"math-container\">$f$</span> does not satisfy Contraction Mapping Theorem,I need to show <span class=\"math-container\">$f$</span> is not a contraction map.\n<span class=\"math-container\">$f'(x)=-\\sin x$</span>. If I use exercise 3,since <span class=\"math-container\">$-1 \\leq -\\sin x\\leq1,\\forall x\\in \\mathbb{R}$</span> can I say <span class=\"math-container\">$\\nexists r\\in(0,1)$</span> such that <span class=\"math-container\">$f'(x)\\leq r&lt; 1$</span> So <span class=\"math-container\">$f$</span> is not a contraction?</p>\n<p>How should  I proceed?How to find <span class=\"math-container\">$N$</span> such that <span class=\"math-container\">$f^{N}$</span> is a contraction?</p>\n"
+            },
+            {
+              "tags": [
+                "real-analysis",
+                "fixed-point-theorems"
+              ],
+              "owner": {
+                "account_id": 3387587,
+                "reputation": 1505,
+                "user_id": 288742,
+                "user_type": "registered",
+                "accept_rate": 75,
+                "profile_image": "https://www.gravatar.com/avatar/ed120f893196214c0d6bbcdff5f2f67f?s=256&d=identicon&r=PG&f=y&so-version=2",
+                "display_name": "user288742",
+                "link": "https://math.stackexchange.com/users/288742/user288742"
+              },
+              "is_answered": false,
+              "view_count": 179,
+              "answer_count": 0,
+              "score": 0,
+              "last_activity_date": 1569709745,
+              "creation_date": 1464739518,
+              "last_edit_date": 1569709745,
+              "question_id": 1807671,
+              "content_license": "CC BY-SA 4.0",
+              "link": "https://math.stackexchange.com/questions/1807671/fixed-point-and-contraction-mapping",
+              "title": "Fixed Point and Contraction Mapping",
+              "body": "<p>Consider $Tf(x) = \\int_0^x e^{-f(s)^2} \\; ds$ for $x \\in [0,\\infty)$. I want to use the contraction mapping theorem to show that $T:C^1([0,\\infty)) \\to C^1([0,\\infty))$ has a unique fixed point.</p>\n\n<p>From the Mean Value Theorem, $\\frac{|e^{-x^2}-e^{-y^2}|}{|x-y|} = |-2c e^{-c^2}| \\le \\sqrt{2/e} &lt; 1$ for some $c$ between $x$ and $y$. </p>\n\n<p>I attempt to replicate this with functions: $\\frac{|e^{-f(s)^2}-e^{-g(s)^2}|}{|f(s)-g(s)|} = |-2c_s e^{-c_s^2}| \\le \\sqrt{2/e}$, where $c_s$ is between $f(s)$ and $g(s)$ and varies with $s$. (Is this OK? I am fairly certain MVT is used, but I don't know if this \"generalization\" is correct.)</p>\n\n<p>Then, we have\n$$\n\\|Tf-Tg\\|_\\infty \\le \\int_0^x | e^{-f(s)^2} - e^{-g(s)^2}| \\; ds\n\\le\n\\int_0^x|f(s)-g(s)| \\sqrt{2/e}\n\\le \\|f-g\\|_\\infty \\sqrt{2/e} \\cdot x\n$$</p>\n\n<p>So if $x &lt; \\sqrt{e/2}$, then this is indeed a contraction. But I can't make any progress when $x \\ge \\sqrt{e/2}$... Would it be sufficient to say there is a solution for $T:C^1((0,\\sqrt{e/2})) \\to C^1((0,\\sqrt{e/2}))?$ and since $C^1((0,\\infty)) \\subset C^1((0,\\sqrt{e/2}))$ we're done?</p>\n"
+            }
+          ],
+          "has_more": true,
+          "quota_max": 300,
+          "quota_remaining": 297
+        }
+      }
+    }
+  ]
+}

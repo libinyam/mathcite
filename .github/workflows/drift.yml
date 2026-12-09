@@ -1,0 +1,26 @@
+name: drift
+
+# Has an upstream changed under us? Calls every upstream for real, once a week.
+# A failure here means an upstream moved (new response shape, new limits, down),
+# not that our code broke. Re-record its fixture with
+#   python -m theorem_cards record <upstream> happy --query "..."
+# then fix the adapter until `python -m pytest` passes again.
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Live upstream tests
+        run: python -m pytest -m live
+        env:
+          THEOREM_CARDS_LIVE: "1"
+          STACKEXCHANGE_KEY: ${{ secrets.STACKEXCHANGE_KEY }}

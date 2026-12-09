@@ -1,0 +1,175 @@
+"""One request/response shape and three transports: live, recording and replay.
+
+Adapters only build an HttpRequest and read a parsed body; they never do IO.
+The transport is the only place that touches the network, and the only place
+that adds credentials, so a recorded fixture can never contain a key.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import time
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Protocol
+
+import httpx
+
+from . import __version__
+
+if TYPE_CHECKING:
+    from .adapters.base import Adapter
+
+USER_AGENT = f"theorem-cards/{__version__}"
+
+
+@dataclass(frozen=True)
+class HttpRequest:
+    method: str
+    url: str
+    params: dict[str, str] | None = None
+    json_body: Any = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"method": self.method, "url": self.url}
+        if self.params:
+            out["params"] = self.params
+        if self.json_body is not None:
+            out["json"] = self.json_body
+        return out
+
+
+@dataclass(frozen=True)
+class HttpResponse:
+    status: int
+    body: Any  # parsed JSON, or the raw text when the body is not JSON
+    fetched_at: datetime
+
+
+class MissingCredential(Exception):
+    pass
+
+
+class ReplayMismatch(AssertionError):
+    """The code now builds a different request than the one recorded.
+
+    This is a failure of our code or of the fixture, never of the upstream, so
+    it is not turned into an UpstreamStatus.
+    """
+
+
+class Transport(Protocol):
+    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse: ...
+
+
+class LiveTransport:
+    """Calls the real upstream, one request at a time per upstream, at its declared pace."""
+
+    def __init__(self) -> None:
+        self._locks: dict[str, asyncio.Lock] = {}
+        self._next_allowed: dict[str, float] = {}
+
+    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+        lock = self._locks.setdefault(adapter.name, asyncio.Lock())
+        async with lock:
+            wait = self._next_allowed.get(adapter.name, 0.0) - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            pause = adapter.rate_limit.min_interval_s
+            try:
+                response = await self._send(adapter, request)
+                pause = max(pause, adapter.rate_limit.backoff_s(response.body))
+                return response
+            finally:
+                self._next_allowed[adapter.name] = time.monotonic() + pause
+
+    async def _send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+        params = dict(request.params or {})
+        if adapter.auth is not None:
+            key = os.environ.get(adapter.auth.env)
+            if key:
+                params[adapter.auth.param] = key
+            elif adapter.auth.required:
+                raise MissingCredential(f"set {adapter.auth.env} to use {adapter.name}")
+        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+        async with httpx.AsyncClient(timeout=adapter.timeout_s, headers=headers) as client:
+            r = await client.request(
+                request.method, request.url, params=params or None, json=request.json_body
+            )
+        try:
+            body = r.json()
+        except ValueError:
+            body = r.text
+        return HttpResponse(r.status_code, body, datetime.now(UTC))
+
+
+@dataclass
+class RecordingTransport:
+    """Live transport that also keeps every exchange, for writing fixtures."""
+
+    inner: LiveTransport = field(default_factory=LiveTransport)
+    calls: list[tuple[HttpRequest, HttpResponse]] = field(default_factory=list)
+
+    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+        response = await self.inner.send(adapter, request)
+        self.calls.append((request, response))
+        return response
+
+
+@dataclass
+class Fixture:
+    """A recorded (or, with a 'synthetic-' name, hand-written) exchange with one upstream."""
+
+    name: str
+    description: str
+    recorded_at: datetime
+    synthetic: bool
+    query: dict[str, Any]
+    calls: list[dict[str, Any]]
+
+    @classmethod
+    def load(cls, path: Path) -> Fixture:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["recorded_at"] = datetime.fromisoformat(data["recorded_at"])
+        return cls(**data)
+
+    def save(self, path: Path) -> None:
+        data = {
+            "name": self.name,
+            "description": self.description,
+            "recorded_at": self.recorded_at.isoformat(),
+            "synthetic": self.synthetic,
+            "query": self.query,
+            "calls": self.calls,
+        }
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+class ReplayTransport:
+    """Answers from fixtures, with no network. Each fixture is used in call order.
+
+    A recorded response of {"timeout": true} replays as a timeout.
+    """
+
+    def __init__(self, fixtures: dict[str, Fixture]) -> None:
+        self._fixtures = fixtures
+        self._queues = {name: list(fx.calls) for name, fx in fixtures.items()}
+
+    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+        queue = self._queues.get(adapter.name)
+        if not queue:
+            raise ReplayMismatch(f"no recorded call left for {adapter.name}")
+        call = queue.pop(0)
+        if call["req"] != request.to_dict():
+            raise ReplayMismatch(
+                f"{adapter.name}: request differs from the fixture\n"
+                f"  recorded: {call['req']}\n  built:    {request.to_dict()}"
+            )
+        res = call["res"]
+        if res.get("timeout"):
+            raise httpx.ReadTimeout("replayed timeout")
+        return HttpResponse(res["status"], res.get("body"), self._fixtures[adapter.name].recorded_at)

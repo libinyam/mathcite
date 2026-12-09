@@ -1,0 +1,29 @@
+{
+  "name": "synthetic-timeout",
+  "description": "hand-written: the upstream does not answer in time.",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "text": "complete metric space contraction has a unique fixed point",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "POST",
+        "url": "https://leansearch.net/search",
+        "json": {
+          "query": [
+            "complete metric space contraction has a unique fixed point"
+          ],
+          "num_results": 3
+        }
+      },
+      "res": {
+        "timeout": true
+      }
+    }
+  ]
+}
