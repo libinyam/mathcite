@@ -4,7 +4,7 @@
   "$defs": {
     "AiOrigin": {
       "additionalProperties": false,
-      "description": "Where an AI-produced result comes from and what its producer says backs it.\n\n`claim_status` is the producer's word, not a check by mathcite: a result the\nproducer calls formally proved is 'formal' even though mathcite has not built\nit. Whether mathcite built it is `verification.formal` on the card.",
+      "description": "Where an AI-produced result comes from and what its producer says backs it.\n\n`claim_status` is the producer's word, backed by the producer's own checks\n(its CI, its comparator configurations). mathcite does not build the Lean\nproofs; it records what the producer says at the pinned commit. It is not\n`verification.formal`, which stays about whether a Lean statement matches\nthe paper's.",
       "properties": {
         "producer": {
           "description": "Who produced the result or its formalization, as the source states it, e.g. 'OpenAI', 'Anthropic (Claude)', 'Google (Gemini)', or the tools a Hexagon submitter declared.",
@@ -562,7 +562,7 @@
         "formal": {
           "$ref": "#/$defs/Status",
           "default": "unverified",
-          "description": "The Lean correspondence was checked by type-checking."
+          "description": "The Lean correspondence was checked by type-checking, as an upstream reports it. mathcite does not build Lean itself."
         }
       },
       "title": "Verification",

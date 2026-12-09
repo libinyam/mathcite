@@ -161,7 +161,8 @@ class Verification(_Model):
     )
     formal: Status = Field(
         Status.unverified,
-        description="The Lean correspondence was checked by type-checking.",
+        description="The Lean correspondence was checked by type-checking, as an upstream "
+        "reports it. mathcite does not build Lean itself.",
     )
 
 
@@ -174,9 +175,11 @@ class ClaimStatus(StrEnum):
 class AiOrigin(_Model):
     """Where an AI-produced result comes from and what its producer says backs it.
 
-    `claim_status` is the producer's word, not a check by mathcite: a result the
-    producer calls formally proved is 'formal' even though mathcite has not built
-    it. Whether mathcite built it is `verification.formal` on the card.
+    `claim_status` is the producer's word, backed by the producer's own checks
+    (its CI, its comparator configurations). mathcite does not build the Lean
+    proofs; it records what the producer says at the pinned commit. It is not
+    `verification.formal`, which stays about whether a Lean statement matches
+    the paper's.
     """
 
     producer: str = Field(
