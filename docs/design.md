@@ -1,7 +1,8 @@
-# theorem-cards 设计草稿
+# mathcite 设计草稿
 
 2026-12-06 · 草稿 v0.1（在线版：Claude Doc《数学定理卡片开源项目 · 设计草稿》）
 2026-12-09 · 草稿 v0.2：参考 [monid](https://github.com/monid-ai/monid) 定下适配器约定、fixture 录制回放和漂移检查；TheoremSearch、LeanSearch、Stack Exchange 已在本机实测，并搭好代码骨架（在线版未同步）
+2026-12-09 · 项目由 theorem-cards 改名为 mathcite；“定理卡片”（`theorem-card/v0.1`）仍是数据格式的名字
 
 ## 定位
 
@@ -32,7 +33,7 @@
 | `kind` | 枚举 | theorem / lemma / proposition / corollary / definition / conjecture / discussion（论坛问答） / open_problem（扩展） / other（上游类型对不上时） | 必有 |
 | `title` | 字符串 | 定理的通用名（如“Banach 不动点定理”），没有就空 | 可选 |
 | `statement_latex` | 字符串 | 原文陈述，LaTeX；来源是 Lean 时存 Lean 类型原文。设计目标是宏已展开，但 TheoremSearch 给的是未展开的原文，展开要等回原文核验时做 | 必有 |
-| `statement_text` | 字符串 | 一句话的自然语言版本（slogan）；谁写的看 `provenance`（上游名，或 `theorem-cards`） | 可选 |
+| `statement_text` | 字符串 | 一句话的自然语言版本（slogan）；谁写的看 `provenance`（上游名，或 `mathcite`） | 可选 |
 | `hypotheses` | 列表 | 拆开的每一条假设：`text`、`origin`（写在陈述里 / 来自上下文的全局约定 / 来自引用的定义） | 尽量有 |
 | `conclusion` | 字符串 | 结论部分 | 尽量有 |
 | `conventions` | 列表 | 记号和全局约定（如“本文环都是交换的”），注明在原文哪一段 | 第二阶段 |
@@ -71,7 +72,7 @@
 
 - **输出两种格式**：JSON（给程序）和一段压缩的 Markdown（给 agent 读，省 token）。MCP 默认返回 Markdown，带 `card_id`，要细节再调 `get_card`。
 - **`formal.match` 必须如实。** Mathlib 版本常比论文更一般或换了写法，标成 exact 之前要有证据。
-- **schema 用 JSON Schema 发布并带版本号**（`theorem-card/v0.1`），这样别的项目也能直接产出这种卡片。已实现：`src/theorem_cards/schema.py` 是唯一定义处，导出到 `schema/theorem-card-v0.1.json`，测试检查两者一致；破坏兼容的改动要升版本号。
+- **schema 用 JSON Schema 发布并带版本号**（`theorem-card/v0.1`），这样别的项目也能直接产出这种卡片。已实现：`src/mathcite/schema.py` 是唯一定义处，导出到 `schema/theorem-card-v0.1.json`，测试检查两者一致；破坏兼容的改动要升版本号。
 
 ## 架构
 
@@ -145,7 +146,7 @@ ADAPTER = Adapter(
 - **统一执行：** 限速、凭证、超时，以及把失败转成状态，都只在 `run_adapter` 和传输层写一次，每家共用。
 - **失败是数据：** 超时、限流、非 2xx、响应格式变了，都变成 `UpstreamStatus` 返回，不抛异常。
 - **凭证只在传输层加：** 适配器和 fixture 里永远不出现 key。
-- **录制回放：** `theorem-cards record <上游> <场景> --query …` 真调一次，把请求和响应（不含 headers）存成 `fixtures/<场景>.json`。测试从 fixture 回放，不联网。真实错误录不到时手写一份，文件名加 `synthetic-` 前缀。
+- **录制回放：** `mathcite record <上游> <场景> --query …` 真调一次，把请求和响应（不含 headers）存成 `fixtures/<场景>.json`。测试从 fixture 回放，不联网。真实错误录不到时手写一份，文件名加 `synthetic-` 前缀。
 - **AGENT.md：** 把它、上游 API 文档和参考适配器（TheoremSearch）一起交给编程 agent，就能写出新适配器。CI 不联网，所以评审只需要看适配器是否如实描述了上游。
 
 **技术选型：** Python（上游大多给 Python 示例，数学社区也熟），官方 MCP Python SDK（已是 2.x，`FastMCP` 改名为 `MCPServer`），httpx 做并发请求，SQLite 做缓存，卡片格式用 Pydantic 定义并导出 JSON Schema。也可以用 TypeScript，MCP 生态同样成熟，但数学用户更少。
@@ -168,7 +169,7 @@ ADAPTER = Adapter(
 
 排序的依据：先拿最大、最接近卡片格式的两家把核心流程跑通；有公开代码或可本地部署的排在前面，因为单个维护者的服务随时可能下线。
 
-**实测情况：** TheoremSearch、LeanSearch、Stack Exchange 已于 2026-12-09 在本机调通，真实返回录在 `src/theorem_cards/adapters/*/fixtures/`。其余几家（Loogle、LeanExplore、TheoremGraph、zbMATH）接入时走同样的流程：先用 `record` 录 fixture，看清真实字段，再写适配器。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
+**实测情况：** TheoremSearch、LeanSearch、Stack Exchange 已于 2026-12-09 在本机调通，真实返回录在 `src/mathcite/adapters/*/fixtures/`。其余几家（Loogle、LeanExplore、TheoremGraph、zbMATH）接入时走同样的流程：先用 `record` 录 fixture，看清真实字段，再写适配器。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
 
 ## 许可与合规
 
@@ -290,9 +291,9 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 **仓库结构（已按此搭好）**
 
 ```
-theorem-cards/
+mathcite/
   AGENT.md                   # 给编程 agent 和贡献者：适配器约定和不能破坏的规则
-  src/theorem_cards/
+  src/mathcite/
     schema.py                # 卡片格式（唯一定义处）
     ids.py                   # card_id 和去重键
     http.py                  # 请求/响应；live、recording、replay 三种传输
@@ -312,7 +313,7 @@ theorem-cards/
   docs/design.md             # 本文档
 ```
 
-**项目名：** 已定为 `theorem-cards`。
+**项目名：** 已定为 `mathcite`（2026-12-09 由 `theorem-cards` 改名）。改名的原因：“cards”容易被理解成背诵用的闪卡，而且它说的是输出格式，没说清用途，也就是给 agent 找可引用的数学出处。“定理卡片”留作数据格式的名字：mathcite 输出 theorem card。
 
 ## 待确认
 

@@ -3,7 +3,7 @@ name: drift
 # Has an upstream changed under us? Calls every upstream for real, once a week.
 # A failure here means an upstream moved (new response shape, new limits, down),
 # not that our code broke. Re-record its fixture with
-#   python -m theorem_cards record <upstream> happy --query "..."
+#   python -m mathcite record <upstream> happy --query "..."
 # then fix the adapter until `python -m pytest` passes again.
 on:
   schedule:
@@ -22,5 +22,5 @@ jobs:
       - name: Live upstream tests
         run: python -m pytest -m live
         env:
-          THEOREM_CARDS_LIVE: "1"
+          MATHCITE_LIVE: "1"
           STACKEXCHANGE_KEY: ${{ secrets.STACKEXCHANGE_KEY }}

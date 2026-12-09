@@ -1,9 +1,9 @@
 import pytest
 
-from theorem_cards.adapters.base import Query
-from theorem_cards.adapters.theoremsearch.adapter import ADAPTER
-from theorem_cards.schema import Kind, SourceType, UpstreamState
-from theorem_cards.testing import live, replay
+from mathcite.adapters.base import Query
+from mathcite.adapters.theoremsearch.adapter import ADAPTER
+from mathcite.schema import Kind, SourceType, UpstreamState
+from mathcite.testing import live, replay
 
 
 def test_happy_maps_numbered_paper_theorems():

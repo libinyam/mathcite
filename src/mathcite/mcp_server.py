@@ -19,13 +19,13 @@ from .render import render_formal, render_search
 from .schema import Card
 
 INSTRUCTIONS = (
-    "theorem-cards returns mathematical statements as cards: the statement, where it is "
+    "mathcite returns mathematical statements as cards: the statement, where it is "
     "stated (paper and theorem number, or Lean name), its license, and how much of it has "
     "been verified. Nothing is verified yet in this version, so treat every card as a lead "
     "to check, not as a citation. Cards are short; get_card gives the full JSON."
 )
 
-server = MCPServer(name="theorem-cards", instructions=INSTRUCTIONS)
+server = MCPServer(name="mathcite", instructions=INSTRUCTIONS)
 _transport = LiveTransport()
 _cards: dict[str, Card] = {}  # until the SQLite cache lands, cards live for this session
 

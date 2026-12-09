@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "theorem-cards"
+name = "mathcite"
 version = "0.0.1"
 description = "One card format over existing math search services: statements, hypotheses, citable sources and Lean names, for agents."
 readme = "README.md"
@@ -19,16 +19,16 @@ dependencies = [
 dev = ["pytest>=8"]
 
 [project.scripts]
-theorem-cards = "theorem_cards.cli:main"
-theorem-cards-mcp = "theorem_cards.mcp_server:main"
+mathcite = "mathcite.cli:main"
+mathcite-mcp = "mathcite.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/theorem_cards"]
+packages = ["src/mathcite"]
 exclude = ["**/test_*.py", "**/fixtures/**"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "src/theorem_cards/adapters"]
+testpaths = ["tests", "src/mathcite/adapters"]
 addopts = "--import-mode=importlib"
 markers = [
-    "live: calls the real upstream service; skipped unless THEOREM_CARDS_LIVE=1",
+    "live: calls the real upstream service; skipped unless MATHCITE_LIVE=1",
 ]

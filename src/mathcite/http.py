@@ -23,7 +23,7 @@ from . import __version__
 if TYPE_CHECKING:
     from .adapters.base import Adapter
 
-USER_AGENT = f"theorem-cards/{__version__}"
+USER_AGENT = f"mathcite/{__version__}"
 
 
 @dataclass(frozen=True)

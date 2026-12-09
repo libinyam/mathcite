@@ -40,7 +40,7 @@ def _cmd_record(args: argparse.Namespace) -> int:
     request, response = transport.calls[-1]
     fixture = Fixture(
         name=args.scenario,
-        description=args.description or f"live call to {adapter.name}, recorded with `theorem-cards record`",
+        description=args.description or f"live call to {adapter.name}, recorded with `mathcite record`",
         recorded_at=response.fetched_at,
         synthetic=False,
         query=query.model_dump(),
@@ -70,7 +70,7 @@ def _cmd_export_schema(args: argparse.Namespace) -> int:
         current = path.read_text(encoding="utf-8") if path.exists() else ""
         if current != text:
             print(
-                f"{path} is out of date: run `theorem-cards export-schema` and commit it "
+                f"{path} is out of date: run `mathcite export-schema` and commit it "
                 f"(and bump SCHEMA_VERSION if the change breaks existing cards)",
                 file=sys.stderr,
             )
@@ -86,7 +86,7 @@ def _cmd_export_schema(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Lean types and LaTeX are full of non-ASCII
-    parser = argparse.ArgumentParser(prog="theorem-cards", description=__doc__)
+    parser = argparse.ArgumentParser(prog="mathcite", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("search", help="search upstreams and print cards")

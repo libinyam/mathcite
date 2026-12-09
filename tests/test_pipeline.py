@@ -1,13 +1,13 @@
 import asyncio
 from datetime import UTC, datetime
 
-from theorem_cards.adapters import LEANSEARCH, THEOREMSEARCH, Query
-from theorem_cards.http import ReplayTransport
-from theorem_cards.pipeline import search
-from theorem_cards.pipeline.merge import build_cards
-from theorem_cards.render import render_search
-from theorem_cards.schema import Kind, License, Source, SourceRecord, UpstreamState
-from theorem_cards.testing import load_fixture
+from mathcite.adapters import LEANSEARCH, THEOREMSEARCH, Query
+from mathcite.http import ReplayTransport
+from mathcite.pipeline import search
+from mathcite.pipeline.merge import build_cards
+from mathcite.render import render_search
+from mathcite.schema import Kind, License, Source, SourceRecord, UpstreamState
+from mathcite.testing import load_fixture
 
 QUERY = Query(text="complete metric space contraction has a unique fixed point", limit=3)
 

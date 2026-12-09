@@ -1,9 +1,9 @@
 import pytest
 
-from theorem_cards.adapters.base import Query
-from theorem_cards.adapters.leansearch.adapter import ADAPTER
-from theorem_cards.schema import Kind, SourceType, UpstreamState
-from theorem_cards.testing import live, replay
+from mathcite.adapters.base import Query
+from mathcite.adapters.leansearch.adapter import ADAPTER
+from mathcite.schema import Kind, SourceType, UpstreamState
+from mathcite.testing import live, replay
 
 
 def test_happy_maps_mathlib_declarations():
