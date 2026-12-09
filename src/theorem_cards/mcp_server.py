@@ -1,0 +1,112 @@
+"""MCP server: the main entry point for agents.
+
+Tool descriptions are written for the agent that picks a tool: what it does,
+what it does not, and which tool to use instead.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+from .adapters import FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .http import LiveTransport
+from .pipeline import find_formal as _find_formal
+from .pipeline import search
+from .render import render_formal, render_search
+from .schema import Card
+
+INSTRUCTIONS = (
+    "theorem-cards returns mathematical statements as cards: the statement, where it is "
+    "stated (paper and theorem number, or Lean name), its license, and how much of it has "
+    "been verified. Nothing is verified yet in this version, so treat every card as a lead "
+    "to check, not as a citation. Cards are short; get_card gives the full JSON."
+)
+
+server = MCPServer(name="theorem-cards", instructions=INSTRUCTIONS)
+_transport = LiveTransport()
+_cards: dict[str, Card] = {}  # until the SQLite cache lands, cards live for this session
+
+
+def _remember(cards: list[Card]) -> None:
+    for card in cards:
+        _cards[card.card_id] = card
+
+
+@server.tool(
+    description=(
+        "Find theorems by meaning. Searches theorem statements in arXiv papers (TheoremSearch) "
+        "and Mathlib declarations (LeanSearch) in parallel and returns short cards: statement, "
+        "source with theorem number, and verification status. Phrase the query as the statement "
+        "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). Paper cards are "
+        "not linked to Lean names yet: call find_formal with a statement for Lean candidates. "
+        "For questions and discussions use search_forums."
+    )
+)
+async def search_theorems(query: str, limit: int = 5) -> str:
+    result = await search(THEOREM_UPSTREAMS, Query(text=query, limit=max(1, min(limit, 10))), _transport)
+    _remember(result.cards)
+    return render_search(result)
+
+
+@server.tool(
+    description=(
+        "Full JSON of one card returned earlier in this session by search_theorems or "
+        "search_forums: provenance of every field, license and attribution text, "
+        "verification status. Cards are kept in memory for this session only, for now."
+    )
+)
+def get_card(card_id: str) -> dict[str, Any]:
+    card = _cards.get(card_id)
+    if card is None:
+        raise ToolError(
+            f"unknown card_id {card_id!r}: only cards returned in this session are available; "
+            "run search_theorems or search_forums first"
+        )
+    return card.model_dump(mode="json")
+
+
+@server.tool(
+    description=(
+        "Candidate Mathlib declarations for a mathematical statement, via LeanSearch. Every "
+        "candidate is marked match: candidate, meaning retrieved by similarity and not judged: "
+        "it may be more general, a special case, or only related. Do not present one as the "
+        "formal version of the statement without comparing the types."
+    )
+)
+async def find_formal(statement: str, limit: int = 5) -> str:
+    candidates, statuses = await _find_formal(statement, _transport, max(1, min(limit, 10)))
+    return render_formal(candidates, statuses)
+
+
+@server.tool(
+    description=(
+        "Search questions on MathOverflow and Mathematics Stack Exchange through the official "
+        "Stack Exchange API. Returns title, question text, link, author and the post's CC BY-SA "
+        "license; keep the attribution when quoting. Answers are not included yet: follow the "
+        "link. Good for research-level questions, counterexamples and 'where is this proved'. "
+        "For theorem statements use search_theorems."
+    )
+)
+async def search_forums(
+    query: str,
+    site: Literal["both", "mathoverflow", "math.stackexchange"] = "both",
+    tags: list[str] | None = None,
+    accepted_only: bool = False,
+    limit: int = 5,
+) -> str:
+    adapters = list(FORUM_UPSTREAMS.values()) if site == "both" else [FORUM_UPSTREAMS[site]]
+    q = Query(text=query, limit=max(1, min(limit, 10)), tags=tags or [], accepted_only=accepted_only)
+    result = await search(adapters, q, _transport)
+    _remember(result.cards)
+    return render_search(result)
+
+
+def main() -> None:
+    server.run()
+
+
+if __name__ == "__main__":
+    main()

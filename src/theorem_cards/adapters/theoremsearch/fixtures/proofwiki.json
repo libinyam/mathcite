@@ -1,0 +1,90 @@
+{
+  "name": "proofwiki",
+  "description": "live call whose hits include a ProofWiki page",
+  "recorded_at": "2026-12-09T07:55:32.824792+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "a linear map between finite-dimensional spaces of equal dimension is injective iff surjective",
+    "limit": 2,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "POST",
+        "url": "https://api.theoremsearch.com/search",
+        "json": {
+          "query": "a linear map between finite-dimensional spaces of equal dimension is injective iff surjective",
+          "n_results": 2
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "theorems": [
+            {
+              "slogan_id": 5213896,
+              "theorem_id": 20273028,
+              "name": "Lemma 1",
+              "body": "(See \\cite{LinearAlgebra}.) Let $V,W$ be two vector spaces and $L:V\\rightarrow W$ be a linear application. If $\\dim (V) = \\dim (W) < \\infty $, then\\[ L \\text{ is injective } \\Leftrightarrow L\\text{ is surjective } \\Leftrightarrow L \\text{ is bijective.} \\]",
+              "slogan": "For finite-dimensional vector spaces of equal dimension, a linear map is injective if and only if it is surjective. This also implies that the map is bijective. The conditions of injectivity and surjectivity are equivalent under these circumstances.",
+              "theorem_type": "lemma",
+              "label": null,
+              "link": null,
+              "paper": {
+                "paper_id": "1809.02020v3",
+                "source": "arXiv",
+                "title": "Characterization of the Principal 3D Slices Related to the Multicomplex Mandelbrot Set",
+                "authors": [
+                  "Guillaume Brouillette",
+                  "Dominic Rochon"
+                ],
+                "link": "http://arxiv.org/abs/1809.02020v3",
+                "summary": null,
+                "journal_ref": null,
+                "primary_category": "math.DS",
+                "categories": [
+                  "math.DS"
+                ],
+                "citations": 0,
+                "year": 2019,
+                "journal_published": true
+              },
+              "similarity": 0.8420274257660869,
+              "score": 0.8420274257660869,
+              "has_metadata": true
+            },
+            {
+              "slogan_id": 11317769,
+              "theorem_id": 26580884,
+              "name": "Linear Transformation from Finite-Dimensional Vector Space is Injective iff Surjective",
+              "body": "Let $K$ be a field. \n\nLet $V$ be a finite dimensional vector space over $K$.\n\nLet $f: V \\to V$ be a linear transformation on $V$.\n\nThen $f$ is an injection $f$ is a surjection.",
+              "slogan": "A linear transformation on a finite-dimensional vector space is injective if and only if it is surjective.",
+              "theorem_type": "theorem",
+              "label": null,
+              "link": null,
+              "paper": {
+                "paper_id": "proofwiki",
+                "source": "ProofWiki",
+                "title": "ProofWiki",
+                "authors": [],
+                "link": "https://proofwiki.org/wiki/Linear_Transformation_from_Finite-Dimensional_Vector_Space_is_Injective_iff_Surjective",
+                "summary": null,
+                "journal_ref": null,
+                "primary_category": null,
+                "categories": [],
+                "citations": 0,
+                "year": null,
+                "journal_published": false
+              },
+              "similarity": 0.8393467105798137,
+              "score": 0.8393467105798137,
+              "has_metadata": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

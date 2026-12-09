@@ -1,0 +1,99 @@
+{
+  "name": "happy",
+  "description": "live call to leansearch, recorded with `theorem-cards record`",
+  "recorded_at": "2026-12-09T07:52:25.137328+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "complete metric space contraction has a unique fixed point",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "POST",
+        "url": "https://leansearch.net/search",
+        "json": {
+          "query": [
+            "complete metric space contraction has a unique fixed point"
+          ],
+          "num_results": 3
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": [
+          [
+            {
+              "result": {
+                "module_name": [
+                  "Mathlib",
+                  "Topology",
+                  "MetricSpace",
+                  "Contracting"
+                ],
+                "kind": "theorem",
+                "name": [
+                  "ContractingWith",
+                  "fixedPoint_unique"
+                ],
+                "signature": "{x} (hx : IsFixedPt f x) : x = fixedPoint f hf",
+                "type": "∀ {α : Type u_1} [inst : MetricSpace α] {K : NNReal} {f : α → α} (hf : ContractingWith K f) [inst_1 : Nonempty α]\n  [inst_2 : CompleteSpace α] {x : α}, Function.IsFixedPt f x → x = ContractingWith.fixedPoint f hf",
+                "value": ":=\n  hf.fixedPoint_unique' hx hf.fixedPoint_isFixedPt",
+                "docstring": null,
+                "informal_name": "Uniqueness of Fixed Point for Contracting Maps",
+                "informal_description": "If $ f $ is a contracting map on a complete metric space and $ x $ is a fixed point of $ f $, then $ x $ is equal to the unique fixed point guaranteed by the Banach Fixed-Point Theorem."
+              },
+              "distance": 0.2076258659362793
+            },
+            {
+              "result": {
+                "module_name": [
+                  "Mathlib",
+                  "Topology",
+                  "MetricSpace",
+                  "Contracting"
+                ],
+                "kind": "definition",
+                "name": [
+                  "ContractingWith",
+                  "efixedPoint'"
+                ],
+                "signature": "{s : Set α} (hsc : IsComplete s) (hsf : MapsTo f s s) (hf : ContractingWith K <| hsf.restrict f s s) (x : α)\n  (hxs : x ∈ s) (hx : edist x (f x) ≠ ∞) : α",
+                "type": "{α : Type u_1} →\n  [inst : EMetricSpace α] →\n    {K : NNReal} →\n      (f : α → α) →\n        {s : Set α} →\n          IsComplete s →\n            (hsf : Set.MapsTo f s s) →\n              ContractingWith K (Set.MapsTo.restrict f s s hsf) → (x : α) → x ∈ s → edist x (f x) ≠ ⊤ → α",
+                "value": ":=\n  Classical.choose <| hf.exists_fixedPoint' hsc hsf hxs hx",
+                "docstring": null,
+                "informal_name": "Fixed Point of a Contracting Map on a Complete Set",
+                "informal_description": "Given a complete subset $ s $ of an extended metric space $ \\alpha $, a contracting map $ f : s \\to s $ with contraction constant $ K < 1 $, and an initial point $ x \\in s $ with finite extended distance $ \\text{edist}(x, f(x)) $, this function returns the unique fixed point $ y \\in s $ of $ f $. The fixed point satisfies: (1) $ f(y) = y $; (2) the sequence of iterates $ f^n(x) $ converges to $ y $; and (3) for all $ n \\in \\mathbb{N} $, $ \\text{edist}(f^n(x), y) \\leq \\text{edist}(x, f(x)) \\cdot \\frac{K^n}{1 - K} $. The value is obtained via the Banach fixed-point theorem."
+              },
+              "distance": 0.22933006286621094
+            },
+            {
+              "result": {
+                "module_name": [
+                  "Mathlib",
+                  "Topology",
+                  "MetricSpace",
+                  "Contracting"
+                ],
+                "kind": "definition",
+                "name": [
+                  "ContractingWith",
+                  "fixedPoint"
+                ],
+                "signature": ": α",
+                "type": "{α : Type u_1} →\n  [inst : MetricSpace α] → {K : NNReal} → (f : α → α) → ContractingWith K f → [Nonempty α] → [CompleteSpace α] → α",
+                "value": ":=\n  efixedPoint f hf _ (edist_ne_top (Classical.choice ‹Nonempty α›) _)",
+                "docstring": null,
+                "informal_name": "Fixed point of a contracting map",
+                "informal_description": "The function returns the unique fixed point $ y $ of the contracting map $ f $, guaranteed by the Banach Fixed-Point Theorem, given an initial point $ x $ with finite extended distance to $ f(x) $."
+              },
+              "distance": 0.1909271478652954
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,567 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/libinyam/theorem-cards/main/schema/theorem-card-v0.1.json",
+  "$defs": {
+    "AlsoIn": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "upstream": {
+          "title": "Upstream",
+          "type": "string"
+        },
+        "relation": {
+          "description": "'same' when merged on a hard identifier, 'possibly_same' when only similar.",
+          "enum": [
+            "same",
+            "possibly_same"
+          ],
+          "title": "Relation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "source",
+        "upstream",
+        "relation"
+      ],
+      "title": "AlsoIn",
+      "type": "object"
+    },
+    "Convention": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the source states it, e.g. 'Section 1.2'.",
+          "title": "Location"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Convention",
+      "type": "object"
+    },
+    "Formal": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Full Lean name, e.g. 'ContractingWith.fixedPoint_unique'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "package": {
+          "description": "Lean package, e.g. 'mathlib4'.",
+          "title": "Package",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Package version or commit, when the upstream reports it.",
+          "title": "Version"
+        },
+        "type_signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type Signature"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "match": {
+          "$ref": "#/$defs/FormalMatch",
+          "description": "How the declaration relates to the card's statement. 'candidate': retrieved by similarity, not judged. 'exact' requires evidence."
+        },
+        "match_evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Match Evidence"
+        }
+      },
+      "required": [
+        "name",
+        "package",
+        "match"
+      ],
+      "title": "Formal",
+      "type": "object"
+    },
+    "FormalMatch": {
+      "enum": [
+        "exact",
+        "generalization",
+        "special_case",
+        "related",
+        "candidate"
+      ],
+      "title": "FormalMatch",
+      "type": "string"
+    },
+    "Hypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/HypothesisOrigin",
+          "description": "Where the hypothesis is stated: in the statement itself, in a global convention of the source, or inside a definition the statement uses."
+        }
+      },
+      "required": [
+        "text",
+        "origin"
+      ],
+      "title": "Hypothesis",
+      "type": "object"
+    },
+    "HypothesisOrigin": {
+      "enum": [
+        "statement",
+        "convention",
+        "definition"
+      ],
+      "title": "HypothesisOrigin",
+      "type": "string"
+    },
+    "Kind": {
+      "enum": [
+        "theorem",
+        "lemma",
+        "proposition",
+        "corollary",
+        "definition",
+        "conjecture",
+        "discussion",
+        "open_problem",
+        "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "License": {
+      "additionalProperties": false,
+      "properties": {
+        "spdx": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SPDX identifier when known, e.g. 'CC-BY-SA-4.0'. Null when the upstream does not report it.",
+          "title": "Spdx"
+        },
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Attribution text that must accompany any reuse.",
+          "title": "Attribution"
+        }
+      },
+      "title": "License",
+      "type": "object"
+    },
+    "Note": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Note",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "upstream": {
+          "description": "Upstream service the field came from, or 'theorem-cards' when this project produced it.",
+          "title": "Upstream",
+          "type": "string"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "upstream",
+        "fetched_at"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/SourceType"
+        },
+        "id": {
+          "description": "Identifier within the source type, without version: '1703.00771', 'mathlib4/ContractingWith.fixedPoint_unique', 'mathoverflow/89670'.",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Version of the source, e.g. 'v2' on arXiv.",
+          "title": "Version"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Numbering in the original, e.g. 'Theorem 3.2'.",
+          "title": "Label"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Title of the paper, book, Lean module or thread that contains the statement.",
+          "title": "Title"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
+        },
+        "authors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Authors",
+          "type": "array"
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SourceType": {
+      "enum": [
+        "arxiv",
+        "journal",
+        "textbook",
+        "lean",
+        "wiki",
+        "forum",
+        "notes"
+      ],
+      "title": "SourceType",
+      "type": "string"
+    },
+    "Status": {
+      "enum": [
+        "passed",
+        "unverified",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "Verification": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Status",
+          "default": "unverified",
+          "description": "The statement and its numbering were found in the original."
+        },
+        "hypotheses": {
+          "$ref": "#/$defs/Status",
+          "default": "unverified",
+          "description": "The hypotheses were extracted from the original and checked complete."
+        },
+        "formal": {
+          "$ref": "#/$defs/Status",
+          "default": "unverified",
+          "description": "The Lean correspondence was checked by type-checking."
+        }
+      },
+      "title": "Verification",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One mathematical statement as it appears in one source, with its counterparts elsewhere.",
+  "properties": {
+    "schema_version": {
+      "const": "theorem-card/v0.1",
+      "default": "theorem-card/v0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "card_id": {
+      "description": "Stable id built from the main source, e.g. 'arxiv:2401.01234v2#thm-3.2'.",
+      "title": "Card Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/Kind"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Common name, e.g. 'Banach fixed-point theorem'.",
+      "title": "Title"
+    },
+    "statement_latex": {
+      "description": "The statement as written in the source, in LaTeX. For source type 'lean' it is the Lean type, verbatim.",
+      "title": "Statement Latex",
+      "type": "string"
+    },
+    "statement_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "One-sentence natural-language version. Its provenance entry says who wrote it.",
+      "title": "Statement Text"
+    },
+    "hypotheses": {
+      "items": {
+        "$ref": "#/$defs/Hypothesis"
+      },
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "conclusion": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Conclusion"
+    },
+    "conventions": {
+      "items": {
+        "$ref": "#/$defs/Convention"
+      },
+      "title": "Conventions",
+      "type": "array"
+    },
+    "dependencies": {
+      "description": "Card ids or URLs of definitions the statement uses.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "license": {
+      "$ref": "#/$defs/License"
+    },
+    "formal": {
+      "items": {
+        "$ref": "#/$defs/Formal"
+      },
+      "title": "Formal",
+      "type": "array"
+    },
+    "also_in": {
+      "items": {
+        "$ref": "#/$defs/AlsoIn"
+      },
+      "title": "Also In",
+      "type": "array"
+    },
+    "provenance": {
+      "items": {
+        "$ref": "#/$defs/Provenance"
+      },
+      "title": "Provenance",
+      "type": "array"
+    },
+    "verification": {
+      "$ref": "#/$defs/Verification"
+    },
+    "notes": {
+      "items": {
+        "$ref": "#/$defs/Note"
+      },
+      "title": "Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "card_id",
+    "kind",
+    "statement_latex",
+    "source",
+    "license",
+    "provenance"
+  ],
+  "title": "theorem-card/v0.1",
+  "type": "object"
+}

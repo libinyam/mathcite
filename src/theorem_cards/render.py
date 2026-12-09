@@ -1,0 +1,123 @@
+"""Compact Markdown for agents: a few lines per card, the full JSON on request (get_card)."""
+
+from __future__ import annotations
+
+from .schema import Card, Formal, SearchResult, Source, SourceType, Status, UpstreamState, UpstreamStatus
+
+_GROUPS = (
+    ("Papers and references", {SourceType.arxiv, SourceType.journal, SourceType.textbook, SourceType.wiki, SourceType.notes}),
+    ("Lean / Mathlib", {SourceType.lean}),
+    ("Forums", {SourceType.forum}),
+)
+
+
+def _clip(text: str, limit: int) -> str:
+    flat = " ".join(text.split())
+    return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
+
+
+def _authors(names: list[str]) -> str:
+    if len(names) > 3:
+        return f"{names[0]} et al."
+    return ", ".join(names)
+
+
+def cite_line(source: Source) -> str:
+    parts = []
+    if source.label:
+        parts.append(source.label)
+    who = " ".join(p for p in (_authors(source.authors), f"({source.year})" if source.year else "") if p)
+    if who:
+        parts.append(who)
+    if source.title:
+        parts.append(f"*{source.title}*")
+    if source.type == SourceType.arxiv:
+        parts.append(f"arXiv:{source.id}{source.version or ''}")
+    if source.url:
+        parts.append(source.url)
+    return ", ".join(parts) or f"{source.type}:{source.id}"
+
+
+def _verification_line(card: Card) -> str:
+    v = card.verification
+    checks = {"source": v.source, "hypotheses": v.hypotheses, "formal": v.formal}
+    if all(state == Status.unverified for state in checks.values()):
+        return "- verified: nothing yet"
+    return "- verified: " + " · ".join(f"{name} {state}" for name, state in checks.items())
+
+
+def render_card(number: int, card: Card) -> str:
+    head = f"**[{number}] `{card.card_id}`** {card.kind}"
+    if card.title:
+        head += f" · {card.title}"
+    lines = [head]
+    if card.source.type == SourceType.lean:
+        lines.append(f"`{_clip(card.statement_latex, 300)}`")
+    else:
+        lines.append(f"> {_clip(card.statement_latex, 400)}")
+    if card.statement_text:
+        lines.append(f"- in words: {_clip(card.statement_text, 200)}")
+    lines.append(f"- source: {cite_line(card.source)}")
+    if card.formal:
+        lines.append("- lean: " + ", ".join(f"`{f.name}` ({f.match})" for f in card.formal[:3]))
+    if card.also_in:
+        lines.append("- also in: " + ", ".join(f"`{a.card_id}`" for a in card.also_in[:3]))
+    if card.license.spdx:
+        lines.append(f"- license: {card.license.spdx}")
+    lines.append(_verification_line(card))
+    return "\n".join(lines)
+
+
+def render_upstreams(statuses: list[UpstreamStatus]) -> str:
+    parts = []
+    for s in statuses:
+        if s.state == UpstreamState.ok:
+            text = f"{s.upstream} ok ({s.results} results"
+            if s.latency_ms is not None:
+                text += f", {s.latency_ms / 1000:.1f} s"
+            text += ")"
+        else:
+            text = f"{s.upstream} {s.state}" + (f" ({s.detail})" if s.detail else "")
+        parts.append(text)
+    return "upstreams: " + " · ".join(parts)
+
+
+def render_search(result: SearchResult) -> str:
+    out: list[str] = []
+    number = 0
+    for heading, types in _GROUPS:
+        cards = [c for c in result.cards if c.source.type in types]
+        if not cards:
+            continue
+        out.append(f"### {heading}")
+        for card in cards:
+            number += 1
+            out.append(render_card(number, card))
+    if not out:
+        out.append("No cards found.")
+    out.append("---")
+    out.append(render_upstreams(result.upstreams))
+    if result.cards:
+        out.append("Full card JSON: get_card(card_id).")
+    return "\n\n".join(out)
+
+
+def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> str:
+    out = []
+    for i, f in enumerate(candidates, 1):
+        line = f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}"
+        if f.type_signature:
+            line += f"\n`{_clip(f.type_signature, 300)}`"
+        if f.url:
+            line += f"\n- docs: {f.url}"
+        out.append(line)
+    if not out:
+        out.append("No Lean candidates found.")
+    out.append("---")
+    out.append(render_upstreams(statuses))
+    out.append(
+        "Every candidate is 'candidate': retrieved by similarity, not judged. It may be more "
+        "general, a special case, or only related. Compare the types before treating one as "
+        "the formal version."
+    )
+    return "\n\n".join(out)

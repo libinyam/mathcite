@@ -1,0 +1,96 @@
+{
+  "name": "happy",
+  "description": "live call to mathoverflow, recorded with `theorem-cards record`",
+  "recorded_at": "2026-12-09T07:52:26.784991+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "contraction mapping fixed point",
+    "limit": 2,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.stackexchange.com/2.3/search/advanced",
+        "params": {
+          "order": "desc",
+          "sort": "relevance",
+          "q": "contraction mapping fixed point",
+          "site": "mathoverflow",
+          "pagesize": "2",
+          "filter": "withbody"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "tags": [
+                "fixed-point-theorems",
+                "fa.functional-analysis"
+              ],
+              "owner": {
+                "account_id": 2945016,
+                "reputation": 961,
+                "user_id": 7646,
+                "user_type": "registered",
+                "accept_rate": 71,
+                "profile_image": "https://www.gravatar.com/avatar/d74819a901611fb33f283a95dd4ed14a?s=256&d=identicon&r=PG&f=y&so-version=2",
+                "display_name": "Oleg",
+                "link": "https://mathoverflow.net/users/7646/oleg"
+              },
+              "is_answered": true,
+              "view_count": 4586,
+              "accepted_answer_id": 89716,
+              "answer_count": 1,
+              "score": 5,
+              "last_activity_date": 1330417971,
+              "creation_date": 1330353322,
+              "last_edit_date": 1330417971,
+              "question_id": 89670,
+              "content_license": "CC BY-SA 3.0",
+              "link": "https://mathoverflow.net/questions/89670/contraction-mapping-with-no-fixed-point",
+              "title": "Contraction mapping with no fixed point",
+              "body": "<p>I am interested in constructing the following \"counter-example\" to the Banach's fixed point theorem.</p>\n\n<p>Let $K=$ {$ g\\in L_1: \\|g\\|=1, g(\\cdot)\\ge0 $}.\n Clearly, $K$ is not a compact and $K$ is <s> not </s>  closed.</p>\n\n<p><s>My</s> A question is: is it possible to construct a [<em>edit</em>] <em>nonexpansive</em> mapping $f: K\\to K$  with no fixed point? (   i.e. a mapping $f$ such that [<em>edit</em>] for all $x\\neq y\\in K$ one has $\\|f(x)-f(y)\\| &lt;  \\|x-y\\|$. )</p>\n"
+            },
+            {
+              "tags": [
+                "fa.functional-analysis",
+                "mg.metric-geometry",
+                "ds.dynamical-systems",
+                "contraction-mapping"
+              ],
+              "owner": {
+                "account_id": 3475979,
+                "reputation": 1095,
+                "user_id": 129192,
+                "user_type": "registered",
+                "profile_image": "https://www.gravatar.com/avatar/f21f49eb47f3d9283aabe3eb910648b7?s=256&d=identicon&r=PG&f=y&so-version=2",
+                "display_name": "user918212",
+                "link": "https://mathoverflow.net/users/129192/user918212"
+              },
+              "is_answered": false,
+              "view_count": 188,
+              "answer_count": 0,
+              "score": 1,
+              "last_activity_date": 1589062515,
+              "creation_date": 1589037876,
+              "last_edit_date": 1589062515,
+              "question_id": 359824,
+              "content_license": "CC BY-SA 4.0",
+              "link": "https://mathoverflow.net/questions/359824/determining-the-behavior-of-a-contraction-mapping-with-undefined-points",
+              "title": "Determining the behavior of a contraction mapping with undefined points",
+              "body": "<p>Label <span class=\"math-container\">$X$</span> as the real interval <span class=\"math-container\">$[0, a]$</span> where <span class=\"math-container\">$a \\in \\mathbb{R}^+$</span>, so that <span class=\"math-container\">$\\text{int}(X) = (0, a)$</span> labels the interior of <span class=\"math-container\">$X$</span> and <span class=\"math-container\">$\\partial X$</span> labels the boundary of <span class=\"math-container\">$X$</span>.  I have a function <span class=\"math-container\">$f:\\text{int}(X) \\rightarrow \\text{int}(X)$</span> that is well defined on the interior of <span class=\"math-container\">$X$</span>, but ambiguous on the boundary of <span class=\"math-container\">$X$</span>; that is <span class=\"math-container\">$f(\\partial X)$</span> is not a defined mapping action.  </p>\n\n<p>Further, the system has the following properties: <span class=\"math-container\">$f$</span> is a contraction mapping over <span class=\"math-container\">$\\text{int}(X)$</span>, and if <span class=\"math-container\">$a$</span> is <em>not</em> a positive integer, then sequential application of <span class=\"math-container\">$f$</span> over any point <span class=\"math-container\">$x \\in \\text{int}(X)$</span> will converge to a fixed point in <span class=\"math-container\">$\\text{int}(X)$</span>.  However if <span class=\"math-container\">$a \\in \\mathbb{N}^+$</span>, then application of <span class=\"math-container\">$f$</span> over any point <span class=\"math-container\">$x \\in \\text{int}(X)$</span> will converge to a boundary value in <span class=\"math-container\">$\\partial X$</span>.  </p>\n\n<p>As such, I have a fixed map <span class=\"math-container\">$f$</span> defined over a fixed interval <span class=\"math-container\">$(0, a)$</span> where the limiting behavior of <span class=\"math-container\">$f$</span> over initial point <span class=\"math-container\">$x \\in (0, a)$</span> is determined by parameter <span class=\"math-container\">$a$</span>.  If <span class=\"math-container\">$a$</span> is a positive integer, iteration of <span class=\"math-container\">$f$</span> will converge to either 0 or <span class=\"math-container\">$a$</span>, where <span class=\"math-container\">$f$</span> is not defined.  </p>\n\n<p>I want to prove that sequential application of <span class=\"math-container\">$f$</span> over <span class=\"math-container\">$x \\in \\text{int}(X)$</span> will converge to a fixed point in <span class=\"math-container\">$\\text{int}(X)$</span> if <span class=\"math-container\">$a \\in \\mathbb{R}^+ \\setminus \\mathbb{N}^+$</span>.  I am wondering if I can use the contraction mapping theorem to achieve this aim.  After all, the contraction mapping theorem requires that the space is complete, however if action of <span class=\"math-container\">$f$</span> is only defined over <span class=\"math-container\">$(0, a)$</span> rather than <span class=\"math-container\">$[0, a]$</span> then the space is not complete and the theorem cannot be invoked.</p>\n\n<p>Does anyone know how I can then adequately set up this problem to eventually prove that iteration of <span class=\"math-container\">$f$</span> over <span class=\"math-container\">$\\text{int}(X)$</span> will converge to a fixed point in <span class=\"math-container\">$\\text{int}(X)$</span> if <span class=\"math-container\">$a \\in \\mathbb{R}^+ \\setminus \\mathbb{N}^+$</span> using the contraction mapping theorem or something else?</p>\n\n<p>Edit: Consider the following Theorem (<em>Topology</em>, Gamelin, Green) which will allow me to reword the above in a different way.</p>\n\n<p><strong>Theorem:</strong> <em>Let <span class=\"math-container\">$X$</span> be a complete metric space with metric <span class=\"math-container\">$d$</span>, and let <span class=\"math-container\">$S$</span> be a metric space.  Let <span class=\"math-container\">$c$</span> be a fixed constant with <span class=\"math-container\">$0 &lt; c &lt; 1$</span>.  Suppose that <span class=\"math-container\">$(s, x) \\rightarrow \\Phi_s(x)$</span> is a continuous function from <span class=\"math-container\">$S\\times X$</span> to <span class=\"math-container\">$X$</span> such that \n<span class=\"math-container\">$$\nd(\\Phi_s(x), \\Phi_s(y)) \\leq cd(x, y)\n$$</span>\nfor <span class=\"math-container\">$x, y \\in X, s \\in S$</span>.  Then for each <span class=\"math-container\">$s \\in S$</span>, there is a unique point <span class=\"math-container\">$x_s^* \\in X$</span> such that <span class=\"math-container\">$\\Phi_s(x_s^*) = x_s^*$</span>.  Furthermore, <span class=\"math-container\">$x_s^*$</span> depends continuously on <span class=\"math-container\">$S$</span>.</em></p>\n\n<p>Now, given the above theorem, we can let <span class=\"math-container\">$a$</span> be the continuous parameter <span class=\"math-container\">$s$</span> as stated in the above theorem, and I am now studying a function <span class=\"math-container\">$\\Phi_a: (0, a) \\rightarrow (0, a)$</span> where the fixed point <span class=\"math-container\">$x_a^*$</span> does not depend continuously on <span class=\"math-container\">$a$</span>, but rather depends <em>piecewise discontinuously</em> on <span class=\"math-container\">$a$</span>, and clearly <span class=\"math-container\">$(0, a)$</span> is not a complete metric space as required.</p>\n\n<p>As such, If I was to first establish that iteration of <span class=\"math-container\">$\\Phi_a$</span> is undefined when <span class=\"math-container\">$a \\in \\mathbb{N}^+$</span>, could I then apply the above theorem for all <span class=\"math-container\">$a \\in \\mathbb{R}^+ \\setminus \\mathbb{N}^+$</span> and put <span class=\"math-container\">$\\Phi_a: [0, a] \\rightarrow [0, a]$</span> so that we have a complete metric space and the behavior of the map is well defined for all such values of <span class=\"math-container\">$a$</span>?</p>\n"
+            }
+          ],
+          "has_more": true,
+          "quota_max": 300,
+          "quota_remaining": 298
+        }
+      }
+    }
+  ]
+}

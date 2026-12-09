@@ -1,0 +1,259 @@
+"""The theorem card format, theorem-card/v0.1.
+
+Defined once here and exported to schema/theorem-card-v0.1.json with
+`theorem-cards export-schema`. CI fails when the two disagree, so a change here
+ships with a re-export, and a breaking change with a new SCHEMA_VERSION.
+
+Rule for every field: if no upstream gave it and no check produced it, leave it
+empty. A card that looks complete but is missing a hypothesis is worse than a
+card with a blank.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SCHEMA_VERSION = "theorem-card/v0.1"
+SCHEMA_ID = (
+    "https://raw.githubusercontent.com/libinyam/theorem-cards/main/"
+    "schema/theorem-card-v0.1.json"
+)
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Kind(StrEnum):
+    theorem = "theorem"
+    lemma = "lemma"
+    proposition = "proposition"
+    corollary = "corollary"
+    definition = "definition"
+    conjecture = "conjecture"
+    discussion = "discussion"
+    open_problem = "open_problem"
+    other = "other"
+
+
+class SourceType(StrEnum):
+    arxiv = "arxiv"
+    journal = "journal"
+    textbook = "textbook"
+    lean = "lean"
+    wiki = "wiki"
+    forum = "forum"
+    notes = "notes"
+
+
+class Status(StrEnum):
+    passed = "passed"
+    unverified = "unverified"
+    failed = "failed"
+
+
+class HypothesisOrigin(StrEnum):
+    statement = "statement"
+    convention = "convention"
+    definition = "definition"
+
+
+class FormalMatch(StrEnum):
+    exact = "exact"
+    generalization = "generalization"
+    special_case = "special_case"
+    related = "related"
+    candidate = "candidate"
+
+
+class Source(_Model):
+    type: SourceType
+    id: str = Field(
+        description="Identifier within the source type, without version: "
+        "'1703.00771', 'mathlib4/ContractingWith.fixedPoint_unique', "
+        "'mathoverflow/89670'."
+    )
+    version: str | None = Field(None, description="Version of the source, e.g. 'v2' on arXiv.")
+    label: str | None = Field(None, description="Numbering in the original, e.g. 'Theorem 3.2'.")
+    title: str | None = Field(
+        None,
+        description="Title of the paper, book, Lean module or thread that contains the statement.",
+    )
+    page: str | None = None
+    url: str | None = None
+    doi: str | None = None
+    authors: list[str] = Field(default_factory=list)
+    year: int | None = None
+
+
+class License(_Model):
+    spdx: str | None = Field(
+        None,
+        description="SPDX identifier when known, e.g. 'CC-BY-SA-4.0'. "
+        "Null when the upstream does not report it.",
+    )
+    attribution: str | None = Field(
+        None, description="Attribution text that must accompany any reuse."
+    )
+
+
+class Hypothesis(_Model):
+    text: str
+    origin: HypothesisOrigin = Field(
+        description="Where the hypothesis is stated: in the statement itself, in a "
+        "global convention of the source, or inside a definition the statement uses."
+    )
+
+
+class Convention(_Model):
+    text: str
+    location: str | None = Field(
+        None, description="Where the source states it, e.g. 'Section 1.2'."
+    )
+
+
+class Formal(_Model):
+    name: str = Field(description="Full Lean name, e.g. 'ContractingWith.fixedPoint_unique'.")
+    package: str = Field(description="Lean package, e.g. 'mathlib4'.")
+    version: str | None = Field(
+        None, description="Package version or commit, when the upstream reports it."
+    )
+    type_signature: str | None = None
+    url: str | None = None
+    match: FormalMatch = Field(
+        description="How the declaration relates to the card's statement. "
+        "'candidate': retrieved by similarity, not judged. 'exact' requires evidence."
+    )
+    match_evidence: str | None = None
+
+
+class AlsoIn(_Model):
+    card_id: str
+    source: Source
+    upstream: str
+    relation: Literal["same", "possibly_same"] = Field(
+        description="'same' when merged on a hard identifier, 'possibly_same' when only similar."
+    )
+
+
+class Provenance(_Model):
+    field: str
+    upstream: str = Field(
+        description="Upstream service the field came from, or 'theorem-cards' "
+        "when this project produced it."
+    )
+    fetched_at: datetime
+
+
+class Verification(_Model):
+    source: Status = Field(
+        Status.unverified,
+        description="The statement and its numbering were found in the original.",
+    )
+    hypotheses: Status = Field(
+        Status.unverified,
+        description="The hypotheses were extracted from the original and checked complete.",
+    )
+    formal: Status = Field(
+        Status.unverified,
+        description="The Lean correspondence was checked by type-checking.",
+    )
+
+
+class Note(_Model):
+    text: str
+    url: str | None = None
+
+
+class Card(_Model):
+    """One mathematical statement as it appears in one source, with its counterparts elsewhere."""
+
+    schema_version: Literal["theorem-card/v0.1"] = SCHEMA_VERSION
+    card_id: str = Field(
+        description="Stable id built from the main source, e.g. 'arxiv:2401.01234v2#thm-3.2'."
+    )
+    kind: Kind
+    title: str | None = Field(None, description="Common name, e.g. 'Banach fixed-point theorem'.")
+    statement_latex: str = Field(
+        description="The statement as written in the source, in LaTeX. "
+        "For source type 'lean' it is the Lean type, verbatim."
+    )
+    statement_text: str | None = Field(
+        None,
+        description="One-sentence natural-language version. Its provenance entry says who wrote it.",
+    )
+    hypotheses: list[Hypothesis] = Field(default_factory=list)
+    conclusion: str | None = None
+    conventions: list[Convention] = Field(default_factory=list)
+    dependencies: list[str] = Field(
+        default_factory=list, description="Card ids or URLs of definitions the statement uses."
+    )
+    source: Source
+    license: License
+    formal: list[Formal] = Field(default_factory=list)
+    also_in: list[AlsoIn] = Field(default_factory=list)
+    provenance: list[Provenance]
+    verification: Verification = Field(default_factory=Verification)
+    notes: list[Note] = Field(default_factory=list)
+
+
+def card_json_schema() -> dict[str, Any]:
+    """The published JSON Schema for a card."""
+    schema = Card.model_json_schema()
+    schema["title"] = SCHEMA_VERSION
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": SCHEMA_ID,
+        **schema,
+    }
+
+
+# --- Internal shapes: not part of the published card format. ---
+
+
+class SourceRecord(_Model):
+    """One upstream's view of one result, before merging. Adapters produce these."""
+
+    upstream: str
+    upstream_id: str | None = None
+    kind: Kind
+    title: str | None = None
+    statement_latex: str
+    statement_text: str | None = None
+    source: Source
+    license: License
+    formal: list[Formal] = Field(default_factory=list)
+    score: float | None = Field(
+        None,
+        description="The upstream's own relevance number, higher is better. "
+        "Scales differ between upstreams; never compare across them.",
+    )
+    fetched_at: datetime
+
+
+class UpstreamState(StrEnum):
+    ok = "ok"
+    timeout = "timeout"
+    rate_limited = "rate_limited"
+    error = "error"
+
+
+class UpstreamStatus(_Model):
+    upstream: str
+    state: UpstreamState
+    results: int = 0
+    latency_ms: int | None = None
+    detail: str | None = None
+    quota_remaining: int | None = None
+
+
+class SearchResult(_Model):
+    query: str
+    cards: list[Card]
+    upstreams: list[UpstreamStatus] = Field(
+        description="Every upstream that was asked, including the ones that failed."
+    )

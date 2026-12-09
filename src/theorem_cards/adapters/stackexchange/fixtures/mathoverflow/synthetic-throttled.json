@@ -1,0 +1,36 @@
+{
+  "name": "synthetic-throttled",
+  "description": "hand-written: Stack Exchange's documented throttle error (HTTP 400, error_id 502).",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "text": "contraction mapping fixed point",
+    "limit": 2,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.stackexchange.com/2.3/search/advanced",
+        "params": {
+          "order": "desc",
+          "sort": "relevance",
+          "q": "contraction mapping fixed point",
+          "site": "mathoverflow",
+          "pagesize": "2",
+          "filter": "withbody"
+        }
+      },
+      "res": {
+        "status": 400,
+        "body": {
+          "error_id": 502,
+          "error_message": "too many requests from this IP, more requests available in 3600 seconds",
+          "error_name": "throttle_violation"
+        }
+      }
+    }
+  ]
+}

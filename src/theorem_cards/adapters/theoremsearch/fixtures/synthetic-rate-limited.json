@@ -1,0 +1,30 @@
+{
+  "name": "synthetic-rate-limited",
+  "description": "hand-written: HTTP 429. TheoremSearch has not been seen to rate-limit; this exercises the generic path.",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "text": "complete metric space contraction has a unique fixed point",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "POST",
+        "url": "https://api.theoremsearch.com/search",
+        "json": {
+          "query": "complete metric space contraction has a unique fixed point",
+          "n_results": 3
+        }
+      },
+      "res": {
+        "status": 429,
+        "body": {
+          "detail": "Too Many Requests"
+        }
+      }
+    }
+  ]
+}

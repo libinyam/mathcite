@@ -1,0 +1,127 @@
+{
+  "name": "happy",
+  "description": "live call to theoremsearch, recorded with `theorem-cards record`",
+  "recorded_at": "2026-12-09T07:52:22.393037+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "complete metric space contraction has a unique fixed point",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "POST",
+        "url": "https://api.theoremsearch.com/search",
+        "json": {
+          "query": "complete metric space contraction has a unique fixed point",
+          "n_results": 3
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "theorems": [
+            {
+              "slogan_id": 5908261,
+              "theorem_id": 20975289,
+              "name": "Theorem 1.1",
+              "body": "\\cite{Ciesielski-2007}  Let $(X,d)$ be a complete metric space and a self-mapping $T:X\\rightarrow X$ be a contraction, that is, there exists some $h\\in \\lbrack 0,1)$ such that\\begin{equation*}  d(Tx,Ty)\\leq hd(x,y)\\text{,} \\end{equation*}for any $x,y\\in X$. Then there exists a unique fixed point $x_{0}\\in X$ of $T $.",
+              "slogan": "A contraction on a complete metric space has a unique fixed point.",
+              "theorem_type": "theorem",
+              "label": null,
+              "link": null,
+              "paper": {
+                "paper_id": "1703.00771v2",
+                "source": "arXiv",
+                "title": "Some fixed-circle theorems on metric spaces",
+                "authors": [
+                  "Nihal Yilmaz Özgür",
+                  "Nihal Taş"
+                ],
+                "link": "http://arxiv.org/abs/1703.00771v2",
+                "summary": null,
+                "journal_ref": null,
+                "primary_category": "math.MG",
+                "categories": [
+                  "math.MG"
+                ],
+                "citations": 0,
+                "year": 2017,
+                "journal_published": true
+              },
+              "similarity": 0.8468225184890666,
+              "score": 0.8468225184890666,
+              "has_metadata": true
+            },
+            {
+              "slogan_id": 7890555,
+              "theorem_id": 22979201,
+              "name": "Corollary 3.6",
+              "body": "Let $(M,d)$ be a complete metric space and $S: M\\longrightarrow M$ is a contraction mapping. Then $S$ has a unique fixed point.",
+              "slogan": "A contraction mapping on a complete metric space has a unique fixed point.",
+              "theorem_type": "corollary",
+              "label": null,
+              "link": null,
+              "paper": {
+                "paper_id": "0910.4921v1",
+                "source": "arXiv",
+                "title": "On the Existence of Fixed Points of Contraction Mappings Depending of Two Functions on Cone Metric Spaces",
+                "authors": [
+                  "José R. Morales",
+                  "Edixon Rojas"
+                ],
+                "link": "http://arxiv.org/abs/0910.4921v1",
+                "summary": null,
+                "journal_ref": null,
+                "primary_category": "math.FA",
+                "categories": [
+                  "math.FA"
+                ],
+                "citations": 0,
+                "year": 2009,
+                "journal_published": true
+              },
+              "similarity": 0.8431737861179994,
+              "score": 0.8431737861179994,
+              "has_metadata": true
+            },
+            {
+              "slogan_id": 1617775,
+              "theorem_id": 17642988,
+              "name": "Theorem 2.4",
+              "body": "(see \\cite[Theorem 2.1]{Latif}) Let $(X,d)$ be a complete metric space. Then each contraction map $f : X \\rightarrow X$ has a unique fixed point.",
+              "slogan": "In a complete metric space, every contraction map has a unique fixed point.",
+              "theorem_type": "theorem",
+              "label": null,
+              "link": null,
+              "paper": {
+                "paper_id": "2509.14676v1",
+                "source": "arXiv",
+                "title": "Spectral Barron spaces arising from quantum harmonic analysis",
+                "authors": [
+                  "Yaogan Mensah"
+                ],
+                "link": "http://arxiv.org/abs/2509.14676v1",
+                "summary": null,
+                "journal_ref": null,
+                "primary_category": "math.FA",
+                "categories": [
+                  "math.FA",
+                  "math-ph"
+                ],
+                "citations": 0,
+                "year": 2025,
+                "journal_published": false
+              },
+              "similarity": 0.8426292381320178,
+              "score": 0.8426292381320178,
+              "has_metadata": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
