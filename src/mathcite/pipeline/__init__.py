@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from ..adapters import FORMAL_UPSTREAMS, Adapter, Query, run_adapter
 from ..http import Transport
 from ..schema import Formal, FormalMatch, SearchResult, UpstreamStatus
+from ..verify import with_source_check
 from .merge import build_cards
 
 if TYPE_CHECKING:
@@ -18,12 +19,19 @@ if TYPE_CHECKING:
 async def search(
     adapters: Sequence[Adapter], query: Query, transport: Transport, cache: Cache | None = None
 ) -> SearchResult:
-    """Ask every adapter at once. An upstream that fails is reported, never fatal."""
+    """Ask every adapter at once. An upstream that fails is reported, never fatal.
+
+    With a cache, cards whose source was checked before carry that result.
+    """
     results = await asyncio.gather(*(run_adapter(a, query, transport, cache) for a in adapters))
     records = [record for result in results for record in result.records]
+    cards = build_cards(records)
+    if cache is not None:
+        checks = cache.get_checks(cards)
+        cards = [with_source_check(c, *checks[c.card_id]) if c.card_id in checks else c for c in cards]
     return SearchResult(
         query=query.text,
-        cards=build_cards(records),
+        cards=cards,
         upstreams=[result.status for result in results],
     )
 

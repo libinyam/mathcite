@@ -1,5 +1,5 @@
-"""Command line: search by hand, record fixtures, list upstreams, export the schema,
-inspect the local cache, and maintain the catalog of AI-produced results."""
+"""Command line: search by hand, check a card's source, record fixtures, list upstreams,
+export the schema, inspect the local cache, and maintain the catalog of AI-produced results."""
 
 from __future__ import annotations
 
@@ -14,10 +14,11 @@ from .adapters.base import DAY
 from .cache import CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
 from .http import Fixture, LiveTransport, RecordingTransport
 from .pipeline import search
-from .render import render_search, render_upstreams
+from .render import render_card, render_search, render_upstreams
 from .schema import SCHEMA_VERSION, card_json_schema
 
 DEFAULT_SCHEMA_PATH = Path("schema") / f"{SCHEMA_VERSION.replace('/', '-')}.json"
+VERIFY_FIXTURES = Path(__file__).parent / "verify" / "fixtures"
 
 
 def _cmd_search(args: argparse.Namespace) -> int:
@@ -89,6 +90,46 @@ def _cmd_upstreams(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify(args: argparse.Namespace) -> int:
+    from .verify import arxiv_html, verify_source
+
+    cache = Cache.default()
+    card = cache.get_card(args.card_id) if cache is not None else None
+    if card is None:
+        print(f"unknown card {args.card_id!r}: search for it first (cards are kept in the cache)", file=sys.stderr)
+        return 1
+    transport = RecordingTransport() if args.record else LiveTransport()
+    checked, outcome = asyncio.run(verify_source(card, transport))
+    if outcome.method is None:
+        print(f"not checked: {outcome.evidence}")
+        return 0
+    cache.put_cards([checked])
+    if outcome.lasting:
+        cache.put_check(checked)
+    print(render_card(1, checked))
+    if args.record:
+        if not transport.calls:
+            print("nothing recorded: arXiv did not answer", file=sys.stderr)
+            return 1
+        request, response = transport.calls[-1]
+        body = arxiv_html.trim(response.body) if isinstance(response.body, str) else response.body
+        fixture = Fixture(
+            name=args.record,
+            description=(
+                f"live call to {arxiv_html.ENDPOINT.name} for {args.card_id}, recorded with "
+                "`mathcite verify --record`; the page is trimmed to its title and theorem blocks"
+            ),
+            recorded_at=response.fetched_at,
+            synthetic=False,
+            query={"card_id": args.card_id},
+            calls=[{"req": request.to_dict(), "res": {"status": response.status, "body": body}}],
+        )
+        path = VERIFY_FIXTURES / f"{args.record}.json"
+        fixture.save(path)
+        print(f"wrote {path}")
+    return 0
+
+
 def _cmd_cache(args: argparse.Namespace) -> int:
     cache = Cache.default()
     if cache is None:
@@ -102,6 +143,7 @@ def _cmd_cache(args: argparse.Namespace) -> int:
     print(f"path:      {stats['path']}")
     print(f"size:      {stats['bytes'] / 1024:.0f} KiB")
     print(f"cards:     {stats['cards']} (kept {CARD_MAX_AGE.days} days)")
+    print(f"checks:    {stats['checks']} source checks (kept {CARD_MAX_AGE.days} days)")
     print(f"responses: {sum(stats['responses'].values())} (kept {RESPONSE_MAX_AGE.days} days as a fallback)")
     for name, count in stats["responses"].items():
         ttl = ADAPTERS[name].cache_ttl_s / DAY if name in ADAPTERS else None
@@ -156,6 +198,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("upstreams", help="list upstream adapters")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(run=_cmd_upstreams)
+
+    p = sub.add_parser("verify", help="check a card's statement and number against its source (arXiv)")
+    p.add_argument("card_id", help="a card id from an earlier search")
+    p.add_argument("--record", metavar="SCENARIO", help="also save arXiv's answer as a test fixture")
+    p.set_defaults(run=_cmd_verify)
 
     p = sub.add_parser("cache", help="show the local cache (or empty it with --clear)")
     p.add_argument("--clear", action="store_true", help="delete every cached answer and card")

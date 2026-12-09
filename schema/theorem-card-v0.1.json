@@ -599,6 +599,47 @@
       "title": "Source",
       "type": "object"
     },
+    "SourceCheck": {
+      "additionalProperties": false,
+      "description": "What mathcite's check of the source found, so the result can be judged and redone.",
+      "properties": {
+        "method": {
+          "description": "What was compared, e.g. 'arxiv-html': the statement and its number against arXiv's HTML of that version.",
+          "title": "Method",
+          "type": "string"
+        },
+        "checked_at": {
+          "format": "date-time",
+          "title": "Checked At",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where it was looked for or found, e.g. 'https://arxiv.org/html/1703.00771v2#S1.Thmtheorem1'.",
+          "title": "Url"
+        },
+        "evidence": {
+          "description": "What was found, including every difference noticed.",
+          "title": "Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "checked_at",
+        "evidence"
+      ],
+      "title": "SourceCheck",
+      "type": "object"
+    },
     "SourceType": {
       "enum": [
         "arxiv",
@@ -629,6 +670,18 @@
           "$ref": "#/$defs/Status",
           "default": "unverified",
           "description": "The statement and its numbering were found in the original."
+        },
+        "source_check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set once the source was checked: how, when, and what was found."
         },
         "hypotheses": {
           "$ref": "#/$defs/Status",

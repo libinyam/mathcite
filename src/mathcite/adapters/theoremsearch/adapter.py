@@ -113,8 +113,10 @@ ADAPTER = Adapter(
     docs_url="https://theoremsearch.com",
     covers=(SourceType.arxiv, SourceType.wiki),
     terms=(
-        "No published terms of service or limits. The public index only holds papers "
-        "under CC BY or CC0, but each paper's license is not in the response."
+        "No published terms of service or limits. Papers come under their own licenses, "
+        "including arXiv's default non-exclusive license, which allows no reuse beyond "
+        "quotation (seen 2026-12-09: 1703.00771 and 0910.4921); the response does not give the "
+        "license, so cards leave it empty. arXiv's abstract or HTML page states it."
     ),
     build_request=build_request,
     to_records=to_records,

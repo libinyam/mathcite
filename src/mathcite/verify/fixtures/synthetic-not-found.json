@@ -1,0 +1,21 @@
+{
+  "name": "synthetic-not-found",
+  "description": "hand-written: arXiv answers 404 for a version that has no HTML (here a version that does not exist).",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "card_id": "arxiv:2509.14676v9#thm-2.4"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://arxiv.org/html/2509.14676v9"
+      },
+      "res": {
+        "status": 404,
+        "body": "<html><body><h1>No HTML for '2509.14676v9'</h1></body></html>"
+      }
+    }
+  ]
+}

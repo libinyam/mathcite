@@ -53,9 +53,15 @@ def cite_line(source: Source) -> str:
 def _verification_line(card: Card) -> str:
     v = card.verification
     checks = {"source": v.source, "hypotheses": v.hypotheses, "formal": v.formal}
-    if all(state == Status.unverified for state in checks.values()):
+    if all(state == Status.unverified for state in checks.values()) and v.source_check is None:
         return "- verified: nothing yet"
-    return "- verified: " + " · ".join(f"{name} {state}" for name, state in checks.items())
+    line = "- verified: " + " · ".join(f"{name} {state}" for name, state in checks.items())
+    if v.source_check is not None:
+        check = v.source_check
+        line += f"\n- source check ({check.checked_at.astimezone(UTC):%Y-%m-%d}): {check.evidence}"
+        if check.url:
+            line += f" {check.url}"
+    return line
 
 
 def _ai_line(card: Card) -> str | None:
