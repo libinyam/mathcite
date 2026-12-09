@@ -15,6 +15,7 @@ src/mathcite/
   adapters/base.py       适配器约定 + 通用执行函数 run_adapter（缓存也在这里接入）
   adapters/<name>/       每个上游一个目录：adapter.py、fixtures/、test_adapter.py
   pipeline/              并发查询、合并成卡片
+  verify/                出处核验：arXiv HTML 里找编号、比陈述（compare.py 做规范化）；fixtures/ 只放 CC 许可论文、裁到定理块
   render.py              给 agent 的压缩 Markdown
   mcp_server.py, cli.py
 tests/                   跨模块的测试：card_id 固定值、schema 一致、管线
@@ -30,6 +31,7 @@ python -m mathcite record <upstream> <scenario> --query "..."   # 录一个 fixt
 python -m mathcite export-schema               # schema.py 改了以后重新导出
 python -m mathcite search "..." [--upstream name] [--no-cache]
 python -m mathcite cache [--clear]             # 看或清空本地缓存
+python -m mathcite verify <card_id> [--record SCENARIO]   # 核验出处；--record 把 arXiv 的回应裁剪后存成 fixture
 python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 manifest.toml 的 commit 后重建 catalog.json
 ```
 
@@ -49,7 +51,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 
 1. **拿不到就留空。** 上游没给的字段不要猜、不要让模型补。许可没写就 `spdx=None`。看起来完整、其实少了假设的卡片，比空字段更糟。
 2. **上游失败是数据，不是异常。** 超时、限流、非 2xx、响应格式变了，都变成 `UpstreamStatus` 返回，其他上游照常出结果。只有 `ReplayMismatch`（我们自己的代码和 fixture 不一致）才应该让测试失败。
-3. **`verification` 只能由真正跑过的检查改成 `passed`。** 没检查就是 `unverified`。
+3. **`verification` 只能由真正跑过的检查改成 `passed`。** 没检查就是 `unverified`。有疑问也是 `unverified`，把差异写进 `source_check.evidence`；只有确定卡片错了才用 `failed`（arXiv HTML 的检查从不判 failed，原因见 `verify/__init__.py`）。
 4. **`formal.match` 不能高估。** 检索召回的一律是 `candidate`；`exact` 要有类型检查的证据。
 5. **`card_id` 一旦发布就不能变。** `tests/test_ids.py` 钉死了生成结果；要改就得升 schema 版本。
 6. **凭证只在传输层加。** 适配器、fixture 和缓存里永远不出现 key；本地用环境变量（如 `STACKEXCHANGE_KEY`）。

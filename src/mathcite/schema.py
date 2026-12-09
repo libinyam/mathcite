@@ -150,10 +150,29 @@ class Provenance(_Model):
     fetched_at: datetime
 
 
+class SourceCheck(_Model):
+    """What mathcite's check of the source found, so the result can be judged and redone."""
+
+    method: str = Field(
+        description="What was compared, e.g. 'arxiv-html': the statement and its number against "
+        "arXiv's HTML of that version."
+    )
+    checked_at: datetime
+    url: str | None = Field(
+        None,
+        description="Where it was looked for or found, e.g. "
+        "'https://arxiv.org/html/1703.00771v2#S1.Thmtheorem1'.",
+    )
+    evidence: str = Field(description="What was found, including every difference noticed.")
+
+
 class Verification(_Model):
     source: Status = Field(
         Status.unverified,
         description="The statement and its numbering were found in the original.",
+    )
+    source_check: SourceCheck | None = Field(
+        None, description="Set once the source was checked: how, when, and what was found."
     )
     hypotheses: Status = Field(
         Status.unverified,

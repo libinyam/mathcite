@@ -21,9 +21,23 @@ import httpx
 from . import __version__
 
 if TYPE_CHECKING:
-    from .adapters.base import Adapter
+    from .adapters.base import Auth, RateLimit
 
 USER_AGENT = f"mathcite/{__version__}"
+
+
+class Endpoint(Protocol):
+    """What a transport needs to know about the service it calls. Every Adapter is one;
+    so is a source a check reads (e.g. arXiv's HTML). `name` also keys fixtures."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def timeout_s(self) -> float: ...
+    @property
+    def rate_limit(self) -> RateLimit: ...
+    @property
+    def auth(self) -> Auth | None: ...
 
 
 @dataclass(frozen=True)
@@ -62,7 +76,7 @@ class ReplayMismatch(AssertionError):
 
 
 class Transport(Protocol):
-    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse: ...
+    async def send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse: ...
 
 
 class LiveTransport:
@@ -72,7 +86,7 @@ class LiveTransport:
         self._locks: dict[str, asyncio.Lock] = {}
         self._next_allowed: dict[str, float] = {}
 
-    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+    async def send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse:
         lock = self._locks.setdefault(adapter.name, asyncio.Lock())
         async with lock:
             wait = self._next_allowed.get(adapter.name, 0.0) - time.monotonic()
@@ -86,7 +100,7 @@ class LiveTransport:
             finally:
                 self._next_allowed[adapter.name] = time.monotonic() + pause
 
-    async def _send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+    async def _send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse:
         params = dict(request.params or {})
         if adapter.auth is not None:
             key = os.environ.get(adapter.auth.env)
@@ -94,8 +108,8 @@ class LiveTransport:
                 params[adapter.auth.param] = key
             elif adapter.auth.required:
                 raise MissingCredential(f"set {adapter.auth.env} to use {adapter.name}")
-        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
-        async with httpx.AsyncClient(timeout=adapter.timeout_s, headers=headers) as client:
+        headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html;q=0.9"}
+        async with httpx.AsyncClient(timeout=adapter.timeout_s, headers=headers, follow_redirects=True) as client:
             r = await client.request(
                 request.method, request.url, params=params or None, json=request.json_body
             )
@@ -113,7 +127,7 @@ class RecordingTransport:
     inner: LiveTransport = field(default_factory=LiveTransport)
     calls: list[tuple[HttpRequest, HttpResponse]] = field(default_factory=list)
 
-    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+    async def send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse:
         response = await self.inner.send(adapter, request)
         self.calls.append((request, response))
         return response
@@ -159,7 +173,7 @@ class ReplayTransport:
         self._fixtures = fixtures
         self._queues = {name: list(fx.calls) for name, fx in fixtures.items()}
 
-    async def send(self, adapter: Adapter, request: HttpRequest) -> HttpResponse:
+    async def send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse:
         queue = self._queues.get(adapter.name)
         if not queue:
             raise ReplayMismatch(f"no recorded call left for {adapter.name}")

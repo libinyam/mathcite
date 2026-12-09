@@ -16,14 +16,16 @@ from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport
 from .pipeline import find_formal as _find_formal
 from .pipeline import search
-from .render import render_formal, render_search
+from .render import render_card, render_formal, render_search
 from .schema import Card
+from .verify import verify_source as _verify_source
 
 INSTRUCTIONS = (
     "mathcite returns mathematical statements as cards: the statement, where it is "
     "stated (paper and theorem number, or Lean name), its license, and how much of it has "
-    "been verified. Nothing is verified yet in this version, so treat every card as a lead "
-    "to check, not as a citation. Cards are short; get_card gives the full JSON. Answers may "
+    "been verified. A card is a lead to check, not a citation, until verified says otherwise: "
+    "verify_source checks an arXiv card's statement and number against the paper. Hypotheses "
+    "and Lean correspondences are not checked yet. Cards are short; get_card gives the full JSON. Answers may "
     "come from a local cache: the 'upstreams' line says when, and when an upstream failed and "
     "older cached results are shown instead."
 )
@@ -48,7 +50,8 @@ def _remember(cards: list[Card]) -> None:
         "source with theorem number, and verification status. Phrase the query as the statement "
         "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). Paper cards are "
         "not linked to Lean names yet: call find_formal with a statement for Lean candidates. "
-        "For questions and discussions use search_forums."
+        "Before citing a paper card, call verify_source on it. For questions and discussions use "
+        "search_forums."
     )
 )
 async def search_theorems(query: str, limit: int = 5) -> str:
@@ -69,13 +72,42 @@ async def search_theorems(query: str, limit: int = 5) -> str:
     )
 )
 def get_card(card_id: str) -> dict[str, Any]:
+    return _lookup(card_id).model_dump(mode="json")
+
+
+def _lookup(card_id: str) -> Card:
     card = _cards.get(card_id) or (_cache.get_card(card_id) if _cache is not None else None)
     if card is None:
         raise ToolError(
             f"unknown card_id {card_id!r}: not returned by a search here in the last "
             f"{CARD_MAX_AGE.days} days; run search_theorems, search_forums or search_ai_results first"
         )
-    return card.model_dump(mode="json")
+    return card
+
+
+@server.tool(
+    description=(
+        "Check one card against its original source and record the result on the card. For an "
+        "arXiv card: open arXiv's HTML of that exact version, find the card's theorem number, and "
+        "compare the statement under it with the card's: words exactly, formulas after "
+        "normalizing. 'passed': number and statement found. 'unverified': anything else, with "
+        "what differs (a word the card lacks, a formula, or the statement found under another "
+        "number) or why it could not be checked; read the evidence before citing. It never says "
+        "'failed': arXiv's HTML can number differently from the PDF. It checks that the card "
+        "quotes the paper faithfully, not that the theorem is true, and not hypotheses stated "
+        "elsewhere in the paper (global conventions). arXiv asks for 15 s between requests, so a "
+        "check can take that long. Other kinds of cards (Lean, forums, AI results) are not "
+        "checked yet. Results are kept, so later searches show them."
+    )
+)
+async def verify_source(card_id: str) -> str:
+    card, outcome = await _verify_source(_lookup(card_id), _transport)
+    _remember([card])
+    if outcome.lasting and _cache is not None:
+        _cache.put_check(card)
+    if outcome.method is None:
+        return f"Not checked: {outcome.evidence}."
+    return render_card(1, card)
 
 
 @server.tool(

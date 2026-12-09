@@ -1,0 +1,20 @@
+{
+  "name": "synthetic-timeout",
+  "description": "hand-written: arXiv does not answer in time.",
+  "recorded_at": "2026-12-09T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "card_id": "arxiv:2509.14676v1#thm-2.4"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://arxiv.org/html/2509.14676v1"
+      },
+      "res": {
+        "timeout": true
+      }
+    }
+  ]
+}

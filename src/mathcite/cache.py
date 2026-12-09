@@ -25,6 +25,7 @@ search goes on without it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -40,7 +41,7 @@ from typing import Any, TypeVar
 from pydantic import ValidationError
 
 from .http import HttpRequest, HttpResponse
-from .schema import Card
+from .schema import Card, SourceCheck, Status
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +62,14 @@ CREATE TABLE IF NOT EXISTS cards (
     card_id   TEXT PRIMARY KEY,
     card      TEXT NOT NULL,
     stored_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS checks (
+    card_id    TEXT NOT NULL,
+    statement  TEXT NOT NULL,
+    status     TEXT NOT NULL,
+    source_check TEXT NOT NULL,
+    checked_at TEXT NOT NULL,
+    PRIMARY KEY (card_id, statement)
 );
 """
 
@@ -83,6 +92,10 @@ def default_path() -> Path | None:
 
 def request_key(request: HttpRequest) -> str:
     return json.dumps(request.to_dict(), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def _statement_key(card: Card) -> str:
+    return hashlib.sha256(card.statement_latex.encode("utf-8")).hexdigest()[:16]
 
 
 def _stamp(moment: datetime) -> str:
@@ -127,13 +140,16 @@ class Cache:
 
     def _setup(self, conn: sqlite3.Connection) -> None:
         if conn.execute("PRAGMA user_version").fetchone()[0] not in (0, FORMAT):
-            conn.executescript("DROP TABLE IF EXISTS responses; DROP TABLE IF EXISTS cards;")
+            conn.executescript(
+                "DROP TABLE IF EXISTS responses; DROP TABLE IF EXISTS cards; DROP TABLE IF EXISTS checks;"
+            )
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(_TABLES)
         conn.execute(f"PRAGMA user_version = {FORMAT}")
         now = self._now()
         conn.execute("DELETE FROM responses WHERE fetched_at < ?", (_stamp(now - RESPONSE_MAX_AGE),))
         conn.execute("DELETE FROM cards WHERE stored_at < ?", (_stamp(now - CARD_MAX_AGE),))
+        conn.execute("DELETE FROM checks WHERE checked_at < ?", (_stamp(now - CARD_MAX_AGE),))
         conn.commit()
 
     def _run(self, what: str, work: Callable[[sqlite3.Connection], T], default: T) -> T:
@@ -205,6 +221,54 @@ class Cache:
 
         return self._run("read", work, None)
 
+    # --- source checks -----------------------------------------------------
+    # Kept apart from cards so a later search, which builds its cards afresh, still
+    # shows what was checked. Keyed by the statement too: a check says nothing about
+    # a statement the upstream has since changed.
+
+    def put_check(self, card: Card) -> None:
+        check = card.verification.source_check
+        if check is None:
+            return
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                "INSERT OR REPLACE INTO checks VALUES (?, ?, ?, ?, ?)",
+                (
+                    card.card_id,
+                    _statement_key(card),
+                    card.verification.source.value,
+                    check.model_dump_json(),
+                    _stamp(check.checked_at),
+                ),
+            )
+
+        self._run("write", work, None)
+
+    def get_checks(self, cards: list[Card]) -> dict[str, tuple[Status, SourceCheck]]:
+        """Stored checks of these cards, by card_id, where the statement is unchanged."""
+        if not cards:
+            return {}
+        keys = {(c.card_id, _statement_key(c)) for c in cards}
+
+        def work(conn: sqlite3.Connection) -> dict[str, tuple[Status, SourceCheck]]:
+            marks = ",".join("?" * len(keys))
+            rows = conn.execute(
+                f"SELECT card_id, statement, status, source_check FROM checks WHERE card_id IN ({marks})",
+                [card_id for card_id, _ in keys],
+            ).fetchall()
+            out = {}
+            for card_id, statement, status, check in rows:
+                if (card_id, statement) not in keys:
+                    continue
+                try:
+                    out[card_id] = (Status(status), SourceCheck.model_validate_json(check))
+                except (ValidationError, ValueError):  # stored under an older format
+                    continue
+            return out
+
+        return self._run("read", work, {})
+
     # --- maintenance -------------------------------------------------------
 
     def stats(self) -> dict[str, Any]:
@@ -213,9 +277,10 @@ class Cache:
                 conn.execute("SELECT upstream, COUNT(*) FROM responses GROUP BY upstream ORDER BY upstream")
             )
             cards = conn.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
-            return {"responses": per_upstream, "cards": cards}
+            checks = conn.execute("SELECT COUNT(*) FROM checks").fetchone()[0]
+            return {"responses": per_upstream, "cards": cards, "checks": checks}
 
-        out = self._run("read", work, {"responses": {}, "cards": 0})
+        out = self._run("read", work, {"responses": {}, "cards": 0, "checks": 0})
         out["path"] = str(self.path)
         out["bytes"] = sum(
             p.stat().st_size for p in self.path.parent.glob(self.path.name + "*") if p.is_file()
@@ -226,5 +291,6 @@ class Cache:
         def work(conn: sqlite3.Connection) -> None:
             conn.execute("DELETE FROM responses")
             conn.execute("DELETE FROM cards")
+            conn.execute("DELETE FROM checks")
 
         self._run("clear", work, None)

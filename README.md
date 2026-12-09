@@ -2,7 +2,7 @@
 
 给 agent 找可引用的数学出处。mathcite 把散落在几家数学检索服务里的结果，统一成“定理卡片”（theorem card）：完整陈述、可引用的出处（到定理编号）、许可和署名、对应的 Lean 名，以及每一项核验到什么程度。
 
-> **状态：v0.0.1 骨架。** 已接入 TheoremSearch、LeanSearch、MathOverflow / Math Stack Exchange，以及 AI 产出的结果（OpenAI、Anthropic、Google 的公开仓库和 Hexagon），能搜、能出卡片，但**还没有任何核验**：每张卡片都标 `verified: nothing yet`。设计见 [docs/design.md](docs/design.md)。
+> **状态：v0.0.1 骨架。** 已接入 TheoremSearch、LeanSearch、MathOverflow / Math Stack Exchange，以及 AI 产出的结果（OpenAI、Anthropic、Google 的公开仓库和 Hexagon），能搜、能出卡片。核验只有第一步：arXiv 卡片可以回原文核对陈述和编号（`verify_source`）；假设是否完整、Lean 对应还没核验。设计见 [docs/design.md](docs/design.md)。
 
 ## 快速开始
 
@@ -29,7 +29,9 @@ python -m mathcite upstreams -v
 claude mcp add mathcite -- /path/to/mathcite/.venv/Scripts/python -m mathcite.mcp_server
 ```
 
-MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`。
+MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`、`verify_source`。
+
+**核验出处：** `verify_source`（命令行 `mathcite verify <card_id>`）打开 arXiv 那个版本的 HTML，找到卡片上的定理编号，逐词核对陈述、规范化后核对公式。对上了是 `passed`，并链接到原文那条定理；对不上是 `unverified`，写明差在哪（缺了哪个词、哪个公式不同、陈述在另一个编号下）。它只核“卡片有没有如实引用原文”，不核定理对不对，也不核写在论文别处的全局约定。arXiv 要求请求间隔 15 秒，所以一次核验可能要等这么久；结果会存下来，之后搜到同一张卡片直接显示。
 
 **缓存：** 上游的响应和卡片存在本地 SQLite 里（Windows 是 `%LOCALAPPDATA%\mathcite\cache.sqlite3`，Linux 是 `~/.cache/mathcite/`，macOS 是 `~/Library/Caches/mathcite/`）。同一个查询在有效期内（论文和 Mathlib 7 天，其余 1 天）直接用缓存；上游挂掉时退回到 30 天内的旧结果，并写明是哪天取的；`get_card` 能打开 180 天内搜到过的卡片。`mathcite cache` 看占用，`mathcite cache --clear` 清空，`--no-cache` 单次不用；设 `MATHCITE_CACHE=off` 关掉，或设成一个文件路径换位置。
 
