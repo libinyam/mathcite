@@ -1,7 +1,7 @@
 import asyncio
 from datetime import UTC, datetime
 
-from mathcite.adapters import LEANSEARCH, THEOREMSEARCH, Query
+from mathcite.adapters import LEANSEARCH, MATHOVERFLOW, THEOREMSEARCH, Query
 from mathcite.http import ReplayTransport
 from mathcite.pipeline import search
 from mathcite.pipeline.merge import build_cards
@@ -44,6 +44,21 @@ def test_one_upstream_failing_does_not_sink_the_others():
     assert len(result.cards) == 3
     assert result.upstreams[1].state == UpstreamState.timeout
     assert "leansearch timeout" in render_search(result)
+
+
+def test_forum_card_carries_answers_with_their_attribution():
+    fixture = load_fixture(MATHOVERFLOW, "happy")
+    result = asyncio.run(
+        search([MATHOVERFLOW], Query(**fixture.query), ReplayTransport({"mathoverflow": fixture}))
+    )
+
+    card = next(c for c in result.cards if c.card_id == "forum:mathoverflow/89670")
+    [answer] = card.answers
+    assert answer.authors == ["Bill Johnson"]
+    assert "answers" in {p.field for p in card.provenance}
+    rendered = render_search(result)
+    assert "- answer (accepted, score 4) by Bill Johnson, CC-BY-SA-3.0: " in rendered
+    assert answer.url in rendered
 
 
 def _record(version: str, upstream: str = "theoremsearch") -> SourceRecord:

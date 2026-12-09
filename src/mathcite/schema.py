@@ -223,6 +223,27 @@ class AiOrigin(_Model):
     )
 
 
+class Answer(_Model):
+    """One answer to a forum question, quoted as posted.
+
+    Each answer is its own post, with its own author and license (on Stack
+    Exchange the CC BY-SA version follows the posting date), so it carries its
+    own attribution instead of the question's.
+    """
+
+    id: str = Field(description="Site and answer id, e.g. 'mathoverflow/89716'.")
+    url: str | None = None
+    text: str = Field(
+        description="The answer as posted, converted from HTML to plain text; math stays as "
+        "$...$. Not summarized or rewritten."
+    )
+    authors: list[str] = Field(default_factory=list)
+    year: int | None = None
+    score: int | None = Field(None, description="Votes on the site when fetched.")
+    accepted: bool = Field(False, description="The asker marked this answer as accepted.")
+    license: License
+
+
 class Note(_Model):
     text: str
     url: str | None = None
@@ -258,6 +279,11 @@ class Card(_Model):
     provenance: list[Provenance]
     verification: Verification = Field(default_factory=Verification)
     notes: list[Note] = Field(default_factory=list)
+    answers: list[Answer] = Field(
+        default_factory=list,
+        description="Forum cards only: the accepted answer and the top-scored ones, each with "
+        "its own author and license. Empty for every other card.",
+    )
     ai_origin: AiOrigin | None = Field(
         None,
         description="Set only on AI-produced results: producer, what backs the claim, and the "
@@ -297,6 +323,7 @@ class SourceRecord(_Model):
         "Scales differ between upstreams; never compare across them.",
     )
     fetched_at: datetime
+    answers: list[Answer] = Field(default_factory=list)
     ai_origin: AiOrigin | None = None
 
 

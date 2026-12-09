@@ -11,7 +11,8 @@ from ..ids import dedupe_key, make_card_id
 from ..schema import AlsoIn, Card, Provenance, SourceRecord
 
 _COPIED_FIELDS = (
-    "kind", "title", "statement_latex", "statement_text", "source", "license", "formal", "ai_origin",
+    "kind", "title", "statement_latex", "statement_text", "source", "license", "formal", "answers",
+    "ai_origin",
 )
 
 
@@ -52,6 +53,7 @@ def build_cards(records: list[SourceRecord]) -> list[Card]:
                 formal=primary.formal,
                 also_in=also_in,
                 provenance=provenance,
+                answers=primary.answers,
                 ai_origin=primary.ai_origin,
             )
         )

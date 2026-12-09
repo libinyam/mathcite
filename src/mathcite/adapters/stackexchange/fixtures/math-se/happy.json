@@ -1,13 +1,14 @@
 {
   "name": "happy",
   "description": "live call to math-se, recorded with `mathcite record`",
-  "recorded_at": "2026-12-09T07:52:28.538132+00:00",
+  "recorded_at": "2026-12-09T11:16:17.518079+00:00",
   "synthetic": false,
   "query": {
-    "text": "contraction mapping fixed point",
+    "text": "Banach fixed point theorem proof",
     "limit": 2,
     "tags": [],
-    "accepted_only": false
+    "accepted_only": false,
+    "formal_only": false
   },
   "calls": [
     {
@@ -17,10 +18,10 @@
         "params": {
           "order": "desc",
           "sort": "relevance",
-          "q": "contraction mapping fixed point",
+          "q": "Banach fixed point theorem proof",
           "site": "math",
           "pagesize": "2",
-          "filter": "withbody"
+          "filter": "!2vHqlW)1idY*y*4O4HFN67xU7kblcTDBiswJllF7ae"
         }
       },
       "res": {
@@ -29,64 +30,83 @@
           "items": [
             {
               "tags": [
-                "metric-spaces",
-                "fixed-point-theorems",
-                "complete-spaces"
-              ],
-              "owner": {
-                "account_id": 13483767,
-                "reputation": 1341,
-                "user_id": 558071,
-                "user_type": "registered",
-                "profile_image": "https://lh3.googleusercontent.com/-XdUIqdMkCWA/AAAAAAAAAAI/AAAAAAAAAAA/4252rscbv5M/photo.jpg=k-s256",
-                "display_name": "math student",
-                "link": "https://math.stackexchange.com/users/558071/math-student"
-              },
-              "is_answered": false,
-              "view_count": 189,
-              "answer_count": 0,
-              "score": 1,
-              "last_activity_date": 1615883615,
-              "creation_date": 1615882705,
-              "last_edit_date": 1615882913,
-              "question_id": 4063779,
-              "content_license": "CC BY-SA 4.0",
-              "link": "https://math.stackexchange.com/questions/4063779/fx-not-satisfying-contraction-mapping-theorem-but-has-fixed-point",
-              "title": "$f(x)$ not satisfying Contraction Mapping Theorem but has fixed point",
-              "body": "<p>Topology without tears:</p>\n<p>I am asked to show using exercise 2 and 3 that <span class=\"math-container\">$f:\\mathbb{R}\\to \\mathbb{R}$</span> defined as <span class=\"math-container\">$f(x)=\\cos x$</span> does not satisfy the contraction mapping theorem but does have a fixed point.</p>\n<p>Contraction mapping theorem:Let <span class=\"math-container\">$(X,d)$</span> be a complete metric space and <span class=\"math-container\">$f$</span> a contraction mapping of <span class=\"math-container\">$(X,d)$</span> into itself.Then <span class=\"math-container\">$f$</span> has precisely one fixed point.</p>\n<p>Exercise 2:Extend the contraction mapping theorem by showing that if <span class=\"math-container\">$f$</span> is  a mapping of a complete metric space <span class=\"math-container\">$(X,d)$</span> into itself and <span class=\"math-container\">$f^N$</span> is a contraction mapping for some positive integer <span class=\"math-container\">$N$</span>, then <span class=\"math-container\">$f$</span> has precisely one point.</p>\n<p>Exercise 3:Let <span class=\"math-container\">$f:[a,b]\\to[a,b]$</span> be differentiable.Then <span class=\"math-container\">$f$</span> is a contraction if and only if <span class=\"math-container\">$f'(x)\\leq r&lt;1,\\forall x\\in[a,b]$</span></p>\n<p>To say <span class=\"math-container\">$f$</span> does not satisfy Contraction Mapping Theorem,I need to show <span class=\"math-container\">$f$</span> is not a contraction map.\n<span class=\"math-container\">$f'(x)=-\\sin x$</span>. If I use exercise 3,since <span class=\"math-container\">$-1 \\leq -\\sin x\\leq1,\\forall x\\in \\mathbb{R}$</span> can I say <span class=\"math-container\">$\\nexists r\\in(0,1)$</span> such that <span class=\"math-container\">$f'(x)\\leq r&lt; 1$</span> So <span class=\"math-container\">$f$</span> is not a contraction?</p>\n<p>How should  I proceed?How to find <span class=\"math-container\">$N$</span> such that <span class=\"math-container\">$f^{N}$</span> is a contraction?</p>\n"
-            },
-            {
-              "tags": [
                 "real-analysis",
                 "fixed-point-theorems"
               ],
               "owner": {
-                "account_id": 3387587,
-                "reputation": 1505,
-                "user_id": 288742,
+                "account_id": 19856258,
+                "reputation": 73,
+                "user_id": 843540,
                 "user_type": "registered",
-                "accept_rate": 75,
-                "profile_image": "https://www.gravatar.com/avatar/ed120f893196214c0d6bbcdff5f2f67f?s=256&d=identicon&r=PG&f=y&so-version=2",
-                "display_name": "user288742",
-                "link": "https://math.stackexchange.com/users/288742/user288742"
+                "profile_image": "https://i.sstatic.net/KtUju.jpg?s=256",
+                "display_name": "Art of Juking",
+                "link": "https://math.stackexchange.com/users/843540/art-of-juking"
               },
               "is_answered": false,
-              "view_count": 179,
+              "view_count": 172,
               "answer_count": 0,
-              "score": 0,
-              "last_activity_date": 1569709745,
-              "creation_date": 1464739518,
-              "last_edit_date": 1569709745,
-              "question_id": 1807671,
+              "score": 1,
+              "last_activity_date": 1613469241,
+              "creation_date": 1613437407,
+              "last_edit_date": 1613469241,
+              "question_id": 4027208,
               "content_license": "CC BY-SA 4.0",
-              "link": "https://math.stackexchange.com/questions/1807671/fixed-point-and-contraction-mapping",
-              "title": "Fixed Point and Contraction Mapping",
-              "body": "<p>Consider $Tf(x) = \\int_0^x e^{-f(s)^2} \\; ds$ for $x \\in [0,\\infty)$. I want to use the contraction mapping theorem to show that $T:C^1([0,\\infty)) \\to C^1([0,\\infty))$ has a unique fixed point.</p>\n\n<p>From the Mean Value Theorem, $\\frac{|e^{-x^2}-e^{-y^2}|}{|x-y|} = |-2c e^{-c^2}| \\le \\sqrt{2/e} &lt; 1$ for some $c$ between $x$ and $y$. </p>\n\n<p>I attempt to replicate this with functions: $\\frac{|e^{-f(s)^2}-e^{-g(s)^2}|}{|f(s)-g(s)|} = |-2c_s e^{-c_s^2}| \\le \\sqrt{2/e}$, where $c_s$ is between $f(s)$ and $g(s)$ and varies with $s$. (Is this OK? I am fairly certain MVT is used, but I don't know if this \"generalization\" is correct.)</p>\n\n<p>Then, we have\n$$\n\\|Tf-Tg\\|_\\infty \\le \\int_0^x | e^{-f(s)^2} - e^{-g(s)^2}| \\; ds\n\\le\n\\int_0^x|f(s)-g(s)| \\sqrt{2/e}\n\\le \\|f-g\\|_\\infty \\sqrt{2/e} \\cdot x\n$$</p>\n\n<p>So if $x &lt; \\sqrt{e/2}$, then this is indeed a contraction. But I can't make any progress when $x \\ge \\sqrt{e/2}$... Would it be sufficient to say there is a solution for $T:C^1((0,\\sqrt{e/2})) \\to C^1((0,\\sqrt{e/2}))?$ and since $C^1((0,\\infty)) \\subset C^1((0,\\sqrt{e/2}))$ we're done?</p>\n"
+              "link": "https://math.stackexchange.com/questions/4027208/banach-fixed-point-theorem-proof",
+              "title": "Banach Fixed Point Theorem Proof",
+              "body": "<p>(Banach Fixed Point Theorem)\nLet <span class=\"math-container\">$X$</span> be a Banach space, <span class=\"math-container\">$D$</span> ⊆ <span class=\"math-container\">$X$</span> closed and\n<span class=\"math-container\">$T$</span>: <span class=\"math-container\">$D$</span> → <span class=\"math-container\">$D$</span> a contraction, which means that <span class=\"math-container\">$T$</span> is Lipschitz continuous with Lipschitz\nconstant <span class=\"math-container\">$L &lt; 1$</span>:<br/>\n<span class=\"math-container\">$$||T(u) − T(v)||_X ≤ L||u − v||_X \\hspace{1cm}\n∀u, v ∈ D.$$</span>\nThen, we have:</p>\n<ol>\n<li><span class=\"math-container\">$T$</span> has a unique fixed-point <span class=\"math-container\">$\\bar{u} ∈ D$</span>.</li>\n<li>Let <span class=\"math-container\">$u_0$</span> ∈ <span class=\"math-container\">$D$</span> be arbitrary and <span class=\"math-container\">$u_{k+1}$</span> := <span class=\"math-container\">$T(u_k), \\hspace{1cm}$</span>\n<span class=\"math-container\">$k = 0, 1, . . . ⇒ u_k$</span> → <span class=\"math-container\">$u$</span></li>\n<li><span class=\"math-container\">$||\\bar{u} − u_k|| ≤ L||\\bar{u} − u_{k−1}||$</span> <span class=\"math-container\">$\\hspace{1cm}$</span> <span class=\"math-container\">$(k ≥ 1)$</span></li>\n</ol>\n<p><span class=\"math-container\">$\\textbf{To Prove}$</span>,<br/>\na) <span class=\"math-container\">$||\\bar{u}-u_k|| \\leq \\frac {L^k}{1-L}||T(u_0) - u_0||\\hspace{1cm} (k ≥ 1)$</span></p>\n<p>b)<span class=\"math-container\">$||\\bar{u}-u_k|| \\leq \\frac {L}{1-L}||u_k - u_{k-1}||\\hspace{1cm} (k ≥ 1)$</span>.</p>\n<p>So far I have proved by induction that,<br/>\n<span class=\"math-container\">$||u_{k+1} - u_k||≤ L^k||Tu_0 - u_0||$</span></p>\n<p>Now, by considering <span class=\"math-container\">$m&lt;n$</span>, I proved that,<br/>\n<span class=\"math-container\">$||u_n - u_m|| ≤ \\frac{L^m}{1-L}||Tu_0-u_0||$</span> <br/>\nSo can I prove <strong>a)</strong> by saying let, n= ∞ and m = k?,</p>\n<p>also how to I go from here to <strong>b)</strong></p>\n"
+            },
+            {
+              "tags": [
+                "functional-analysis"
+              ],
+              "answers": [
+                {
+                  "owner": {
+                    "account_id": 7040458,
+                    "reputation": 90637,
+                    "user_id": 280301,
+                    "user_type": "registered",
+                    "profile_image": "https://i.sstatic.net/mfzP5.jpg?s=256",
+                    "display_name": "Tsemo Aristide",
+                    "link": "https://math.stackexchange.com/users/280301/tsemo-aristide"
+                  },
+                  "is_accepted": true,
+                  "score": 1,
+                  "last_activity_date": 1467935344,
+                  "creation_date": 1467935344,
+                  "answer_id": 1852630,
+                  "question_id": 1852587,
+                  "content_license": "CC BY-SA 3.0",
+                  "link": "https://math.stackexchange.com/questions/1852587/proof-using-banach-fixed-point-theorem/1852630#1852630",
+                  "body": "<p>Let $(x_n)$ be a sequence which converges towards $x$, $\\|f(x_n)-f(x)\\|=\\|v(x_n,f(x_n))-v(x,f(x))\\|\\leq \\|v(x_n,f(x_n))-v(x_n,f(x))\\|+\\|v(x_n,f(x))-v(x,f(x))\\|$.</p>\n\n<p>$\\|v(x_n,f(x_n))-v(x_n,f(x))\\|\\leq k\\|f(x_n)-f(x)\\|$. This implies that $\\|f(x_n)-f(x)\\|\\leq \\|v(x_n,f(x))-v(x,f(x))\\|+ k\\|f(x_n)-f(x)\\|$.</p>\n\n<p>We deduce that $(1-k)\\|f(x_n)-f(x)\\|\\leq \\|v(x_n,f(x))-v(x,f(x))\\|$</p>\n\n<p>We have $lim_n\\|v(x_n,f(x))-v(x,f(x))\\|=0$ since $v$ is continue. This implies that $lim_nf(x_n)=f(x)$.</p>\n"
+                }
+              ],
+              "owner": {
+                "account_id": 1657453,
+                "reputation": 906,
+                "user_id": 36501,
+                "user_type": "registered",
+                "accept_rate": 59,
+                "profile_image": "https://www.gravatar.com/avatar/05e5a17d234a0f049ef862dff0b7c0da?s=256&d=identicon&r=PG",
+                "display_name": "Randy Randerson",
+                "link": "https://math.stackexchange.com/users/36501/randy-randerson"
+              },
+              "is_answered": true,
+              "view_count": 444,
+              "accepted_answer_id": 1852630,
+              "answer_count": 1,
+              "score": 2,
+              "last_activity_date": 1467935344,
+              "creation_date": 1467931498,
+              "question_id": 1852587,
+              "link": "https://math.stackexchange.com/questions/1852587/proof-using-banach-fixed-point-theorem",
+              "title": "Proof using Banach fixed point theorem",
+              "body": "<p><strong>Theorem.</strong>$\\ $ Let $E$, $F$ be two Banach spaces, $U$ an open ball in $E$, $V$ an open ball in $F$ of center $y_0$ and radius $\\beta$, and $v$ a continuous mapping of $U \\times V$ into $F$. Suppose that there exists a constant $k$ with $0 &lt; k &lt; 1$ such that $\\left|\\left| v(x,y_0) - y_0\\right|\\right| &lt; \\beta(1-k)$ for all $x \\in U$ and \n$$\\left|\\left|v(x,y_1) - v(x,y_2)\\right|\\right| \\le k\\left|\\left|y_1 - y_2\\right|\\right|$$\nfor all $x \\in U$ and all $y_1,y_2 \\in V$. Then there exists a unique continuous mapping $f$ of $U$ into $V$ such that\n$$f(x) = v(x,f(x))$$\nfor all $x \\in U$.</p>\n\n<p>I'm trying to prove this using the</p>\n\n<p><strong>Banach fixed point theorem.</strong>$\\ $ Let $F$ be a Banach space, $V$ an open ball in $F$ of center $y_0$ and radius $\\beta$, and $v$ a mapping of $V$ into $F$. Suppose that there exists a constant $k$ with $0 &lt; k &lt; 1$ such that $\\left|\\left|v(y_0) - y_0\\right|\\right| &lt; \\beta(1-k)$ and \n$$\\left|\\left| v(y_1) - v(y_2) \\right|\\right| \\le k\\left|\\left|y_1 - y_2\\right|\\right|$$\nfor all $y_1,y_2 \\in V$. Then $v$ has a unique fixed point.</p>\n\n<p>Here is what I have so far.</p>\n\n<p><em>Proof.</em>$\\ $ Let $x \\in U$. The mapping $v_x$ of $V$ into $F$ defined by $v_x(y) = v(x,y)$ satisfies the conditions of the Banach fixed point theorem. Let $f(x)$ denote its unique fixed point. This defines a mapping $f$ of $U$ into $V$ such that $f(x) = v(x,f(x))$ for all $x \\in U$.</p>\n\n<p><strong>Question.</strong>$\\ $ How do I show that $f$ is continuous?</p>\n\n<p>Uniqueness is immediate.</p>\n"
             }
           ],
           "has_more": true,
           "quota_max": 300,
-          "quota_remaining": 297
+          "quota_remaining": 278
         }
       }
     }

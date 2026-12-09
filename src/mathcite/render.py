@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
-from .schema import Card, Formal, SearchResult, Source, SourceType, Status, UpstreamState, UpstreamStatus
+from .schema import (
+    Answer,
+    Card,
+    Formal,
+    SearchResult,
+    Source,
+    SourceType,
+    Status,
+    UpstreamState,
+    UpstreamStatus,
+)
 
 _GROUPS = (
     ("Papers and references", {SourceType.arxiv, SourceType.journal, SourceType.textbook, SourceType.wiki, SourceType.notes}),
@@ -62,6 +72,24 @@ def _ai_line(card: Card) -> str | None:
     return line
 
 
+def _answer_line(answer: Answer) -> str:
+    """One answer, with what quoting it needs: author, license and link."""
+    tags = ["accepted"] if answer.accepted else []
+    if answer.score is not None:
+        tags.append(f"score {answer.score}")
+    line = "- answer"
+    if tags:
+        line += f" ({', '.join(tags)})"
+    if answer.authors:
+        line += f" by {_authors(answer.authors)}"
+    if answer.license.spdx:
+        line += f", {answer.license.spdx}"
+    line += f": {_clip(answer.text, 300)}"
+    if answer.url:
+        line += f" {answer.url}"
+    return line
+
+
 def render_card(number: int, card: Card) -> str:
     head = f"**[{number}] `{card.card_id}`** {card.kind}"
     if card.title:
@@ -80,6 +108,7 @@ def render_card(number: int, card: Card) -> str:
         lines.append("- also in: " + ", ".join(f"`{a.card_id}`" for a in card.also_in[:3]))
     if card.license.spdx:
         lines.append(f"- license: {card.license.spdx}")
+    lines.extend(_answer_line(answer) for answer in card.answers)
     if ai := _ai_line(card):
         lines.append(ai)
     lines.append(_verification_line(card))
