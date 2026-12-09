@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/libinyam/theorem-cards/main/schema/theorem-card-v0.1.json",
+  "$id": "https://raw.githubusercontent.com/libinyam/mathcite/main/schema/theorem-card-v0.1.json",
   "$defs": {
     "AlsoIn": {
       "additionalProperties": false,
@@ -258,7 +258,7 @@
           "type": "string"
         },
         "upstream": {
-          "description": "Upstream service the field came from, or 'theorem-cards' when this project produced it.",
+          "description": "Upstream service the field came from, or 'mathcite' when this project produced it.",
           "title": "Upstream",
           "type": "string"
         },

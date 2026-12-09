@@ -3,8 +3,8 @@ if one changes, existing citations break. Change a value here only with a schema
 
 import pytest
 
-from theorem_cards.ids import dedupe_key, label_slug, make_card_id
-from theorem_cards.schema import Source
+from mathcite.ids import dedupe_key, label_slug, make_card_id
+from mathcite.schema import Source
 
 PINNED = [
     (Source(type="arxiv", id="1703.00771", version="v2", label="Theorem 1.1"), "…", "arxiv:1703.00771v2#thm-1.1"),

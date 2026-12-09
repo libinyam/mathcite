@@ -1,13 +1,13 @@
 # 给编程 agent 和贡献者的说明
 
-先读这份，再读 [docs/design.md](docs/design.md)。新增一个上游时，把这份文件、上游的 API 文档和 `src/theorem_cards/adapters/theoremsearch/`（参考实现）一起交给 agent。
+先读这份，再读 [docs/design.md](docs/design.md)。新增一个上游时，把这份文件、上游的 API 文档和 `src/mathcite/adapters/theoremsearch/`（参考实现）一起交给 agent。
 
 ## 这个仓库是什么
 
-把几家数学检索服务的结果统一成“定理卡片”（格式见 `src/theorem_cards/schema.py`）。主入口是 MCP server，另有命令行和 Python 库，三者共用同一套核心。
+把几家数学检索服务的结果统一成“定理卡片”（格式见 `src/mathcite/schema.py`）。主入口是 MCP server，另有命令行和 Python 库，三者共用同一套核心。
 
 ```
-src/theorem_cards/
+src/mathcite/
   schema.py              卡片格式（唯一定义处），导出到 schema/theorem-card-v0.1.json
   ids.py                 card_id 和硬标识去重键
   http.py                请求/响应、三种传输：live、recording、replay
@@ -24,10 +24,10 @@ bench/                   基准集
 
 ```bash
 python -m pytest                                    # 回放 fixture，不联网；CI 跑这个
-THEOREM_CARDS_LIVE=1 python -m pytest -m live       # 实际调用上游；每周的 drift 工作流跑这个
-python -m theorem_cards record <upstream> <scenario> --query "..."   # 录一个 fixture
-python -m theorem_cards export-schema               # schema.py 改了以后重新导出
-python -m theorem_cards search "..." [--upstream name]
+MATHCITE_LIVE=1 python -m pytest -m live       # 实际调用上游；每周的 drift 工作流跑这个
+python -m mathcite record <upstream> <scenario> --query "..."   # 录一个 fixture
+python -m mathcite export-schema               # schema.py 改了以后重新导出
+python -m mathcite search "..." [--upstream name]
 ```
 
 ## 适配器约定

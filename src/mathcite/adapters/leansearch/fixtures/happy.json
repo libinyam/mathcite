@@ -1,6 +1,6 @@
 {
   "name": "happy",
-  "description": "live call to leansearch, recorded with `theorem-cards record`",
+  "description": "live call to leansearch, recorded with `mathcite record`",
   "recorded_at": "2026-12-09T07:52:25.137328+00:00",
   "synthetic": false,
   "query": {

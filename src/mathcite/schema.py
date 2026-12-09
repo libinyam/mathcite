@@ -1,7 +1,7 @@
 """The theorem card format, theorem-card/v0.1.
 
 Defined once here and exported to schema/theorem-card-v0.1.json with
-`theorem-cards export-schema`. CI fails when the two disagree, so a change here
+`mathcite export-schema`. CI fails when the two disagree, so a change here
 ships with a re-export, and a breaking change with a new SCHEMA_VERSION.
 
 Rule for every field: if no upstream gave it and no check produced it, leave it
@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 SCHEMA_VERSION = "theorem-card/v0.1"
 SCHEMA_ID = (
-    "https://raw.githubusercontent.com/libinyam/theorem-cards/main/"
+    "https://raw.githubusercontent.com/libinyam/mathcite/main/"
     "schema/theorem-card-v0.1.json"
 )
 
@@ -143,7 +143,7 @@ class AlsoIn(_Model):
 class Provenance(_Model):
     field: str
     upstream: str = Field(
-        description="Upstream service the field came from, or 'theorem-cards' "
+        description="Upstream service the field came from, or 'mathcite' "
         "when this project produced it."
     )
     fetched_at: datetime

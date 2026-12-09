@@ -1,9 +1,9 @@
 import pytest
 
-from theorem_cards.adapters.base import Query
-from theorem_cards.adapters.stackexchange.adapter import MATH_SE, MATHOVERFLOW, html_to_text
-from theorem_cards.schema import Kind, SourceType, UpstreamState
-from theorem_cards.testing import live, replay
+from mathcite.adapters.base import Query
+from mathcite.adapters.stackexchange.adapter import MATH_SE, MATHOVERFLOW, html_to_text
+from mathcite.schema import Kind, SourceType, UpstreamState
+from mathcite.testing import live, replay
 
 
 @pytest.mark.parametrize("adapter", [MATHOVERFLOW, MATH_SE], ids=lambda a: a.name)
