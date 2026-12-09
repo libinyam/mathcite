@@ -86,8 +86,10 @@ async def find_formal(statement: str, limit: int = 5) -> str:
     description=(
         "Search questions on MathOverflow and Mathematics Stack Exchange through the official "
         "Stack Exchange API. Returns title, question text, link, author and the post's CC BY-SA "
-        "license; keep the attribution when quoting. Answers are not included yet: follow the "
-        "link. Good for research-level questions, counterexamples and 'where is this proved'. "
+        "license, and up to two answers per question (the accepted one, then the highest-scored), "
+        "quoted as posted and clipped here; get_card has their full text. Each answer has its own "
+        "author and license: keep that attribution when quoting it. Votes and acceptance are not "
+        "proof. Good for research-level questions, counterexamples and 'where is this proved'. "
         "For theorem statements use search_theorems."
     )
 )

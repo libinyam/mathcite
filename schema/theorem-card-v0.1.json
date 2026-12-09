@@ -160,6 +160,82 @@
       "title": "AlsoIn",
       "type": "object"
     },
+    "Answer": {
+      "additionalProperties": false,
+      "description": "One answer to a forum question, quoted as posted.\n\nEach answer is its own post, with its own author and license (on Stack\nExchange the CC BY-SA version follows the posting date), so it carries its\nown attribution instead of the question's.",
+      "properties": {
+        "id": {
+          "description": "Site and answer id, e.g. 'mathoverflow/89716'.",
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "text": {
+          "description": "The answer as posted, converted from HTML to plain text; math stays as $...$. Not summarized or rewritten.",
+          "title": "Text",
+          "type": "string"
+        },
+        "authors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Authors",
+          "type": "array"
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Votes on the site when fetched.",
+          "title": "Score"
+        },
+        "accepted": {
+          "default": false,
+          "description": "The asker marked this answer as accepted.",
+          "title": "Accepted",
+          "type": "boolean"
+        },
+        "license": {
+          "$ref": "#/$defs/License"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "license"
+      ],
+      "title": "Answer",
+      "type": "object"
+    },
     "ClaimStatus": {
       "enum": [
         "formal",
@@ -686,6 +762,14 @@
         "$ref": "#/$defs/Note"
       },
       "title": "Notes",
+      "type": "array"
+    },
+    "answers": {
+      "description": "Forum cards only: the accepted answer and the top-scored ones, each with its own author and license. Empty for every other card.",
+      "items": {
+        "$ref": "#/$defs/Answer"
+      },
+      "title": "Answers",
       "type": "array"
     },
     "ai_origin": {

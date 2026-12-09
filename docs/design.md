@@ -49,6 +49,8 @@
 | `provenance` | 列表 | 每个字段来自哪个上游、何时取的 | 必有 |
 | `verification` | 对象 | 每项核验的状态：出处已打开原文核对 / 假设已从原文抽取 / Lean 对应已类型检查（采用上游的检查结果），各为 passed / unverified / failed | 必有 |
 | `notes` | 列表 | 勘误、反例、被推广等提示，带链接 | 后期 |
+| `answers` | 列表 | 只用于论坛卡片：被采纳的答案和高票答案，原文照录（不做摘要），每个带自己的 `authors`、`url`、`score`、`accepted` 和 `license` | 有就给 |
+| `ai_origin` | 对象 | 只用于 AI 产出的结果：生产方、支撑程度（formal / paper / claim，生产方自己的说法）、固定的仓库和 commit，见“AI 产出的结果”一节 | 有就给 |
 
 示例（数据是示意，未查证）：
 
@@ -109,7 +111,7 @@ flowchart TD
 | `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数 | 3 到 10 张压缩卡片，按相关度排 |
 | `get_card` | `card_id` | 完整卡片 JSON |
 | `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2 |
-| `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题和高票答案摘要、链接、作者署名，提到的定理链到定理卡片（骨架目前只有问题，没有答案） |
+| `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题、最多两个答案（先放被采纳的，再按票数）、链接、作者署名；每个答案原文照录，单独署名和许可。提到的定理链到定理卡片（还没做） |
 | `search_lean` | Lean 类型或表达式模式 | 直接转给 Loogle 的结果，包成卡片 |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
 
@@ -163,7 +165,7 @@ ADAPTER = Adapter(
 | --- | --- | --- | --- | --- |
 | 1 | [TheoremSearch](https://theoremsearch.com)（华盛顿大学） | arXiv 约 920 万条 + ProofWiki、Stacks Project 等约 3.9 万条 | **实测：** `POST api.theoremsearch.com/search`，`{"query", "n_results"}`；按 [OpenAPI](https://api.theoremsearch.com/openapi.json) 还能按来源、作者、类型、标签、年份过滤。返回 `theorems[]`，每条有 `name`（定理编号如 “Theorem 1.1”；ProofWiki 则是页面标题）、`body`（原文 LaTeX）、`slogan`、`theorem_type`、`score`、`paper`（`paper_id` 带版本号、作者、年份、链接）。`label` 为空。一次约 3–10 秒。另有 MCP 工具 `theorem_search` | 量最大；结果已带原文 LaTeX、定理编号、论文元数据，离卡片最近 |
 | 1 | [LeanSearch](https://leansearch.net/)（北大） | Mathlib | **实测：** `POST leansearch.net/search`，`{"query": [...], "num_results"}`，每个查询返回一个列表。每条有 `name`、`module_name`、`kind`、`type`、`signature`、`informal_name`、`informal_description`（后两项由 LeanSearch 用模型生成）和 `distance`。结果经过重排，顺序和 `distance` 不一致；不返回 Mathlib 版本 | 自然语言搜 Mathlib 的主流工具，补上 Lean 那一侧 |
-| 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | **实测：** `GET api.stackexchange.com/2.3/search/advanced`，`filter=withbody` 带正文。不带 key 时返回的 `quota_max` 是 300（每 IP 每天）；每个帖子带自己的 `content_license`；限流时返回 HTTP 400 + `error_id` 502，而不是 429。免费注册 key 后的额度据第三方整理约 1 万次；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
+| 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | **实测：** `GET api.stackexchange.com/2.3/search/advanced`，`filter=withbody` 带正文；换成自定义 filter（`withbody` 加上 `question.answers` 和答案的正文、作者、票数、许可）后，答案随问题一起返回，不多花额度。搜索接口有时不返回老帖子（CC BY-SA 3.0 那批）问题本身的 `content_license`，同一个问题换 `/questions` 接口就有；拿不到就留空，不按日期推算。不带 key 时返回的 `quota_max` 是 300（每 IP 每天）；每个帖子带自己的 `content_license`；限流时返回 HTTP 400 + `error_id` 502，而不是 429。免费注册 key 后的额度据第三方整理约 1 万次；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
 | 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib，按类型和子表达式 | `/json?q=…`，作者说格式不保证稳定；代码 Apache-2.0 | agent 手上已有 Lean 目标时最准，接入成本低 |
 | 2 | [LeanExplore](https://pypi.org/project/lean-explore/) | Mathlib、Batteries 等多个 Lean 包 | MCP（`search`、`get_by_id`、`get_dependencies`）；可本地跑 | 有依赖关系，可本地部署，不怕上游挂掉 |
 | 3 | TheoremGraph（同 TheoremSearch 团队） | 约 4.8 万对“论文 ↔ Lean”匹配 | HTTP API + MCP | 现成的对应关系，直接填 `formal` 字段 |
@@ -280,7 +282,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 适配器约定、fixture 录制回放、每周漂移检查、AGENT.md 和参考适配器（参考 monid）
 - [x] 定 `theorem-card/v0.1` schema（Pydantic + JSON Schema，测试检查一致）
 - [x] 接入 TheoremSearch、LeanSearch，跑通归一化和硬标识去重
-- [ ] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名（问题搜索和署名已完成，高票答案摘要还没做）
+- [x] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名，附最多两个答案（原文照录、各自署名；2026-12-09）
 - [x] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`（`get_card` 暂时只认本次会话里出现过的卡片，等缓存做好）
 - [ ] 出处核验：回 arXiv 源码或 Mathlib 源文件确认陈述和编号存在
 - [ ] 本地 SQLite 缓存

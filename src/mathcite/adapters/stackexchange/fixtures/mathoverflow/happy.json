@@ -1,13 +1,14 @@
 {
   "name": "happy",
   "description": "live call to mathoverflow, recorded with `mathcite record`",
-  "recorded_at": "2026-12-09T07:52:26.784991+00:00",
+  "recorded_at": "2026-12-09T11:13:58.687577+00:00",
   "synthetic": false,
   "query": {
     "text": "contraction mapping fixed point",
     "limit": 2,
     "tags": [],
-    "accepted_only": false
+    "accepted_only": false,
+    "formal_only": false
   },
   "calls": [
     {
@@ -20,7 +21,7 @@
           "q": "contraction mapping fixed point",
           "site": "mathoverflow",
           "pagesize": "2",
-          "filter": "withbody"
+          "filter": "!2vHqlW)1idY*y*4O4HFN67xU7kblcTDBiswJllF7ae"
         }
       },
       "res": {
@@ -31,6 +32,29 @@
               "tags": [
                 "fixed-point-theorems",
                 "fa.functional-analysis"
+              ],
+              "answers": [
+                {
+                  "owner": {
+                    "account_id": 2941855,
+                    "reputation": 32570,
+                    "user_id": 2554,
+                    "user_type": "registered",
+                    "accept_rate": 89,
+                    "profile_image": "https://www.gravatar.com/avatar/4663ea1d895d0ec75c5e9421be0c5446?s=256&d=identicon&r=PG",
+                    "display_name": "Bill Johnson",
+                    "link": "https://mathoverflow.net/users/2554/bill-johnson"
+                  },
+                  "is_accepted": true,
+                  "score": 4,
+                  "last_activity_date": 1330392126,
+                  "creation_date": 1330392126,
+                  "answer_id": 89716,
+                  "question_id": 89670,
+                  "content_license": "CC BY-SA 3.0",
+                  "link": "https://mathoverflow.net/questions/89670/contraction-mapping-with-no-fixed-point/89716#89716",
+                  "body": "<p>There need not be a fixed point.  First note that by composing with a conditional expectation onto the closed span of indicator functions of disjoint sets it is sufficient to build an example on $W:=\\{x\\in \\ell_1 : x_i \\ge 0, \\sum x_i =1\\}$. Given $x\\in W$, define $y=Tx \\in W$ by $y_1=0$, $y_2 = x_1/2$, and, for $k\\ge 2$, $y_{k+1} = y_k/2 + x_{k+1}/2$. It is obvious that $T$ is nonexpansive. The inequality $\\|Tx-Ty\\|&lt;\\|x-y\\|$ when $x\\not= y$ follows from the fact that if $x\\not= y$ there are coordinates $i$ and $j$ s.t. $x_i&lt;y_i$ and $x_j&gt;y_j$.</p>\n"
+                }
               ],
               "owner": {
                 "account_id": 2945016,
@@ -51,7 +75,6 @@
               "creation_date": 1330353322,
               "last_edit_date": 1330417971,
               "question_id": 89670,
-              "content_license": "CC BY-SA 3.0",
               "link": "https://mathoverflow.net/questions/89670/contraction-mapping-with-no-fixed-point",
               "title": "Contraction mapping with no fixed point",
               "body": "<p>I am interested in constructing the following \"counter-example\" to the Banach's fixed point theorem.</p>\n\n<p>Let $K=$ {$ g\\in L_1: \\|g\\|=1, g(\\cdot)\\ge0 $}.\n Clearly, $K$ is not a compact and $K$ is <s> not </s>  closed.</p>\n\n<p><s>My</s> A question is: is it possible to construct a [<em>edit</em>] <em>nonexpansive</em> mapping $f: K\\to K$  with no fixed point? (   i.e. a mapping $f$ such that [<em>edit</em>] for all $x\\neq y\\in K$ one has $\\|f(x)-f(y)\\| &lt;  \\|x-y\\|$. )</p>\n"
@@ -88,7 +111,7 @@
           ],
           "has_more": true,
           "quota_max": 300,
-          "quota_remaining": 298
+          "quota_remaining": 290
         }
       }
     }
