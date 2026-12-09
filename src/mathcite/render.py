@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from .schema import (
     Answer,
     Card,
@@ -115,16 +117,24 @@ def render_card(number: int, card: Card) -> str:
     return "\n".join(lines)
 
 
+def _when(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
 def render_upstreams(statuses: list[UpstreamStatus]) -> str:
     parts = []
     for s in statuses:
         if s.state == UpstreamState.ok:
             text = f"{s.upstream} ok ({s.results} results"
-            if s.latency_ms is not None:
+            if s.cached_at is not None:
+                text += f", cached {_when(s.cached_at)}"
+            elif s.latency_ms is not None:
                 text += f", {s.latency_ms / 1000:.1f} s"
             text += ")"
         else:
             text = f"{s.upstream} {s.state}" + (f" ({s.detail})" if s.detail else "")
+            if s.cached_at is not None:
+                text += f"; showing {s.results} cached results from {_when(s.cached_at)}"
         parts.append(text)
     return "upstreams: " + " · ".join(parts)
 

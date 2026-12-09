@@ -11,7 +11,7 @@ from typing import Any
 
 from ...http import HttpRequest
 from ...schema import Kind, License, Source, SourceRecord, SourceType
-from ..base import Adapter, Query, RateLimit
+from ..base import DAY, Adapter, Query, RateLimit
 
 NAME = "leansearch"
 _KINDS = {
@@ -87,6 +87,7 @@ ADAPTER = Adapter(
     home=Path(__file__).parent,
     timeout_s=20.0,
     rate_limit=RateLimit(min_interval_s=1.0),
+    cache_ttl_s=7 * DAY,  # the Mathlib index changes slowly
     notes=(
         "The response does not say which Mathlib version was indexed, so formal.version stays empty.",
         "The informal name and description are model-written by LeanSearch, not taken from Mathlib.",
