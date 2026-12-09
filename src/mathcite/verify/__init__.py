@@ -6,7 +6,10 @@ What its results mean:
 - passed: the card's number is there, and the statement under it has the same
   words and, after normalizing, the same formulas.
 - unverified: everything else, with what was found: a word that differs, a
-  formula that differs, or the statement under another number.
+  formula that differs, or the statement under another number. The evidence
+  opens with the finding ('number may be wrong:', 'statement differs:',
+  'formulas may differ:', 'number not found:', 'could not check:'), then the
+  details, so a reader who stops early still knows what is in doubt.
 
 It never says failed. The HTML is arXiv's conversion of the LaTeX, and its
 numbering can differ from the PDF's (custom section numbers, appendices): seen on
@@ -75,8 +78,8 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
     if not blocks:
         return outcome(
             Status.unverified,
-            f"found no theorem environments in the {where}; the conversion may have lost them, "
-            "so check the PDF by hand",
+            f"could not check: found no theorem environments in the {where}; the conversion may "
+            "have lost them, so check the PDF by hand",
             lasting=False,
         )
 
@@ -97,37 +100,44 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
             diffs = "; ".join(formula_differences(best.content, ours))
             return outcome(
                 Status.unverified,
-                f"found {best.tag} in the {where} with the same words, but formulas differ "
-                f"after normalizing ({diffs}); the converter may have rewritten them, so compare by eye",
+                f"formulas may differ: {best.tag} in the {where} has the same words, but after "
+                f"normalizing its formulas differ ({diffs}). The converter may have rewritten them, "
+                "so compare by eye",
                 best,
             )
 
+    # The statement itself is in the paper; only its number is in doubt.
     elsewhere = next((b for b in blocks if b not in labelled and exact(b)), None)
     if elsewhere is not None:
-        found = f"the {where} has this statement word for word as {elsewhere.tag or 'an unnumbered statement'}"
+        in_paper = f"the statement is in the {where} word for word"
+        found_as = f"as {elsewhere.tag}" if elsewhere.tag else "as an unnumbered statement"
+        check_pdf = "The HTML can number differently from the PDF, so check the PDF before citing"
         if not label:
-            evidence = f"{found}; the card gives no number ({card.source.label!r})"
+            evidence = f"no number on the card ({card.source.label!r}): {in_paper}, {found_as}"
+            if elsewhere.tag:
+                evidence += f". {check_pdf} that number"
         else:
-            there = f"its {label} is a different statement" if labelled else f"it has no {label}"
-            evidence = (
-                f"{found}, and {there}. The HTML's numbering can differ from the PDF's, so check "
-                "the PDF for which number is right"
-            )
+            there = f"the HTML's {label} is a different statement" if labelled else f"the HTML has no {label}"
+            evidence = f"number may be wrong: {in_paper}, but {found_as}; {there}. {check_pdf} the number"
         return outcome(Status.unverified, evidence, elsewhere)
 
     if best is not None:
         diffs = "; ".join(word_differences(best.content, ours))
         return outcome(
             Status.unverified,
-            f"{label} in the {where} reads differently ({_words_in_common(best.content, ours)}): {diffs}",
+            f"statement differs: {label} in the {where} reads differently "
+            f"({_words_in_common(best.content, ours)}): {diffs}",
             best,
         )
 
     closest = max(blocks, key=lambda b: similarity(b.content, ours))
-    missing = f"no {label}" if label else f"no number on the card ({card.source.label!r}) and no exact match"
+    if label:
+        missing = f"number not found: the {where} has no {label}"
+    else:
+        missing = f"no number on the card ({card.source.label!r}), and no exact match in the {where}"
     return outcome(
         Status.unverified,
-        f"{missing} in the {where}; the closest statement there is "
+        f"{missing}; the closest statement there is "
         f"{closest.tag or 'an unnumbered one'} ({_words_in_common(closest.content, ours)})",
         closest,
     )
@@ -152,20 +162,18 @@ async def check_source(card: Card, transport: Transport) -> Outcome:
     url = request.url
 
     def unreadable(why: str) -> Outcome:
-        return Outcome(Status.unverified, why, url, METHOD_ARXIV, lasting=False)
+        return Outcome(Status.unverified, f"could not check: {why}", url, METHOD_ARXIV, lasting=False)
 
     try:
         response = await transport.send(arxiv_html.ENDPOINT, request)
     except httpx.TimeoutException:
         return unreadable(f"arXiv did not answer within {arxiv_html.ENDPOINT.timeout_s:g} s; try again later")
     except httpx.HTTPError as exc:
-        return unreadable(f"could not reach arXiv ({type(exc).__name__}); try again later")
+        return unreadable(f"arXiv unreachable ({type(exc).__name__}); try again later")
     if response.status == 404:
-        return unreadable(
-            f"arXiv has no HTML of {source.id}{source.version}; check the PDF by hand"
-        )
+        return unreadable(f"arXiv has no HTML of {source.id}{source.version}; check the PDF by hand")
     if not 200 <= response.status < 300 or not isinstance(response.body, str):
-        return unreadable(f"could not read arXiv's HTML (HTTP {response.status}); try again later")
+        return unreadable(f"arXiv answered HTTP {response.status}; try again later")
     return judge(card, theorem_blocks(response.body), url)
 
 

@@ -65,7 +65,7 @@ def test_a_dropped_word_is_reported_not_passed():
 
     assert card.verification.source == Status.unverified
     evidence = card.verification.source_check.evidence
-    assert "Theorem 2.4 in the arXiv HTML of 2509.14676v1 reads differently" in evidence
+    assert evidence.startswith("statement differs: Theorem 2.4 in the arXiv HTML of 2509.14676v1 reads differently")
     assert "the original has 'complete' where the card has nothing" in evidence
 
 
@@ -75,19 +75,26 @@ def test_a_changed_formula_is_reported_not_passed():
 
     assert card.verification.source == Status.unverified
     evidence = card.verification.source_check.evidence
-    assert "same words, but formulas differ" in evidence
+    assert evidence.startswith("formulas may differ: Theorem 2.4 in the arXiv HTML of 2509.14676v1 has the same words")
     assert r"original $f:X\rightarrow X$ vs card $f : X \rightarrow Y$" in evidence
 
 
-def test_the_statement_under_another_number_is_reported_not_failed():
+@pytest.mark.parametrize(
+    ("label", "there"),
+    [
+        ("Theorem 3.2", "the HTML's Theorem 3.2 is a different statement"),
+        ("Theorem 8.1", "the HTML has no Theorem 8.1"),
+    ],
+)
+def test_the_statement_under_another_number_says_the_number_may_be_wrong(label, there):
     # The HTML's numbering can differ from the PDF's, so a different number is not proof.
-    card, outcome = check(variant(label="Theorem 3.2"))
+    card, outcome = check(variant(label=label))
 
     assert card.verification.source == Status.unverified
     assert card.verification.source_check.evidence == (
-        "the arXiv HTML of 2509.14676v1 has this statement word for word as Theorem 2.4, and its "
-        "Theorem 3.2 is a different statement. The HTML's numbering can differ from the PDF's, "
-        "so check the PDF for which number is right"
+        "number may be wrong: the statement is in the arXiv HTML of 2509.14676v1 word for word, "
+        f"but as Theorem 2.4; {there}. The HTML can number differently from the PDF, so check "
+        "the PDF before citing the number"
     )
     assert card.verification.source_check.url.endswith("#S2.Thmtheorem4")
     assert outcome.lasting
@@ -104,8 +111,9 @@ def test_a_label_without_a_number_gets_the_number_found_but_does_not_pass():
 
     assert card.verification.source == Status.unverified
     assert card.verification.source_check.evidence == (
-        "the arXiv HTML of 2509.14676v1 has this statement word for word as Theorem 2.4; "
-        "the card gives no number ('Theorem')"
+        "no number on the card ('Theorem'): the statement is in the arXiv HTML of 2509.14676v1 "
+        "word for word, as Theorem 2.4. The HTML can number differently from the PDF, so check "
+        "the PDF before citing that number"
     )
 
 
@@ -114,7 +122,7 @@ def test_a_number_that_is_not_there_is_reported():
 
     assert card.verification.source == Status.unverified
     assert card.verification.source_check.evidence.startswith(
-        "no Theorem 9.9 in the arXiv HTML of 2509.14676v1; the closest statement there is"
+        "number not found: the arXiv HTML of 2509.14676v1 has no Theorem 9.9; the closest statement there is"
     )
 
 
@@ -129,7 +137,7 @@ def test_an_unreadable_source_is_not_a_lasting_result(scenario, changes, says):
     card, outcome = check(variant(**changes), scenario)
 
     assert card.verification.source == Status.unverified
-    assert says in card.verification.source_check.evidence
+    assert card.verification.source_check.evidence.startswith("could not check: " + says)
     assert not outcome.lasting
 
 

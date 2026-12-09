@@ -127,7 +127,13 @@ flowchart TD
 - **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。arXiv 卡片已实现（`src/mathcite/verify/`，2026-12-09），Mathlib 卡片下一步做。
   - **读什么：** arXiv 那个版本的 HTML（`arxiv.org/html/<id><版本>`，LaTeXML 转换）。arXiv 的 `robots.txt` 不允许程序取 `/e-print`、`/src`（LaTeX 源码），允许 `/html`，要求请求间隔 15 秒，适配器照办。实测 2017 年的论文也有指定版本的 HTML。HTML 里每个定理环境是一个 `ltx_theorem` 块，标题里是排好的编号（“Theorem 1.1”），每个公式的 `alttext` 留着 TeX，所以一页就能同时核编号和陈述。
   - **怎么比：** 正文的词逐词比（引用、标签、交叉引用、脚注两边都去掉）；公式去掉只影响排版的记号、统一同义写法（`\le`/`\leq`、`\lbrack`/`[` 等）后比。LaTeXML 会改写部分 TeX，所以公式对不上不判错，只列出差在哪。卡片标签里的定理名去掉再比编号（TheoremSearch 的 `name` 会带上，如 “Theorem A.4 (Spectral theorem …)”）。
-  - **结果：** passed = 编号在、陈述逐词相同、公式规范化后相同。其余一律 unverified，并写明差在哪：缺了哪个词、哪个公式不同、陈述在另一个编号下，或者原文打不开。这项检查**从不判 failed**：实测有陈述逐词出现在 HTML 的 “Corollary 2.8” 下，而卡片写 3.7；HTML 的编号可能和 PDF 不同（自定义章节编号、附录），从这里分不清谁对。
+  - **结果：** passed = 编号在、陈述逐词相同、公式规范化后相同。其余一律 unverified，说明开头先给结论，再给依据，agent 只读开头也知道哪里存疑：
+    - `number may be wrong:` 陈述逐词在原文里，但在另一个编号下。陈述可以引用，编号要先看 PDF 再引用。
+    - `no number on the card:` 卡片没写编号（只写 “Lemma”），原文里找到了，给出原文编号，同样提示先看 PDF。
+    - `statement differs:` / `formulas may differ:` 编号对上了，但缺了哪个词、哪个公式不同。应引用原文，不引用卡片。
+    - `number not found:` 原文里没有这个编号，也没有逐词相同的陈述。
+    - `could not check:` 原文打不开（超时、没有 HTML），不存，下次再试。
+  - **从不判 failed：** 实测有陈述逐词出现在 HTML 的 “Corollary 2.8” 下，而卡片写 3.7；HTML 的编号可能和 PDF 不同（自定义章节编号、附录），从这里分不清谁对。所以只提示“编号可能不准”。
   - **实测（2026-12-09，11 张真实卡片）：** 5 张 passed；2 张卡片本身没编号（只写 “Lemma”），核验找到了原文编号；2 张编号和 HTML 不一致；2 张 HTML 里没有那个编号。逐条看过，passed 的都对。
   - **按需做：** 一次要 15 秒，所以不在每次搜索时跑，由 agent 在引用前调用 `verify_source`（命令行 `mathcite verify <card_id>`）。结果存进缓存，按“卡片 + 陈述”存（上游改了陈述就不再适用），之后搜到同一张卡片直接显示。arXiv 版本不会变，所以结果长期有效；读不到原文（超时、没有 HTML）不存。原文全文不存。
 - **缓存：** 运行时用本地 SQLite 缓存上游的原始响应和生成的卡片（`src/mathcite/cache.py`，2026-12-09 实现）。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
