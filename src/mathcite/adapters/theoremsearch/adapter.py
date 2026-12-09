@@ -15,7 +15,7 @@ from typing import Any
 
 from ...http import HttpRequest
 from ...schema import Kind, License, Source, SourceRecord, SourceType
-from ..base import Adapter, Query, RateLimit
+from ..base import DAY, Adapter, Query, RateLimit
 
 NAME = "theoremsearch"
 _KINDS = {kind.value: kind for kind in Kind}
@@ -121,6 +121,7 @@ ADAPTER = Adapter(
     home=Path(__file__).parent,
     timeout_s=30.0,
     rate_limit=RateLimit(min_interval_s=1.0),
+    cache_ttl_s=7 * DAY,  # the index changes slowly and a search takes about 10 s
     notes=(
         "A search takes about 10 s.",
         "Statements are copied as written: macros are not expanded, and a leading \\cite "

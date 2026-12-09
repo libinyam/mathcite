@@ -341,6 +341,12 @@ class UpstreamStatus(_Model):
     latency_ms: int | None = None
     detail: str | None = None
     quota_remaining: int | None = None
+    cached_at: datetime | None = Field(
+        None,
+        description="Set when the results came from the local cache: when the upstream gave "
+        "them. With state 'ok' the cached answer was still fresh; with any other state the "
+        "upstream failed just now and an older answer is shown instead.",
+    )
 
 
 class SearchResult(_Model):

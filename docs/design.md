@@ -124,7 +124,13 @@ flowchart TD
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
 - **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
 - **核验：** MVP 只做最便宜的一步：打开原文（arXiv 源码或 Mathlib 源文件），确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。
-- **缓存：** 运行时用本地 SQLite 缓存上游结果和生成的卡片，带过期时间，省上游的限额。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
+- **缓存：** 运行时用本地 SQLite 缓存上游的原始响应和生成的卡片（`src/mathcite/cache.py`，2026-12-09 实现）。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
+  - 存的是上游原样返回的响应，键是“上游 + 请求”。每次读出来都用当前的适配器重新解析，所以修了适配器，缓存里的旧响应也跟着修好。只存解析成功的响应；限流、报错、格式变了的都不存。
+  - 有效期内直接用缓存，不问上游：默认 1 天，TheoremSearch 和 LeanSearch 7 天（索引变得慢，TheoremSearch 一次要约 10 秒）。实测同一个查询从 11 秒降到 0.4 秒。
+  - 过了有效期的响应再留 30 天，只作降级：上游超时、限流或报错时，拿它顶上，状态里照实写上游的故障，并写明这批结果是哪天取的（`UpstreamStatus.cached_at`）。卡片的 `provenance` 时间始终是上游当初给出的时间，不是读缓存的时间。
+  - 卡片按 `card_id` 存 180 天，`get_card` 能打开之前会话里出现过的卡片。
+  - 缓存坏了、打不开、写不进，都只当没命中，记一条警告，搜索照常进行。缓存里没有凭证：键由请求生成，key 只在传输层发送时才加上。
+  - 位置按系统（Windows 是 `%LOCALAPPDATA%\mathcite\cache.sqlite3`，Linux 是 `~/.cache/mathcite/`，macOS 是 `~/Library/Caches/mathcite/`）；`MATHCITE_CACHE` 可以换路径，设成 `off` 就关掉。`mathcite cache` 看占用，`mathcite cache --clear` 清空，`mathcite search --no-cache` 单次不用缓存。
 
 **适配器约定（参考 monid）**
 
@@ -283,9 +289,9 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 定 `theorem-card/v0.1` schema（Pydantic + JSON Schema，测试检查一致）
 - [x] 接入 TheoremSearch、LeanSearch，跑通归一化和硬标识去重
 - [x] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名，附最多两个答案（原文照录、各自署名；2026-12-09）
-- [x] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`（`get_card` 暂时只认本次会话里出现过的卡片，等缓存做好）
+- [x] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`（`get_card` 能打开 180 天内任何一次搜索出现过的卡片）
 - [ ] 出处核验：回 arXiv 源码或 Mathlib 源文件确认陈述和编号存在
-- [ ] 本地 SQLite 缓存
+- [x] 本地 SQLite 缓存：省额度、上游失败时降级、`get_card` 跨会话（2026-12-09）
 - [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）

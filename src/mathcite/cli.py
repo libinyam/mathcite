@@ -1,5 +1,5 @@
 """Command line: search by hand, record fixtures, list upstreams, export the schema,
-and maintain the catalog of AI-produced results."""
+inspect the local cache, and maintain the catalog of AI-produced results."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 from .adapters import ADAPTERS, THEOREM_UPSTREAMS, Query, run_adapter
-from .http import Fixture, RecordingTransport, LiveTransport
+from .adapters.base import DAY
+from .cache import CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
+from .http import Fixture, LiveTransport, RecordingTransport
 from .pipeline import search
 from .render import render_search, render_upstreams
 from .schema import SCHEMA_VERSION, card_json_schema
@@ -21,7 +23,10 @@ DEFAULT_SCHEMA_PATH = Path("schema") / f"{SCHEMA_VERSION.replace('/', '-')}.json
 def _cmd_search(args: argparse.Namespace) -> int:
     adapters = [ADAPTERS[name] for name in args.upstream] if args.upstream else list(THEOREM_UPSTREAMS)
     query = Query(text=args.query, limit=args.limit, formal_only=args.formal_only)
-    result = asyncio.run(search(adapters, query, LiveTransport()))
+    cache = None if args.no_cache else Cache.default()
+    result = asyncio.run(search(adapters, query, LiveTransport(), cache))
+    if cache is not None:
+        cache.put_cards(result.cards)  # so get_card can open them later
     if args.json:
         print(result.model_dump_json(indent=2))
     else:
@@ -84,6 +89,27 @@ def _cmd_upstreams(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_cache(args: argparse.Namespace) -> int:
+    cache = Cache.default()
+    if cache is None:
+        print("cache is off (MATHCITE_CACHE=off)")
+        return 0
+    if args.clear:
+        cache.clear()
+        print(f"cleared {cache.path}")
+        return 0
+    stats = cache.stats()
+    print(f"path:      {stats['path']}")
+    print(f"size:      {stats['bytes'] / 1024:.0f} KiB")
+    print(f"cards:     {stats['cards']} (kept {CARD_MAX_AGE.days} days)")
+    print(f"responses: {sum(stats['responses'].values())} (kept {RESPONSE_MAX_AGE.days} days as a fallback)")
+    for name, count in stats["responses"].items():
+        ttl = ADAPTERS[name].cache_ttl_s / DAY if name in ADAPTERS else None
+        fresh_for = f", reused for {ttl:g} days" if ttl is not None else ""
+        print(f"  {name:15} {count}{fresh_for}")
+    return 0
+
+
 def _cmd_export_schema(args: argparse.Namespace) -> int:
     text = json.dumps(card_json_schema(), ensure_ascii=False, indent=2) + "\n"
     path = Path(args.out)
@@ -116,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--upstream", action="append", choices=sorted(ADAPTERS), help="ask only these (repeatable)")
     p.add_argument("--json", action="store_true", help="print the full result as JSON")
     p.add_argument("--formal-only", action="store_true", help="AI-result upstreams: only Lean-backed results")
+    p.add_argument("--no-cache", action="store_true", help="ask every upstream now and store nothing")
     p.set_defaults(run=_cmd_search)
 
     p = sub.add_parser("record", help="call one upstream live and save the exchange as a test fixture")
@@ -129,6 +156,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("upstreams", help="list upstream adapters")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(run=_cmd_upstreams)
+
+    p = sub.add_parser("cache", help="show the local cache (or empty it with --clear)")
+    p.add_argument("--clear", action="store_true", help="delete every cached answer and card")
+    p.set_defaults(run=_cmd_cache)
 
     p = sub.add_parser(
         "ingest-ai-results",

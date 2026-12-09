@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from .adapters import AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport
 from .pipeline import find_formal as _find_formal
 from .pipeline import search
@@ -22,17 +23,22 @@ INSTRUCTIONS = (
     "mathcite returns mathematical statements as cards: the statement, where it is "
     "stated (paper and theorem number, or Lean name), its license, and how much of it has "
     "been verified. Nothing is verified yet in this version, so treat every card as a lead "
-    "to check, not as a citation. Cards are short; get_card gives the full JSON."
+    "to check, not as a citation. Cards are short; get_card gives the full JSON. Answers may "
+    "come from a local cache: the 'upstreams' line says when, and when an upstream failed and "
+    "older cached results are shown instead."
 )
 
 server = MCPServer(name="mathcite", instructions=INSTRUCTIONS)
 _transport = LiveTransport()
-_cards: dict[str, Card] = {}  # until the SQLite cache lands, cards live for this session
+_cache = Cache.default()  # None when MATHCITE_CACHE=off
+_cards: dict[str, Card] = {}  # this session's cards; also kept in the cache when there is one
 
 
 def _remember(cards: list[Card]) -> None:
     for card in cards:
         _cards[card.card_id] = card
+    if _cache is not None:
+        _cache.put_cards(cards)
 
 
 @server.tool(
@@ -46,25 +52,28 @@ def _remember(cards: list[Card]) -> None:
     )
 )
 async def search_theorems(query: str, limit: int = 5) -> str:
-    result = await search(THEOREM_UPSTREAMS, Query(text=query, limit=max(1, min(limit, 10))), _transport)
+    q = Query(text=query, limit=max(1, min(limit, 10)))
+    result = await search(THEOREM_UPSTREAMS, q, _transport, _cache)
     _remember(result.cards)
     return render_search(result)
 
 
 @server.tool(
     description=(
-        "Full JSON of one card returned earlier in this session by search_theorems or "
-        "search_forums or search_ai_results: provenance of every field, license and attribution text, "
-        "verification status, and for AI-produced results the producer, pinned commit and "
-        "what backs the claim. Cards are kept in memory for this session only, for now."
+        "Full JSON of one card returned earlier by search_theorems, search_forums or "
+        "search_ai_results, in this session or an earlier one: provenance of every field, "
+        "license and attribution text, verification status, forum answers in full, and for "
+        "AI-produced results the producer, pinned commit and what backs the claim. Cards are "
+        f"kept in a local cache for {CARD_MAX_AGE.days} days; an older or unknown id needs a "
+        "new search."
     )
 )
 def get_card(card_id: str) -> dict[str, Any]:
-    card = _cards.get(card_id)
+    card = _cards.get(card_id) or (_cache.get_card(card_id) if _cache is not None else None)
     if card is None:
         raise ToolError(
-            f"unknown card_id {card_id!r}: only cards returned in this session are available; "
-            "run search_theorems or search_forums first"
+            f"unknown card_id {card_id!r}: not returned by a search here in the last "
+            f"{CARD_MAX_AGE.days} days; run search_theorems, search_forums or search_ai_results first"
         )
     return card.model_dump(mode="json")
 
@@ -78,7 +87,7 @@ def get_card(card_id: str) -> dict[str, Any]:
     )
 )
 async def find_formal(statement: str, limit: int = 5) -> str:
-    candidates, statuses = await _find_formal(statement, _transport, max(1, min(limit, 10)))
+    candidates, statuses = await _find_formal(statement, _transport, max(1, min(limit, 10)), _cache)
     return render_formal(candidates, statuses)
 
 
@@ -102,7 +111,7 @@ async def search_forums(
 ) -> str:
     adapters = list(FORUM_UPSTREAMS.values()) if site == "both" else [FORUM_UPSTREAMS[site]]
     q = Query(text=query, limit=max(1, min(limit, 10)), tags=tags or [], accepted_only=accepted_only)
-    result = await search(adapters, q, _transport)
+    result = await search(adapters, q, _transport, _cache)
     _remember(result.cards)
     return render_search(result)
 
@@ -122,7 +131,7 @@ async def search_forums(
 )
 async def search_ai_results(query: str, limit: int = 5, formal_only: bool = False) -> str:
     q = Query(text=query, limit=max(1, min(limit, 10)), formal_only=formal_only)
-    result = await search(AI_RESULT_UPSTREAMS, q, _transport)
+    result = await search(AI_RESULT_UPSTREAMS, q, _transport, _cache)
     _remember(result.cards)
     return render_search(result)
 

@@ -5,8 +5,8 @@ An adapter is a declaration plus two pure functions:
     build_request(query)          -> HttpRequest           (no IO)
     to_records(body, fetched_at)  -> list[SourceRecord]    (no IO)
 
-Everything else (pacing, credentials, timeouts, turning failures into an
-UpstreamStatus) is done once, here and in http.py, for every upstream.
+Everything else (pacing, credentials, timeouts, caching, turning failures into
+an UpstreamStatus) is done once, here and in http.py, for every upstream.
 """
 
 from __future__ import annotations
@@ -16,13 +16,18 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from pydantic import BaseModel, Field
 
 from ..http import HttpRequest, HttpResponse, MissingCredential, Transport
 from ..schema import SourceRecord, SourceType, UpstreamState, UpstreamStatus
+
+if TYPE_CHECKING:
+    from ..cache import Cache
+
+DAY = 24 * 3600.0
 
 
 class Query(BaseModel):
@@ -80,6 +85,9 @@ class Adapter:
     read_quota: Callable[[Any], int | None] | None = None
     notes: tuple[str, ...] = ()  # operational caveats, one fact each
     fixtures_subdir: str = ""
+    # How long a cached answer is used without asking again. After that it is
+    # only a fallback for when the upstream fails (cache.RESPONSE_MAX_AGE).
+    cache_ttl_s: float = DAY
     # A local source answers from data shipped in the package instead of over HTTP.
     # It returns the same HttpResponse shape, with fetched_at = when the data was read
     # from its origin, so the rest of run_adapter treats both kinds alike.
@@ -108,56 +116,97 @@ def _brief(body: Any) -> str:
     return str(body)[:200]
 
 
-async def run_adapter(adapter: Adapter, query: Query, transport: Transport) -> AdapterResult:
-    """Run one upstream. Its failures come back as data in `status`, never as exceptions."""
-    started = time.perf_counter()
+@dataclass
+class _Outcome:
+    """What one response amounts to: records, or the failure that stopped them."""
 
-    def done(state: UpstreamState, records: list[SourceRecord] | None = None, **kw: Any) -> AdapterResult:
-        records = records or []
-        status = UpstreamStatus(
-            upstream=adapter.name,
-            state=state,
-            results=len(records),
-            latency_ms=round((time.perf_counter() - started) * 1000),
-            **kw,
-        )
-        return AdapterResult(records, status)
+    records: list[SourceRecord] | None = None
+    state: UpstreamState = UpstreamState.ok
+    detail: str | None = None
+    quota: int | None = None
 
-    try:
-        if adapter.local_search is not None:
-            response = adapter.local_search(query)
-        else:
-            response = await transport.send(adapter, adapter.build_request(query))
-    except httpx.TimeoutException:
-        return done(UpstreamState.timeout, detail=f"no answer within {adapter.timeout_s:g} s")
-    except MissingCredential as exc:
-        return done(UpstreamState.error, detail=str(exc))
-    except httpx.HTTPError as exc:
-        return done(UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
-    except OSError as exc:  # a local source whose data file is missing or unreadable
-        return done(UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
 
+def _read(adapter: Adapter, response: HttpResponse) -> _Outcome:
     quota = None
     if adapter.read_quota is not None:
         try:
             quota = adapter.read_quota(response.body)
         except Exception:  # a quota field is a nicety, never a reason to fail
             quota = None
-
     if adapter.is_rate_limited(response):
-        return done(UpstreamState.rate_limited, detail=_brief(response.body), quota_remaining=quota)
+        return _Outcome(state=UpstreamState.rate_limited, detail=_brief(response.body), quota=quota)
     if not 200 <= response.status < 300:
-        return done(
-            UpstreamState.error,
-            detail=f"HTTP {response.status}: {_brief(response.body)}",
-            quota_remaining=quota,
+        return _Outcome(
+            state=UpstreamState.error, detail=f"HTTP {response.status}: {_brief(response.body)}", quota=quota
         )
     try:
         records = adapter.to_records(response.body, response.fetched_at)
     except Exception as exc:  # the upstream changed its response shape
-        return done(
-            UpstreamState.error,
+        return _Outcome(
+            state=UpstreamState.error,
             detail=f"unexpected response shape ({type(exc).__name__}: {exc})",
-            quota_remaining=quota,
+            quota=quota,
         )
-    return done(UpstreamState.ok, records, quota_remaining=quota)
+    return _Outcome(records=records, quota=quota)
+
+
+async def run_adapter(
+    adapter: Adapter, query: Query, transport: Transport, cache: Cache | None = None
+) -> AdapterResult:
+    """Run one upstream. Its failures come back as data in `status`, never as exceptions.
+
+    With a cache: a fresh cached answer is used without asking the upstream; an
+    answer that reads correctly is stored; and when the upstream fails, an older
+    cached answer is returned instead of nothing, with the failure still in
+    `status` and `status.cached_at` saying when that answer was fetched.
+    """
+    started = time.perf_counter()
+
+    def done(outcome: _Outcome, cached_at: datetime | None = None) -> AdapterResult:
+        records = outcome.records or []
+        status = UpstreamStatus(
+            upstream=adapter.name,
+            state=outcome.state,
+            results=len(records),
+            latency_ms=round((time.perf_counter() - started) * 1000),
+            detail=outcome.detail,
+            quota_remaining=outcome.quota,
+            cached_at=cached_at,
+        )
+        return AdapterResult(records, status)
+
+    if adapter.local_search is not None:
+        try:
+            return done(_read(adapter, adapter.local_search(query)))
+        except OSError as exc:  # the data file is missing or unreadable
+            return done(_Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}"))
+
+    request = adapter.build_request(query)
+    cached = cache.get_response(adapter.name, request, adapter.cache_ttl_s) if cache is not None else None
+    if cached is not None and cached.fresh:
+        outcome = _read(adapter, cached.response)
+        if outcome.records is not None:
+            return done(_Outcome(records=outcome.records), cached_at=cached.response.fetched_at)
+        # The adapter cannot read its own cached answer any more: ask the upstream.
+
+    try:
+        response = await transport.send(adapter, request)
+    except httpx.TimeoutException:
+        outcome = _Outcome(state=UpstreamState.timeout, detail=f"no answer within {adapter.timeout_s:g} s")
+    except MissingCredential as exc:
+        outcome = _Outcome(state=UpstreamState.error, detail=str(exc))
+    except httpx.HTTPError as exc:
+        outcome = _Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
+    else:
+        outcome = _read(adapter, response)
+        if outcome.records is not None:
+            if cache is not None:
+                cache.put_response(adapter.name, request, response)
+            return done(outcome)
+
+    if cached is not None:
+        fallback = _read(adapter, cached.response)
+        if fallback.records is not None:
+            outcome.records = fallback.records
+            return done(outcome, cached_at=cached.response.fetched_at)
+    return done(outcome)
