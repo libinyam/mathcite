@@ -204,9 +204,10 @@ ADAPTER = Adapter(
 
 **许可：** 三个仓库都是 Apache-2.0，卡片署名写生产方和 commit。OpenAI 的 README 说未形式化的结果可能有问题。Hexagon 每篇自带许可（CC BY 4.0、CC BY-SA 4.0 或 CC0 1.0），没有公布使用条款和限额，适配器按每秒 1 次请求。
 
-**没测到的：**
+**Hexagon 的实测（2026-12-09）：**
 
-- Hexagon：云端机器连不上 hexagonmath.org，字段是通过网页抓取读 OpenAPI 和两次返回得到的，fixture 是手写的（`synthetic-shape`）。需要在本机录一次：`python -m mathcite record hexagon happy --query "Hirsch conjecture"`。另外列表接口不带 `formalizations`，所以搜索结果里附了形式化的论文也先显示成 `paper`，要逐篇查详情接口才能分清。
+- 已在本机录了真实返回（`fixtures/happy.json`，查 “Hirsch conjecture”），字段和按 OpenAPI 手写的 `synthetic-shape` 一致。`synthetic-shape` 保留，用来覆盖真实返回里没有的两种情况：已撤稿的论文，以及带 `formalizations` 的论文。
+- `formal` 只看结构化的 `formalizations` 字段，这个字段只在详情接口（`/api/v1/works/{id}`）里有，列表接口不带，所以搜索结果里附了形式化的论文也先显示成 `paper`。另外有些作者只在 `comments` 或 `provenance` 的正文里写了 Lean 证明的链接，没填这个字段（实测：hexagon:2611.01335 的 Lean 证明放在作者自己的 GitHub 上，详情接口的 `formalizations` 是空的）。正文不解析，不猜，这种也显示成 `paper`。
 
 ## 许可与合规
 
@@ -286,7 +287,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）
-- [ ] 在本机录 Hexagon 的真实 fixture
+- [x] 在本机录 Hexagon 的真实 fixture（2026-12-09）
 
 **v0.2：更全、更准**
 
@@ -366,7 +367,7 @@ mathcite/
   - ProofWiki 的结果里 `paper_id` 恒为 `"proofwiki"`，具体页面要从链接里取；页面标题就是定理的通用名，填进 `title`。
   - LeanSearch 不返回 Mathlib 版本，`formal.version` 留空；结果顺序和 `distance` 不一致，所以不从 `distance` 推分数，保留上游给的顺序。
 - **因此对 schema 做的小改动：** `kind` 加 `other`；`source` 加 `title`；`formal.match` 加 `candidate`，`formal` 加 `url`；卡片加 `schema_version`。
-- **AI 产出的结果：** Hexagon 接口未实测；搜索是关键词匹配，等有统一的检索再换。目录 `catalog.json` 约 1.9 MB，随仓库提交，之后如果太大可以改成发布时生成。
+- **AI 产出的结果：** Hexagon 列表接口不带 `formalizations`，附了形式化的论文要查详情接口才分得清；`ai_results` 的搜索是关键词匹配，等有统一的检索再换。目录 `catalog.json` 约 1.9 MB，随仓库提交，之后如果太大可以改成发布时生成。
 - **代码许可：** 仓库里放的是 Apache-2.0（本文的推荐项）。如果改用 MIT，要改 `LICENSE` 和 `pyproject.toml` 两处。
 - **各服务都没写使用条款。** 建议给 TheoremSearch 和 LeanSearch 团队各发一封邮件，说明是非商用开源聚合，问能否接入、有没有限额。
 - **ProofWiki 和 Matlas 的内容许可未核实。**

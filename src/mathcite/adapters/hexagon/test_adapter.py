@@ -6,6 +6,34 @@ from mathcite.schema import ClaimStatus, Kind, SourceType, UpstreamState
 from mathcite.testing import live, replay
 
 
+def test_happy_maps_a_recorded_work():
+    result = replay(ADAPTER, "happy")
+
+    assert result.status.state == UpstreamState.ok
+    [work] = result.records
+    assert work.upstream_id == "hexagon:2611.01335v2"
+    assert work.kind == Kind.other
+    assert work.source.type == SourceType.preprint
+    assert work.source.id == "hexagon/2611.01335"
+    assert work.source.version == "v2"
+    assert work.source.title == "A counterexample to the Hirsch conjecture in dimension 14"
+    assert work.source.url == "https://hexagonmath.org/abs/2611.01335v2"
+    assert work.source.authors == ["Valen Venkatesh"]
+    assert work.source.year == 2026
+    assert work.statement_latex.startswith("We give a bounded counterexample to the Hirsch conjecture")
+    assert work.license.spdx == "CC-BY-4.0"
+    assert work.ai_origin.producer == (
+        "Anthropic Claude Fable 5.2; OpenAI Codex GPT-6.2 Astra; Lean 4.36.0 with Mathlib; "
+        "Python 3 (exact-arithmetic checkers)"
+    )
+    assert work.ai_origin.contribution == "result"
+    assert work.ai_origin.human_understanding == "some"
+    # Its Lean proofs are linked only in free-text `comments`, and the list endpoint has
+    # no `formalizations`: the card stays 'paper' rather than guess from prose.
+    assert work.ai_origin.claim_status == ClaimStatus.paper
+    assert work.ai_origin.formalization_urls == []
+
+
 def test_shape_maps_works_and_drops_withdrawn():
     result = replay(ADAPTER, "synthetic-shape")
 

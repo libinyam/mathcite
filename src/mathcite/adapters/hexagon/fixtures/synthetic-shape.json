@@ -1,6 +1,6 @@
 {
   "name": "synthetic-shape",
-  "description": "hand-written: the field names Hexagon's /api/v1/works returned when read through a web fetch on 2026-12-09, with placeholder values (not a recording). The second work carries `formalizations`, which the list endpoint did not show but the single-work endpoint does. Replace with a recorded `happy` fixture.",
+  "description": "hand-written: the field names of Hexagon's /api/v1/works (as in the recorded `happy`), with placeholder values (not a recording). It covers what `happy` lacks: the second work carries `formalizations`, which the list endpoint does not show but the single-work endpoint does, and the third is withdrawn.",
   "recorded_at": "2026-12-09T00:00:00+00:00",
   "synthetic": true,
   "query": {

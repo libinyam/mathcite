@@ -1,12 +1,9 @@
 """Hexagon: an arXiv-style preprint server for AI-assisted and AI-generated mathematics.
 
-Read through https://hexagonmath.org/api/v1/openapi.json and two responses read
-with a web fetch on 2026-12-09 (the cloud machine that wrote this adapter could
-not reach the site directly). The fixtures are therefore hand-written
-(`synthetic-`), with the field names seen in those responses and placeholder
-values. Record a real one before relying on this adapter:
-
-    python -m mathcite record hexagon happy --query "Hirsch conjecture"
+Written from https://hexagonmath.org/api/v1/openapi.json; `fixtures/happy.json`
+is a live response recorded on 2026-12-09. `synthetic-shape` is hand-written to
+cover what that recording lacks: a withdrawn work and a work with
+`formalizations`.
 """
 
 from __future__ import annotations
@@ -44,9 +41,15 @@ def build_request(query: Query) -> HttpRequest:
     )
 
 
+def _tool(tool: dict[str, Any]) -> str:
+    provider, name = tool.get("provider"), tool.get("name")
+    if provider and name and name.startswith(provider):
+        provider = None  # {"provider": "Lean", "name": "Lean"} reads "Lean", not "Lean Lean"
+    return " ".join(filter(None, (provider, name, tool.get("version"))))
+
+
 def _producer(tools: list[dict[str, Any]]) -> str:
-    names = [" ".join(filter(None, (t.get("provider"), t.get("name"), t.get("version")))) for t in tools]
-    names = [n for n in names if n]
+    names = [n for n in map(_tool, tools) if n]
     return "; ".join(names) if names else "not declared"
 
 
@@ -124,10 +127,14 @@ ADAPTER = Adapter(
     timeout_s=20.0,
     rate_limit=RateLimit(min_interval_s=1.0),
     notes=(
-        "Fixtures are hand-written from the documented shape: no live response has been recorded yet.",
+        "Fixture `happy` is a live response recorded 2026-12-09; `synthetic-shape` adds a "
+        "withdrawn work and one with `formalizations`, which that recording lacks.",
         "`q` is a LIKE pattern capped at 50 bytes; a longer query is cut to its leading words.",
         "The search list leaves out `formalizations`; only the single-work endpoint has them, so "
         "list hits read 'paper' even when the work links a Palomar or Mathlib proof.",
+        "'formal' follows only the structured `formalizations` field. A Lean proof mentioned in "
+        "free text (`comments`, `provenance`) is not parsed, so such a work reads 'paper' "
+        "(e.g. hexagon:2611.01335, whose Lean files are on the author's GitHub).",
         "Withdrawn works are dropped.",
         "There is also an arXiv-compatible Atom endpoint (/api/query) with field search and an MCP "
         "endpoint (/mcp); not used here.",
