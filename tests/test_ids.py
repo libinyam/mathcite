@@ -17,6 +17,18 @@ PINNED = [
         "…",
         "wiki:proofwiki/Banach_Fixed-Point_Theorem",
     ),
+    # Preprints from AI-result sources: one card per manuscript unless a label is given.
+    (Source(type="preprint", id="hexagon/2611.00891", version="v1"), "…", "preprint:hexagon/2611.00891v1"),
+    (
+        Source(type="preprint", id="openai-math/A-C1-Counterexample-to-the-Entropy-Conjecture-September-25-2026"),
+        "…",
+        "preprint:openai-math/A-C1-Counterexample-to-the-Entropy-Conjecture-September-25-2026",
+    ),
+    (
+        Source(type="preprint", id="gemini-math/exponential-psd-rank-lifting", label="Main Theorem"),
+        "…",
+        "preprint:gemini-math/exponential-psd-rank-lifting#main-theorem",
+    ),
     (
         Source(type="arxiv", id="2401.01234", version="v1"),
         "Every compact metric space is complete.",

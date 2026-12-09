@@ -28,6 +28,7 @@ MATHCITE_LIVE=1 python -m pytest -m live       # 实际调用上游；每周的 
 python -m mathcite record <upstream> <scenario> --query "..."   # 录一个 fixture
 python -m mathcite export-schema               # schema.py 改了以后重新导出
 python -m mathcite search "..." [--upstream name]
+python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 manifest.toml 的 commit 后重建 catalog.json
 ```
 
 ## 适配器约定
@@ -40,6 +41,8 @@ python -m mathcite search "..." [--upstream name]
 
 限速、凭证、超时，以及把失败转成 `UpstreamStatus`，都由 `run_adapter` 和 `http.py` 统一处理，适配器里不要写这些。
 
+**本地来源**（如 `ai_results`）没有 `build_request`，改给 `local_search(query) -> HttpResponse`，读随仓库提交的目录文件。它不能 `record`，测试直接查提交的目录。目录只由 `ingest-ai-results` 从固定 commit 生成，不要手改。
+
 ## 不能破坏的规则
 
 1. **拿不到就留空。** 上游没给的字段不要猜、不要让模型补。许可没写就 `spdx=None`。看起来完整、其实少了假设的卡片，比空字段更糟。
@@ -48,7 +51,8 @@ python -m mathcite search "..." [--upstream name]
 4. **`formal.match` 不能高估。** 检索召回的一律是 `candidate`；`exact` 要有类型检查的证据。
 5. **`card_id` 一旦发布就不能变。** `tests/test_ids.py` 钉死了生成结果；要改就得升 schema 版本。
 6. **凭证只在传输层加。** 适配器和 fixture 里永远不出现 key；本地用环境变量（如 `STACKEXCHANGE_KEY`）。
-7. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
+7. **mathcite 自己不跑验证（不编译 Lean），只如实记录上游的验证结果。** AI 产出结果的 `ai_origin.claim_status` 是生产方的说法，照抄并注明来源，不要把它当成 mathcite 的核验，也不要因此改 `verification`。
+8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
 
 ## 新增一个上游
 

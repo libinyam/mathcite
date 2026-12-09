@@ -2,6 +2,131 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/libinyam/mathcite/main/schema/theorem-card-v0.1.json",
   "$defs": {
+    "AiOrigin": {
+      "additionalProperties": false,
+      "description": "Where an AI-produced result comes from and what its producer says backs it.\n\n`claim_status` is the producer's word, backed by the producer's own checks\n(its CI, its comparator configurations). mathcite does not build the Lean\nproofs; it records what the producer says at the pinned commit. It is not\n`verification.formal`, which stays about whether a Lean statement matches\nthe paper's.",
+      "properties": {
+        "producer": {
+          "description": "Who produced the result or its formalization, as the source states it, e.g. 'OpenAI', 'Anthropic (Claude)', 'Google (Gemini)', or the tools a Hexagon submitter declared.",
+          "title": "Producer",
+          "type": "string"
+        },
+        "contribution": {
+          "description": "'result': the AI produced the mathematics. 'formalization': the mathematics is a human paper and the AI produced its Lean proof.",
+          "enum": [
+            "result",
+            "formalization"
+          ],
+          "title": "Contribution",
+          "type": "string"
+        },
+        "claim_status": {
+          "$ref": "#/$defs/ClaimStatus",
+          "description": "What the producer offers as backing. 'formal': a Lean proof it says has no sorry (and passes its own checker); 'paper': a manuscript only; 'claim': an announcement with neither."
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Git repository, e.g. 'github.com/openai/math'.",
+          "title": "Repo"
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Commit the card was read at.",
+          "title": "Commit"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Directory or file of the result in the repository.",
+          "title": "Path"
+        },
+        "toolchain": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lean toolchain the producer pins, e.g. 'leanprover/lean4:v4.34.1'.",
+          "title": "Toolchain"
+        },
+        "checker_configs": {
+          "description": "Comparator configurations the producer declares for the result, relative to the repository root.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Checker Configs",
+          "type": "array"
+        },
+        "formalization_urls": {
+          "description": "Formal proofs the source links to elsewhere, e.g. a Palomar registry entry.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Formalization Urls",
+          "type": "array"
+        },
+        "paper": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The paper the result is from when it is not the source itself, e.g. 'arXiv:2608.13637' for a formalization of a human paper.",
+          "title": "Paper"
+        },
+        "human_understanding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How much of the work a human submitter declares to understand (Hexagon: 'all', 'some' or 'none').",
+          "title": "Human Understanding"
+        }
+      },
+      "required": [
+        "producer",
+        "contribution",
+        "claim_status"
+      ],
+      "title": "AiOrigin",
+      "type": "object"
+    },
     "AlsoIn": {
       "additionalProperties": false,
       "properties": {
@@ -34,6 +159,15 @@
       ],
       "title": "AlsoIn",
       "type": "object"
+    },
+    "ClaimStatus": {
+      "enum": [
+        "formal",
+        "paper",
+        "claim"
+      ],
+      "title": "ClaimStatus",
+      "type": "string"
     },
     "Convention": {
       "additionalProperties": false,
@@ -397,7 +531,8 @@
         "lean",
         "wiki",
         "forum",
-        "notes"
+        "notes",
+        "preprint"
       ],
       "title": "SourceType",
       "type": "string"
@@ -427,7 +562,7 @@
         "formal": {
           "$ref": "#/$defs/Status",
           "default": "unverified",
-          "description": "The Lean correspondence was checked by type-checking."
+          "description": "The Lean correspondence was checked by type-checking, as an upstream reports it. mathcite does not build Lean itself."
         }
       },
       "title": "Verification",
@@ -552,6 +687,18 @@
       },
       "title": "Notes",
       "type": "array"
+    },
+    "ai_origin": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AiOrigin"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set only on AI-produced results: producer, what backs the claim, and the pinned repository, commit and toolchain. Null for every other card."
     }
   },
   "required": [
