@@ -47,14 +47,13 @@ def _verification_line(card: Card) -> str:
 
 
 def _ai_line(card: Card) -> str | None:
-    """Who produced the result, what backs it, and whether mathcite built the proof itself."""
+    """Who produced the result and what the producer says backs it."""
     ai = card.ai_origin
     if ai is None:
         return None
     line = f"- ai: {ai.producer} ({ai.contribution}) · backed by: {ai.claim_status}"
     if ai.paper:
         line += f" · paper: {ai.paper}"
-    line += f" · built by mathcite: {ai.mathcite_build}"
     pins = [f"{ai.repo}@{ai.commit[:12]}" if ai.repo and ai.commit else None, ai.toolchain]
     if any(pins):
         line += "\n- pinned: " + ", ".join(p for p in pins if p)

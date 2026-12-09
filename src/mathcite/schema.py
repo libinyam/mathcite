@@ -218,15 +218,6 @@ class AiOrigin(_Model):
         description="How much of the work a human submitter declares to understand "
         "(Hexagon: 'all', 'some' or 'none').",
     )
-    mathcite_build: Status = Field(
-        Status.unverified,
-        description="Whether mathcite itself built the producer's Lean proof at `commit` with "
-        "`toolchain` and found no sorry outside the challenge statements. 'passed' only "
-        "after such a run; it says nothing about whether the Lean statement matches the paper.",
-    )
-    mathcite_build_detail: str | None = Field(
-        None, description="When and how that build ran, or why it failed."
-    )
 
 
 class Note(_Model):

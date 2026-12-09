@@ -117,24 +117,6 @@
           "default": null,
           "description": "How much of the work a human submitter declares to understand (Hexagon: 'all', 'some' or 'none').",
           "title": "Human Understanding"
-        },
-        "mathcite_build": {
-          "$ref": "#/$defs/Status",
-          "default": "unverified",
-          "description": "Whether mathcite itself built the producer's Lean proof at `commit` with `toolchain` and found no sorry outside the challenge statements. 'passed' only after such a run; it says nothing about whether the Lean statement matches the paper."
-        },
-        "mathcite_build_detail": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "When and how that build ran, or why it failed.",
-          "title": "Mathcite Build Detail"
         }
       },
       "required": [

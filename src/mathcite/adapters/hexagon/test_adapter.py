@@ -22,8 +22,6 @@ def test_shape_maps_works_and_drops_withdrawn():
     assert first.ai_origin.contribution == "result"
     assert first.ai_origin.claim_status == ClaimStatus.paper
     assert first.ai_origin.human_understanding == "some"
-    # Nothing here was built by mathcite.
-    assert first.ai_origin.mathcite_build == "unverified"
 
     assert second.license.spdx == "CC-BY-SA-4.0"
     assert second.ai_origin.producer == "not declared"

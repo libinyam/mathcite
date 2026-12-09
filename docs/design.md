@@ -26,6 +26,8 @@
 
 设计原则：每个字段都标明来源和核验程度；拿不到就留空，不让模型补。agent 最怕的是看起来完整、其实少了一个假设的陈述。
 
+验证靠上游：编译 Lean、跑 comparator 这类费算力的验证，mathcite 自己不做，只如实记录上游的验证结果和出处（哪家、哪个 commit）。mathcite 自己只做便宜的检查，比如打开原文确认陈述和编号在那里。
+
 | 字段 | 类型 | 说明 | MVP |
 | --- | --- | --- | --- |
 | `schema_version` | 字符串 | 固定为 `theorem-card/v0.1` | 必有 |
@@ -43,7 +45,7 @@
 | `formal` | 列表 | 对应的 Lean 声明：`name`、`package`、`version`、`type_signature`、`url`、`match`（exact / generalization / special_case / related / candidate）、`match_evidence`。`candidate` = 检索召回、还没判断 | 有就给 |
 | `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本）：`card_id`、`source`、`upstream`、`relation`（same = 按硬标识合并 / possibly_same = 只是相似） | 有就给 |
 | `provenance` | 列表 | 每个字段来自哪个上游、何时取的 | 必有 |
-| `verification` | 对象 | 每项核验的状态：出处已打开原文核对 / 假设已从原文抽取 / Lean 对应已类型检查，各为 passed / unverified / failed | 必有 |
+| `verification` | 对象 | 每项核验的状态：出处已打开原文核对 / 假设已从原文抽取 / Lean 对应已类型检查（采用上游的检查结果），各为 passed / unverified / failed | 必有 |
 | `notes` | 列表 | 勘误、反例、被推广等提示，带链接 | 后期 |
 
 示例（数据是示意，未查证）：
@@ -116,7 +118,7 @@ flowchart TD
 **几处关键做法**
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
-- **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有经过 Lean 类型检查对照的才标 exact（第二阶段）。
+- **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
 - **核验：** MVP 只做最便宜的一步：打开原文（arXiv 源码或 Mathlib 源文件），确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。
 - **缓存：** 运行时用本地 SQLite 缓存上游结果和生成的卡片，带过期时间，省上游的限额。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
 
@@ -190,7 +192,9 @@ ADAPTER = Adapter(
 - `paper`：只有论文或手稿。
 - `claim`：只有一句声明（目前四个来源里还没有这一档的条目，留给以后接新来源）。
 
-这是生产方的说法，不是 mathcite 的核验。mathcite 自己的结论另放在 `ai_origin.mathcite_build`：只有 `mathcite check-ai-formal` 在固定 commit、生产方指定的 toolchain 下真跑过 `lake build` 并且挑战文件以外没有 `sorry`，才会是 `passed`；结果记在 `ai_results/checks.json`。`verification.formal` 仍然只表示“Lean 陈述和论文陈述对得上”，这件事 build 通过也说明不了。
+这是生产方自己的说法，背后是它们自己的检查：formal-math 的 CI 要求挑战文件以外没有 `sorry`，并用 Palomar 的 comparator 比对陈述；OpenAI 用同样的 comparator 配置。
+
+**原则：mathcite 不自己做验证，只记录上游的验证。** 编译 Lean、跑 comparator 很耗算力，这件事交给上游做；mathcite 如实抄下上游说了什么、在哪个 commit 说的，卡片上写明这是生产方的说法。`verification.formal` 仍然只表示“Lean 陈述和论文陈述对得上”，mathcite 没有判断过，所以保持 `unverified`。
 
 **固定版本：** 每张卡片带 `repo`、`commit`、`path`、`toolchain` 和 comparator 配置路径。仓库更新后要手动 `mathcite ingest-ai-results` 重建目录再提交，所以引用永远指向一个确定的 commit。生产方文件里链到的 Lean 名一律标 `candidate`：OpenAI 一个家族常有几篇论文共用一份形式化说明，说明里没写哪条陈述对应哪篇，卡片会注明这一点。
 
@@ -201,7 +205,6 @@ ADAPTER = Adapter(
 **没测到的：**
 
 - Hexagon：云端机器连不上 hexagonmath.org，字段是通过网页抓取读 OpenAPI 和两次返回得到的，fixture 是手写的（`synthetic-shape`）。需要在本机录一次：`python -m mathcite record hexagon happy --query "Hirsch conjecture"`。另外列表接口不带 `formalizations`，所以搜索结果里附了形式化的论文也先显示成 `paper`，要逐篇查详情接口才能分清。
-- `lake build`：云端装不了 elan，`check-ai-formal` 写好了但一次都没跑过，所有卡片的 `mathcite_build` 都是 `unverified`。
 
 ## 许可与合规
 
@@ -281,14 +284,14 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）
-- [ ] 在本机录 Hexagon 的真实 fixture；对 formal-math 六个项目跑一遍 `check-ai-formal`
+- [ ] 在本机录 Hexagon 的真实 fixture
 
 **v0.2：更全、更准**
 
 - [ ] 接入 Loogle、LeanExplore、TheoremGraph、zbMATH
 - [ ] `search_lean`、`cite` 两个工具
 - [ ] 拆假设、补全局约定（`hypotheses.origin`、`conventions`）
-- [ ] 语义去重，Lean 对应四档判断，exact 需类型检查对照
+- [ ] 语义去重，Lean 对应四档判断，exact 需上游给出类型检查对照
 - [ ] 基准集扩到 300 条，覆盖更多领域
 
 **第二阶段：新语料**
@@ -341,8 +344,8 @@ mathcite/
     pipeline/                # 并发查询、合并（以后加关联、核验）
     render.py                # 给 agent 的压缩 Markdown
     mcp_server.py
-    ai_results/              # AI 结果来源：manifest.toml（固定 commit）、catalog.json、checks.json、读取和 lake 检查脚本
-    cli.py                   # search / record / upstreams / export-schema / ingest-ai-results / check-ai-formal
+    ai_results/              # AI 结果来源：manifest.toml（固定 commit）、catalog.json、读取脚本
+    cli.py                   # search / record / upstreams / export-schema / ingest-ai-results
   schema/theorem-card-v0.1.json
   tests/                     # card_id 钉死、schema 一致、管线
   bench/                     # 基准集和评测脚本
@@ -361,7 +364,7 @@ mathcite/
   - ProofWiki 的结果里 `paper_id` 恒为 `"proofwiki"`，具体页面要从链接里取；页面标题就是定理的通用名，填进 `title`。
   - LeanSearch 不返回 Mathlib 版本，`formal.version` 留空；结果顺序和 `distance` 不一致，所以不从 `distance` 推分数，保留上游给的顺序。
 - **因此对 schema 做的小改动：** `kind` 加 `other`；`source` 加 `title`；`formal.match` 加 `candidate`，`formal` 加 `url`；卡片加 `schema_version`。
-- **AI 产出的结果：** Hexagon 接口未实测；`lake build` 检查未跑过；搜索是关键词匹配，等有统一的检索再换。目录 `catalog.json` 约 1.9 MB，随仓库提交，之后如果太大可以改成发布时生成。
+- **AI 产出的结果：** Hexagon 接口未实测；搜索是关键词匹配，等有统一的检索再换。目录 `catalog.json` 约 1.9 MB，随仓库提交，之后如果太大可以改成发布时生成。
 - **代码许可：** 仓库里放的是 Apache-2.0（本文的推荐项）。如果改用 MIT，要改 `LICENSE` 和 `pyproject.toml` 两处。
 - **各服务都没写使用条款。** 建议给 TheoremSearch 和 LeanSearch 团队各发一封邮件，说明是非商用开源聚合，问能否接入、有没有限额。
 - **ProofWiki 和 Matlas 的内容许可未核实。**

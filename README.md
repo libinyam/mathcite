@@ -31,7 +31,7 @@ claude mcp add mathcite -- /path/to/mathcite/.venv/Scripts/python -m mathcite.mc
 
 MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`。
 
-`search_ai_results` 搜 AI 做出的新结果，和已有定理分开列。每张卡片写明生产方、固定的 commit，以及支撑程度：`formal`（生产方公开了 Lean 证明）、`paper`（只有论文）或 `claim`；mathcite 自己有没有跑通 Lean 证明另列在 `built by mathcite`。详见 [docs/design.md](docs/design.md#ai-产出的结果)。
+`search_ai_results` 搜 AI 做出的新结果，和已有定理分开列。每张卡片写明生产方、固定的 commit，以及支撑程度：`formal`（生产方公开了 Lean 证明）、`paper`（只有论文）或 `claim`。这是生产方自己的说法：mathcite 不自己编译 Lean，只记录上游的验证。详见 [docs/design.md](docs/design.md#ai-产出的结果)。
 
 ## 卡片格式
 

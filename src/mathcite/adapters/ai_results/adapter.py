@@ -20,7 +20,6 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from ...ai_results.check import load_checks
 from ...ai_results.ingest import CATALOG_PATH
 from ...http import HttpResponse
 from ...schema import AiOrigin, Formal, FormalMatch, License, Source, SourceRecord, SourceType
@@ -58,10 +57,9 @@ def _score(entry: dict[str, Any], terms: set[str]) -> float:
 
 
 def search_catalog(query: Query, path: Path = CATALOG_PATH) -> HttpResponse:
-    """Rank catalog entries against the query; attach any build check mathcite has recorded."""
+    """Rank catalog entries against the query."""
     catalog = _catalog(path)
     terms = _words(query.text)
-    checks = {(c["repo"], c["commit"], c["path"]): c for c in load_checks()}
     scored = []
     for position, entry in enumerate(catalog["entries"]):
         origin = entry["ai_origin"]
@@ -73,9 +71,7 @@ def search_catalog(query: Query, path: Path = CATALOG_PATH) -> HttpResponse:
     scored.sort(key=lambda item: item[:2])
     hits = []
     for negative, _, entry in scored[: query.limit]:
-        origin = entry["ai_origin"]
-        check = checks.get((origin["repo"], origin["commit"], origin["path"]))
-        hits.append({**entry, "score": -negative, "check": check})
+        hits.append({**entry, "score": -negative})
     return HttpResponse(200, {"entries": hits}, datetime.fromisoformat(catalog["read_at"]))
 
 
@@ -107,11 +103,7 @@ def _formal(item: dict[str, Any], origin: dict[str, Any], evidence: str) -> Form
 def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
     records = []
     for entry in body["entries"]:
-        origin = dict(entry["ai_origin"])
-        check = entry.get("check")
-        if check:  # only a build mathcite ran can say passed or failed
-            origin["mathcite_build"] = check["status"]
-            origin["mathcite_build_detail"] = f"{check['checked_at'][:10]}: {check['detail']}"
+        origin = entry["ai_origin"]
         records.append(
             SourceRecord(
                 upstream=NAME,
@@ -161,8 +153,8 @@ ADAPTER = Adapter(
     notes=(
         "Local: answers from ai_results/catalog.json, read at the commits in manifest.toml; "
         "new results appear only after the catalog is rebuilt.",
-        "'formal' is the producer's statement. mathcite has built none of these proofs yet: "
-        "ai_origin.mathcite_build stays 'unverified' until `mathcite check-ai-formal` runs.",
+        "'formal' is the producer's statement, backed by its own checks (e.g. formal-math's CI). "
+        "mathcite does not build the proofs itself; it records what the producer says.",
         "Lean declarations are linked by the producer's own files (comparator configurations, "
         "lean/docs), so each is marked match 'candidate'.",
         "openai/math entries are whole manuscripts: the statement is the abstract from "

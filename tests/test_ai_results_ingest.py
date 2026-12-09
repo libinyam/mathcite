@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from mathcite.ai_results.check import sorry_outside_challenges
 from mathcite.ai_results.ingest import Pin, build_catalog, lean_signature, read_formal_math, read_gemini, read_openai
 from mathcite.schema import ClaimStatus, Kind
 
@@ -170,21 +169,11 @@ def test_build_catalog_needs_every_pin_and_the_pinned_commit(tmp_path):
     catalog = build_catalog({"openai-math": root}, pins, verify_commit=False)
     assert catalog["sources"] == [{"name": "openai-math", "url": "https://github.com/example/openai-math",
                                    "commit": COMMIT, "entries": 4}]
-    # Empty fields are left out of the stored entry, and defaults are not written.
+    # Empty fields are left out of the stored entry.
     stored = next(e for e in catalog["entries"] if e["source"]["id"] == "openai-math/Not-Listed")
     assert "formal" not in stored and "title" not in stored
-    assert "mathcite_build" not in stored["ai_origin"]
 
 
 def test_lean_signature_tries_shorter_names():
     assert lean_signature(CHALLENGE, "Foo.bar") == "theorem bar (n : Nat) (h : 0 < n) : n ≠ 0"
     assert lean_signature(CHALLENGE, "Foo.baz") is None
-
-
-def test_sorry_is_allowed_only_in_challenge_statements():
-    log = (
-        "Zeta/Challenge.lean:3:8: warning: declaration uses 'sorry'\n"
-        "ComparatorChallenges/Bar.lean:4:8: warning: declaration uses 'sorry'\n"
-        "Zeta/Proof.lean:10:8: warning: declaration uses 'sorry'\n"
-    )
-    assert sorry_outside_challenges(log) == ["Zeta/Proof.lean"]

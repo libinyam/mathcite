@@ -73,29 +73,6 @@ def _cmd_ingest_ai_results(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_check_ai_formal(args: argparse.Namespace) -> int:
-    from .ai_results.check import load_checks, run_check, save_checks
-    from .ai_results.ingest import CATALOG_PATH, load_manifest
-
-    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    entry = next((e for e in catalog["entries"] if e["source"]["id"] == args.source_id), None)
-    if entry is None:
-        print(f"no catalog entry {args.source_id!r}", file=sys.stderr)
-        return 1
-    name = args.source_id.split("/")[0]
-    pin = next(p for p in load_manifest() if p.name == name)
-    checkout = _checkouts(args.checkout).get(name)
-    if checkout is None:
-        print(f"give --checkout {name}=PATH", file=sys.stderr)
-        return 1
-    check = run_check(pin, checkout, entry, comparator=args.comparator)
-    key = (check["repo"], check["commit"], check["path"])
-    checks = [c for c in load_checks() if (c["repo"], c["commit"], c["path"]) != key]
-    save_checks([*checks, check])
-    print(f"{args.source_id}: {check['status']} ({check['detail']})")
-    return 0 if check["status"] == "passed" else 1
-
-
 def _cmd_upstreams(args: argparse.Namespace) -> int:
     for adapter in ADAPTERS.values():
         print(f"{adapter.name:15} {adapter.summary}")
@@ -160,15 +137,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--checkout", action="append", required=True, metavar="NAME=PATH",
                    help="a checkout of a manifest repository, at its pinned commit (one per repository)")
     p.set_defaults(run=_cmd_ingest_ai_results)
-
-    p = sub.add_parser(
-        "check-ai-formal",
-        help="build one producer's Lean proof with lake and record the outcome in ai_results/checks.json",
-    )
-    p.add_argument("source_id", help="catalog source id, e.g. anthropic-formal-math/zeta23")
-    p.add_argument("--checkout", action="append", required=True, metavar="NAME=PATH")
-    p.add_argument("--comparator", action="store_true", help="also run the producer's comparator configurations")
-    p.set_defaults(run=_cmd_check_ai_formal)
 
     p = sub.add_parser("export-schema", help="write the card JSON Schema")
     p.add_argument("--out", default=str(DEFAULT_SCHEMA_PATH))

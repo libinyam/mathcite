@@ -29,7 +29,6 @@ python -m mathcite record <upstream> <scenario> --query "..."   # 录一个 fixt
 python -m mathcite export-schema               # schema.py 改了以后重新导出
 python -m mathcite search "..." [--upstream name]
 python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 manifest.toml 的 commit 后重建 catalog.json
-python -m mathcite check-ai-formal <source id> --checkout NAME=PATH    # 本机跑 lake build，结果写进 checks.json
 ```
 
 ## 适配器约定
@@ -52,7 +51,7 @@ python -m mathcite check-ai-formal <source id> --checkout NAME=PATH    # 本机�
 4. **`formal.match` 不能高估。** 检索召回的一律是 `candidate`；`exact` 要有类型检查的证据。
 5. **`card_id` 一旦发布就不能变。** `tests/test_ids.py` 钉死了生成结果；要改就得升 schema 版本。
 6. **凭证只在传输层加。** 适配器和 fixture 里永远不出现 key；本地用环境变量（如 `STACKEXCHANGE_KEY`）。
-7. **AI 产出的结果：`ai_origin.claim_status` 是生产方的说法，`ai_origin.mathcite_build` 只能由 `check-ai-formal` 真跑过 `lake build` 才改成 `passed`。** 两者不要混，也不要因为 build 通过就动 `verification.formal`。
+7. **mathcite 自己不跑验证（不编译 Lean），只如实记录上游的验证结果。** AI 产出结果的 `ai_origin.claim_status` 是生产方的说法，照抄并注明来源，不要把它当成 mathcite 的核验，也不要因此改 `verification`。
 8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
 
 ## 新增一个上游
