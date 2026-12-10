@@ -6,28 +6,23 @@
 
 ## 快速开始
 
-需要 Python 3.11+。
+不用克隆仓库，装好 [uv](https://docs.astral.sh/uv/getting-started/installation/) 就行。在 Claude Code 里添加 MCP server，所有项目都能用：
 
 ```bash
-git clone https://github.com/libinyam/mathcite.git
-cd mathcite
-python -m venv .venv
-.venv/Scripts/activate          # macOS / Linux: source .venv/bin/activate
-python -m pip install -e ".[dev]"
-
-python -m mathcite search "a contraction on a complete metric space has a unique fixed point"
-python -m mathcite search "Banach fixed point counterexample" --upstream mathoverflow
-python -m mathcite search "zeta zeros" --upstream ai_results --formal-only
-python -m mathcite upstreams -v
+claude mcp add --scope user mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
 ```
 
-装好后也有 `mathcite` 和 `mathcite-mcp` 两个命令，效果一样。
-
-在 Claude Code 里添加 MCP server（Python 用虚拟环境里的绝对路径）：
+命令行也一样：
 
 ```bash
-claude mcp add mathcite -- /path/to/mathcite/.venv/Scripts/python -m mathcite.mcp_server
+uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "a contraction on a complete metric space has a unique fixed point"
 ```
+
+- **仓库现在是私有的：** 本机的 git 要能访问它，比如已经 `gh auth login`。
+- **第一次启动慢：** 要从 GitHub 取代码、装依赖，本机实测约 30 秒；之后约 8 秒，因为每次都会去 GitHub 看 main 有没有更新，有就用新的。可以先在终端跑一次 `uvx --from git+https://github.com/libinyam/mathcite python -m mathcite upstreams`，把依赖装进 uv 的缓存。
+- **固定版本：** 在地址后面加 `@<commit 或 tag>`，如 `git+https://github.com/libinyam/mathcite@6b1ebdd`。
+- **为什么写 `python -m`：** 包里也有 `mathcite-mcp` 命令，但在 Windows 上它是一个没有签名的 `.exe`，开着“智能应用控制”时会被拦下（本机实测 os error 4551）。`python -m` 用的是有签名的 Python，各平台都能用。
+- 在本仓库里打开 Claude Code 时，根目录的 `.mcp.json` 会提示启用同一个 server。
 
 MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`、`verify_source`。
 
@@ -56,6 +51,29 @@ Lean 卡片的 `verify_source` 打开 Mathlib 文档里那个模块的页面，�
 | Hexagon | AI 辅助数学论文的预印本平台（每篇自带 CC 许可） | https://hexagonmath.org |
 
 这些服务都由各自团队维护。在线服务只在查询时实时调用；三个 GitHub 仓库是按固定 commit 读成本地目录（`src/mathcite/ai_results/catalog.json`），并按各家的许可在卡片里给出署名。
+
+## 开发
+
+需要 Python 3.11+。
+
+```bash
+git clone https://github.com/libinyam/mathcite.git
+cd mathcite
+python -m venv .venv
+.venv/Scripts/activate          # macOS / Linux: source .venv/bin/activate
+python -m pip install -e ".[dev]"
+
+python -m mathcite search "a contraction on a complete metric space has a unique fixed point"
+python -m mathcite search "Banach fixed point counterexample" --upstream mathoverflow
+python -m mathcite search "zeta zeros" --upstream ai_results --formal-only
+python -m mathcite upstreams -v
+```
+
+让 Claude Code 用本地代码（Python 用虚拟环境里的绝对路径）：
+
+```bash
+claude mcp add mathcite -- /path/to/mathcite/.venv/Scripts/python -m mathcite.mcp_server
+```
 
 ## 测试
 

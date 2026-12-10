@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mathcite": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/libinyam/mathcite", "python", "-m", "mathcite.mcp_server"]
+    }
+  }
+}
