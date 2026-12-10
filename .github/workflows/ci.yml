@@ -14,5 +14,23 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
-      - name: Tests (replayed fixtures, pinned card ids, published schema)
+      - name: Tests (replayed fixtures, pinned card ids, published schema, MCP protocol)
         run: python -m pytest
+
+  # Does the package work once installed? Builds the wheel, installs it in a
+  # clean environment and talks to the server over MCP stdio (no network).
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build the wheel
+        run: python -m pip wheel --no-deps -w dist .
+      - name: Install it in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install dist/mathcite-*.whl
+      - name: Smoke test the installed package
+        run: '"$RUNNER_TEMP/smoke/bin/python" -I scripts/smoke_wheel.py'

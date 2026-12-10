@@ -279,7 +279,7 @@ ADAPTER = Adapter(
 
 **测试和漂移检查分开（参考 monid）：** 一类问题是“我们的代码对不对”，另一类是“上游有没有变”，两者分开跑，免得上游一改接口，就被误当成我们的 bug。
 
-- **CI（`ci.yml`，每次提交）：** 只回放 fixture，不联网、不要 key。另外检查两件事：`card_id` 的生成结果和 `tests/test_ids.py` 里钉死的值一致（有人引用过的 id 不能变）；导出的 JSON Schema 和 `schema.py` 一致。
+- **CI（`ci.yml`，每次提交）：** 只回放 fixture，不联网、不要 key。另外检查两件事：`card_id` 的生成结果和 `tests/test_ids.py` 里钉死的值一致（有人引用过的 id 不能变）；导出的 JSON Schema 和 `schema.py` 一致。MCP 协议层也在这里测（`tests/test_mcp_server.py`）：用 SDK 的进程内客户端真开一个 MCP 会话，配回放 transport，检查六个工具的名字、参数和描述，以及每个工具的返回和出错方式。另有一个 `package` 任务：打 wheel、装进干净环境，经 MCP stdio 起服务（`scripts/smoke_wheel.py`），确认 `catalog.json` 在包里、fixture 和测试不在，整个过程不联网。
 - **漂移检查（`drift.yml`，每周一次，也可手动触发）：** 带 `@pytest.mark.live` 的测试实际调用每家上游，检查返回还能解析成卡片。失败说明上游变了：重新录 fixture，再改适配器。
 - **评测同理：** 用 fixture 跑出可比的分数；用实时上游跑的分数单独报告。
 
