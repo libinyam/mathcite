@@ -76,7 +76,7 @@
 }
 ```
 
-- **输出两种格式**：JSON（给程序）和一段压缩的 Markdown（给 agent 读，省 token）。MCP 默认返回 Markdown，带 `card_id`，要细节再调 `get_card`。
+- **输出两种格式**：JSON（给程序）和一段压缩的 Markdown（给 agent 读，省 token）。MCP 默认返回 Markdown，带 `card_id`，要细节再调 `get_card`。除 `get_card` 外，MCP 工具只返回文本，不带 `structuredContent`：第三方报告说 Claude Code、Codex 在两者都有时只把 `structuredContent` 交给模型（2026-12 查到，未实测），而 SDK 默认会把返回的字符串再包成 `{"result": …}`，agent 看到的就成了转义过的 JSON，所以显式关掉（见 #7）。每个工具都标了只读、幂等，客户端可以不逐次确认；除 `get_card` 外都标了会访问外网。
 - **`formal.match` 必须如实。** Mathlib 版本常比论文更一般或换了写法，标成 exact 之前要有证据。
 - **schema 用 JSON Schema 发布并带版本号**（`theorem-card/v0.1`），这样别的项目也能直接产出这种卡片。已实现：`src/mathcite/schema.py` 是唯一定义处，导出到 `schema/theorem-card-v0.1.json`，测试检查两者一致；破坏兼容的改动要升版本号。
 

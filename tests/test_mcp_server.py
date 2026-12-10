@@ -38,6 +38,17 @@ TOOLS = {
     "search_ai_results": ({"query", "limit", "formal_only"}, ["query"]),
 }
 
+# How clients show each tool, and whether it asks services on the internet. All
+# are read-only and idempotent, so a client may run them without asking the user.
+TITLES = {
+    "search_theorems": ("Search theorems", True),
+    "get_card": ("Get card", False),
+    "verify_source": ("Verify source", True),
+    "find_formal": ("Find Lean candidates", True),
+    "search_forums": ("Search forums", True),
+    "search_ai_results": ("Search AI results", True),
+}
+
 
 def session(transport: ReplayTransport, cache: Cache | None = None):
     """Run `script` against a fresh server in one MCP session and return what it returns."""
@@ -95,6 +106,34 @@ def test_the_six_tools_are_listed_with_their_parameters():
         assert tool.description and len(tool.description) > 100, tool.name
     [forums] = [t for t in tools if t.name == "search_forums"]
     assert forums.input_schema["properties"]["site"]["enum"] == ["both", "mathoverflow", "math.stackexchange"]
+
+
+def test_every_tool_has_a_title_and_is_marked_read_only():
+    tools = session(ReplayTransport({}))(lambda client: client.list_tools())
+
+    for tool in tools.tools:
+        title, open_world = TITLES[tool.name]
+        assert tool.title == title
+        hints = tool.annotations
+        assert hints.read_only_hint is True, tool.name
+        assert hints.idempotent_hint is True, tool.name
+        assert hints.open_world_hint is open_world, tool.name
+
+
+def test_answers_are_text_only_except_get_card():
+    # Reports (2026-12) say Claude Code and Codex hand the model only structuredContent
+    # when a result has both, which would hide the Markdown written for agents (#7).
+    # The SDK adds it to any tool returning str unless told not to, so this pins it:
+    # structured output for these tools has to be a deliberate change.
+    async def script(client: Client):
+        return (await client.list_tools()).tools, await search_theorems(client)
+
+    tools, result = session(theorem_fixtures())(script)
+
+    with_schema = {t.name for t in tools if t.output_schema is not None}
+    assert with_schema == {"get_card"}
+    assert result.structured_content is None
+    assert text(result).startswith("### Papers and references")
 
 
 # --- each tool over MCP, on recorded answers -----------------------------------

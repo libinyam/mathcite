@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 
 from .adapters import AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
 from .cache import CARD_MAX_AGE, Cache
@@ -33,6 +34,17 @@ INSTRUCTIONS = (
     "come from a local cache: the 'upstreams' line says when, and when an upstream failed and "
     "older cached results are shown instead."
 )
+
+# Hints for clients, e.g. to run a tool without asking the user each time. Read-only:
+# no tool changes anything outside mathcite's own local cache. Open world: the tool
+# asks services on the internet, so its answers can change and it can fail.
+ASKS_UPSTREAMS = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=True)
+LOCAL_ONLY = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
+
+# Tools that answer in Markdown say structured_output=False. Otherwise the SDK also
+# sends the answer as structuredContent {"result": "..."}, and clients that hand the
+# model only structuredContent when there is one (reported for Claude Code and Codex,
+# 2026-12) would show the agent a JSON-escaped string instead of the Markdown (#7).
 
 
 def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
@@ -56,6 +68,9 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         return card
 
     @server.tool(
+        title="Search theorems",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
         description=(
             "Find theorems by meaning. Searches theorem statements in arXiv papers (TheoremSearch) "
             "and Mathlib declarations (LeanSearch) in parallel and returns short cards: statement, "
@@ -73,6 +88,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         return render_search(result)
 
     @server.tool(
+        title="Get card",
+        annotations=LOCAL_ONLY,
         description=(
             "Full JSON of one card returned earlier by search_theorems, search_forums or "
             "search_ai_results, in this session or an earlier one: provenance of every field, "
@@ -86,6 +103,9 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         return lookup(card_id).model_dump(mode="json")
 
     @server.tool(
+        title="Verify source",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
         description=(
             "Check one card against its original source and record the result on the card. For an "
             "arXiv card: open arXiv's HTML of that exact version, find the card's theorem number, and "
@@ -113,6 +133,9 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         return render_card(1, card)
 
     @server.tool(
+        title="Find Lean candidates",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
         description=(
             "Candidate Mathlib declarations for a mathematical statement, via LeanSearch. Every "
             "candidate is marked match: candidate, meaning retrieved by similarity and not judged: "
@@ -125,6 +148,9 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         return render_formal(candidates, statuses)
 
     @server.tool(
+        title="Search forums",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
         description=(
             "Search questions on MathOverflow and Mathematics Stack Exchange through the official "
             "Stack Exchange API. Returns title, question text, link, author and the post's CC BY-SA "
@@ -149,6 +175,9 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         return render_search(result)
 
     @server.tool(
+        title="Search AI results",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
         description=(
             "Search new results produced by AI systems: the repositories OpenAI, Anthropic and "
             "Google publish (openai/math, anthropics/formal-math, google/gemini-math, read at pinned "
