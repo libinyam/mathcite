@@ -111,7 +111,7 @@ flowchart TD
 | `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数 | 3 到 10 张压缩卡片，按相关度排 |
 | `get_card` | `card_id` | 完整卡片 JSON |
 | `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2 |
-| `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号，结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
+| `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号；Lean 卡片到当前 Mathlib 文档里找声明、核对类型。结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
 | `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题、最多两个答案（先放被采纳的，再按票数）、链接、作者署名；每个答案原文照录，单独署名和许可。提到的定理链到定理卡片（还没做） |
 | `search_lean` | Lean 类型或表达式模式 | 直接转给 Loogle 的结果，包成卡片 |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
@@ -124,7 +124,7 @@ flowchart TD
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
 - **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
-- **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。arXiv 卡片已实现（`src/mathcite/verify/`，2026-12-09），Mathlib 卡片下一步做。
+- **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。arXiv 卡片和 Mathlib 卡片都已实现（`src/mathcite/verify/`，2026-12-09）。下面先写 arXiv，再写 Mathlib。
   - **读什么：** arXiv 那个版本的 HTML（`arxiv.org/html/<id><版本>`，LaTeXML 转换）。arXiv 的 `robots.txt` 不允许程序取 `/e-print`、`/src`（LaTeX 源码），允许 `/html`，要求请求间隔 15 秒，适配器照办。实测 2017 年的论文也有指定版本的 HTML。HTML 里每个定理环境是一个 `ltx_theorem` 块，标题里是排好的编号（“Theorem 1.1”），每个公式的 `alttext` 留着 TeX，所以一页就能同时核编号和陈述。
   - **怎么比：** 正文的词逐词比（引用、标签、交叉引用、脚注两边都去掉）；公式去掉只影响排版的记号、统一同义写法（`\le`/`\leq`、`\lbrack`/`[` 等）后比。LaTeXML 会改写部分 TeX，所以公式对不上不判错，只列出差在哪。卡片标签里的定理名去掉再比编号（TheoremSearch 的 `name` 会带上，如 “Theorem A.4 (Spectral theorem …)”）。
   - **结果：** passed = 编号在、陈述逐词相同、公式规范化后相同。其余一律 unverified，说明开头先给结论，再给依据，agent 只读开头也知道哪里存疑：
@@ -136,6 +136,16 @@ flowchart TD
   - **从不判 failed：** 实测有陈述逐词出现在 HTML 的 “Corollary 2.8” 下，而卡片写 3.7；HTML 的编号可能和 PDF 不同（自定义章节编号、附录），从这里分不清谁对。所以只提示“编号可能不准”。
   - **实测（2026-12-09，11 张真实卡片）：** 5 张 passed；2 张卡片本身没编号（只写 “Lemma”），核验找到了原文编号；2 张编号和 HTML 不一致；2 张 HTML 里没有那个编号。逐条看过，passed 的都对。
   - **按需做：** 一次要 15 秒，所以不在每次搜索时跑，由 agent 在引用前调用 `verify_source`（命令行 `mathcite verify <card_id>`）。结果存进缓存，按“卡片 + 陈述”存（上游改了陈述就不再适用），之后搜到同一张卡片直接显示。arXiv 版本不会变，所以结果长期有效；读不到原文（超时、没有 HTML）不存。原文全文不存。
+  - **Mathlib 卡片读什么：** doc-gen4 生成的 Mathlib 文档（`leanprover-community.github.io/mathlib4_docs/`，`robots.txt` 允许），卡片上的模块对应一页，每个声明是一个 `div.decl`，`id` 是全名。头部把参数按绑定组分开写，名字是链接，显示短名，锚点是全名；`gh_link` 指向带 commit 的 GitHub 源码，所以说得清文档是哪个 commit 生成的。请求间隔 1 秒。不编译 Lean，只比打印出来的类型。
+  - **Mathlib 卡片怎么比：** LeanSearch 给的是展开后的类型（定理是 `∀` 形式，定义是箭头形式，实例带 `inst` 名），文档把参数写在冒号前。两边都拆成“绑定列表 + 结论”后逐个比：成组的绑定拆开；后面没用到的名字去掉（所以 `[inst : C α]` 和 `[C α]`、`(h : P)` 和 `P →` 相同），用到的按位置改名；Lean 自己起的宇宙变量按出现顺序编号（`Type u_7` 和 `Type u_6`）；文档链接的全名和卡片上的名字只要一个是另一个的点后缀就算相同（文档显示 `fixedPoint`，卡片写 `ContractingWith.fixedPoint`）。另有两处只是打印不同，放过，但写进说明（`also set aside:`）：文档给约束变量写了类型而卡片没写（`∃ (p : ℕ)` 和 `∃ p`），以及连在一起的匿名实例参数换了顺序。字段记法（`f.prodMap f'` 和 `LinearMap.prodMap f f'`）和定义展开（`Module.End R M` 和 `M →ₗ[R] M`）不处理，报成类型不同，宁可让人多看一眼。
+  - **Mathlib 卡片的结果：** passed = 找到声明，类型逐个绑定相同，链接到那个 commit 的源码行。其余一律 unverified：
+    - `type may differ:` 找到了，类型不同，写出第一个不同的地方（第几个绑定或结论）和两边原文。可能是 Mathlib 改了，也可能只是写法不同；agent 要对照，引用文档的类型。
+    - `not found:` 模块那页没有这个声明，或者文档里没有这个模块（改了名、挪了地方或删了）。
+    - `not compared:` 是结构或类的字段，文档把它列在结构下面，还不比，给出文档的写法。
+    - `could not check:` 超时、出错。
+  - **Mathlib 卡片也从不判 failed：** 文档是当前 master 生成的，卡片来自上游的索引，可能是旧版 Mathlib。对不上只说明 Mathlib 变了或写法不同，不说明卡片当初写错。
+  - **Mathlib 实测（2026-12-09，20 个查询、LeanSearch 返回的 60 张卡片，对 mathlib4 58222e8 的文档）：** 46 张 passed，其中 8 张靠两处放过（约束变量的类型、实例参数顺序）。放过的 8 张逐条看过，都只是打印不同；其余 passed 是规范化后逐个记号相同。5 张 `type may differ:`：4 张是 Mathlib 改了陈述（`Continuous.add`、`ContinuousOn.add` 的结论现在是 `f + g`，`HasDerivAtFilter.comp` 的滤子换成了点对上的，`LinearMap.finrank_range_add_finrank_ker` 从 `DivisionRing` 放宽到 `Ring`），1 张是 `Module.End R M` 和 `M →ₗ[R] M` 写法不同，没放过。7 张 `not found:`，手工看了其中 5 张的页面，确实没有这个名字；挪到了哪里，现在查不到。2 张是类的字段（`not compared:`）。
+  - **Mathlib 结果存多久：** 找到、类型不同、页面里没有这个声明，这几种结果存 7 天，和 LeanSearch 搜索结果的缓存一样长，过期后再搜到不显示（`verify.HOLDS_FOR`）。没有模块页、字段、读不到都不存。
 - **缓存：** 运行时用本地 SQLite 缓存上游的原始响应和生成的卡片（`src/mathcite/cache.py`，2026-12-09 实现）。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
   - 存的是上游原样返回的响应，键是“上游 + 请求”。每次读出来都用当前的适配器重新解析，所以修了适配器，缓存里的旧响应也跟着修好。只存解析成功的响应；限流、报错、格式变了的都不存。
   - 有效期内直接用缓存，不问上游：默认 1 天，TheoremSearch 和 LeanSearch 7 天（索引变得慢，TheoremSearch 一次要约 10 秒）。实测同一个查询从 11 秒降到 0.4 秒。
@@ -237,7 +247,7 @@ ADAPTER = Adapter(
 
 | 来源 | 内容许可 | 对本项目的要求 |
 | --- | --- | --- |
-| Mathlib / Lean 包 | Apache-2.0 | 可以引用声明名和类型；卡片里注明包名和版本 |
+| Mathlib / Lean 包 | Apache-2.0 | 可以引用声明名和类型；卡片里注明包名和版本。出处核验读 Mathlib 文档页（doc-gen4 从 Mathlib 生成），只留结果，测试 fixture 只留一个声明 |
 | arXiv 论文 | 每篇自己选，有 CC BY、CC BY-SA、CC BY-NC-SA、CC0，也有只授权给 arXiv 发布的默认许可 | 按论文许可处理：默认许可的论文只给出处、链接和简短陈述，不缓存全文。TheoremSearch 也收默认许可的论文（2026-12-09 实测：fixture 里的 1703.00771、0910.4921 都是 arXiv 默认许可，之前以为它只收 CC BY / CC0，是错的），而且返回里没有许可，所以卡片的许可留空；出处核验读 arXiv HTML 时只留结果，不存全文，测试 fixture 只用 CC BY 的论文 |
 | TheoremSearch、LeanSearch、LeanExplore 等服务 | 页面都没写服务条款和限额 | 遵守限速、做缓存；README 里致谢并写明依赖了哪些服务；建仓库后发邮件问一下能否被这样聚合 |
 | zbMATH Open | 数据按 CC BY-SA，要求“合理速率” | 卡片署名 zbMATH Open；用到其文字时按相同方式共享 |
@@ -303,7 +313,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 论坛搜索：经 Stack Exchange 官方 API 搜 MathOverflow 和 Math Stack Exchange，每张卡片带完整署名，附最多两个答案（原文照录、各自署名；2026-12-09）
 - [x] MCP server：`search_theorems`、`get_card`、`find_formal`、`search_forums`（`get_card` 能打开 180 天内任何一次搜索出现过的卡片）
 - [x] 出处核验（arXiv）：读 arXiv 那个版本的 HTML，确认陈述和编号存在；MCP 工具 `verify_source`（2026-12-09）
-- [ ] 出处核验（Mathlib）：确认声明在当前 Mathlib 里，类型和卡片一致
+- [x] 出处核验（Mathlib）：确认声明在当前 Mathlib 里，类型和卡片一致（2026-12-09）
 - [x] 本地 SQLite 缓存：省额度、上游失败时降级、`get_card` 跨会话（2026-12-09）
 - [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）

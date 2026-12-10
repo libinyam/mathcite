@@ -91,7 +91,7 @@ def _cmd_upstreams(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:
-    from .verify import arxiv_html, verify_source
+    from .verify import for_fixture, verify_source
 
     cache = Cache.default()
     card = cache.get_card(args.card_id) if cache is not None else None
@@ -109,15 +109,15 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     print(render_card(1, checked))
     if args.record:
         if not transport.calls:
-            print("nothing recorded: arXiv did not answer", file=sys.stderr)
+            print("nothing recorded: the source did not answer", file=sys.stderr)
             return 1
         request, response = transport.calls[-1]
-        body = arxiv_html.trim(response.body) if isinstance(response.body, str) else response.body
+        endpoint, body = for_fixture(card, response.body)
         fixture = Fixture(
             name=args.record,
             description=(
-                f"live call to {arxiv_html.ENDPOINT.name} for {args.card_id}, recorded with "
-                "`mathcite verify --record`; the page is trimmed to its title and theorem blocks"
+                f"live call to {endpoint} for {args.card_id}, recorded with `mathcite verify --record`; "
+                "the page is trimmed to what the check reads"
             ),
             recorded_at=response.fetched_at,
             synthetic=False,
@@ -199,9 +199,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(run=_cmd_upstreams)
 
-    p = sub.add_parser("verify", help="check a card's statement and number against its source (arXiv)")
+    p = sub.add_parser("verify", help="check a card against its source (arXiv HTML, Mathlib docs)")
     p.add_argument("card_id", help="a card id from an earlier search")
-    p.add_argument("--record", metavar="SCENARIO", help="also save arXiv's answer as a test fixture")
+    p.add_argument("--record", metavar="SCENARIO", help="also save the source's answer as a test fixture")
     p.set_defaults(run=_cmd_verify)
 
     p = sub.add_parser("cache", help="show the local cache (or empty it with --clear)")

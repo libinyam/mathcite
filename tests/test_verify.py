@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from mathcite.adapters import LEANSEARCH, THEOREMSEARCH, Query
+from mathcite.adapters import THEOREMSEARCH, Query
+from mathcite.adapters.stackexchange.adapter import MATHOVERFLOW
 from mathcite.cache import Cache
 from mathcite.http import Fixture, LiveTransport, ReplayTransport
 from mathcite.pipeline import search
@@ -153,11 +154,12 @@ def test_nothing_to_look_for_asks_nothing(changes, says):
 
 
 def test_other_kinds_of_card_are_not_checked():
-    lean_card = build_cards(replay(LEANSEARCH, "happy").records)[0]
-    card, outcome = asyncio.run(verify_source(lean_card, ReplayTransport({}), now=NOW))
+    forum_card = build_cards(replay(MATHOVERFLOW, "happy").records)[0]
+    card, outcome = asyncio.run(verify_source(forum_card, ReplayTransport({}), now=NOW))
 
     assert outcome.method is None
-    assert card == lean_card
+    assert "only arXiv papers and Lean declarations" in outcome.evidence
+    assert card == forum_card
 
 
 def search_again(cache: Cache) -> dict[str, Card]:

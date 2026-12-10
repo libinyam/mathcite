@@ -1,0 +1,20 @@
+{
+  "name": "synthetic-mathlib-timeout",
+  "description": "hand-written: the docs do not answer in time.",
+  "recorded_at": "2026-12-10T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "card_id": "lean:mathlib4/ContractingWith.fixedPoint_unique"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/MetricSpace/Contracting.html"
+      },
+      "res": {
+        "timeout": true
+      }
+    }
+  ]
+}

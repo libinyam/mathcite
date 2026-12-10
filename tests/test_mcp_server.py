@@ -210,6 +210,27 @@ def test_verify_source_checks_a_card_found_in_the_same_session():
     assert card.structured_content["verification"]["source"] == "passed"
 
 
+def test_verify_source_checks_a_lean_card_against_the_mathlib_docs():
+    lean_id = "lean:mathlib4/ContractingWith.fixedPoint_unique"  # in LeanSearch's happy fixture
+    transport = ReplayTransport(
+        {
+            THEOREMSEARCH.name: load_fixture(THEOREMSEARCH, "happy"),
+            LEANSEARCH.name: load_fixture(LEANSEARCH, "happy"),
+            "mathlib-docs": Fixture.load(VERIFY_FIXTURES / "mathlib-theorem.json"),
+        }
+    )
+
+    async def script(client: Client):
+        await search_theorems(client)
+        return await client.call_tool("verify_source", {"card_id": lean_id})
+
+    result = session(transport)(script)
+
+    assert not result.is_error
+    assert "- verified: source passed" in text(result)
+    assert "found as theorem ContractingWith.fixedPoint_unique in the Mathlib docs" in text(result)
+
+
 def test_verify_source_on_an_unknown_id_is_an_error():
     result = session(ReplayTransport({}))(call("verify_source", card_id=CARD_ID))
 

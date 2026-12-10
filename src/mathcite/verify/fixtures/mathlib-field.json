@@ -1,0 +1,21 @@
+{
+  "name": "mathlib-field",
+  "description": "live call to mathlib-docs for lean:mathlib4/IsPrincipalIdealRing.principal, recorded with `mathcite verify --record`; the page is trimmed to what the check reads",
+  "recorded_at": "2026-12-10T02:34:43.816662+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "lean:mathlib4/IsPrincipalIdealRing.principal"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/RingTheory/Ideal/Span.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"IsPrincipalIdealRing\"><div class=\"class\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/58222e8614fcdb3cc8bb124d3be262fd9ea9ccb2/Mathlib/RingTheory/Ideal/Span.lean#L34-L37\">source</a></div><div class=\"decl_header\"><span class=\"decl_kind\">class</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../../.././Mathlib/RingTheory/Ideal/Span.html#IsPrincipalIdealRing\"><span class=\"name\">IsPrincipalIdealRing</span></a> </span><span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">R</span> : <a href=\"../../.././foundational_types.html\">Type</a> u)</span></span> <span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Ring/Defs.html#Semiring\">Semiring</a> <span class=\"fn\">R</span></span>]</span></span> </span><span class=\"decl_args\"> :</span><div class=\"decl_type\"><a href=\"../../.././foundational_types.html\">Prop</a></div></div><p>A ring is a principal ideal ring if all (left) ideals are principal.</p><ul class=\"structure_fields\" id=\"IsPrincipalIdealRing.mk\"><li id=\"IsPrincipalIdealRing.principal\" class=\"structure_field\"><div class=\"structure_field_info\">principal <span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">S</span> : <span class=\"fn\"><a href=\"../../.././Mathlib/RingTheory/Ideal/Defs.html#Ideal\">Ideal</a> <span class=\"fn\">R</span></span>)</span></span>   :  <span class=\"fn\"><a href=\"../../.././Mathlib/LinearAlgebra/Span/Defs.html#Submodule.IsPrincipal\">Submodule.IsPrincipal</a> <span class=\"fn\">S</span></span></div></li></ul><details class=\"instances\"><summary>Instances</summary><ul id=\"instances-list-IsPrincipalIdealRing\" class=\"instances-list\"></ul></details></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}

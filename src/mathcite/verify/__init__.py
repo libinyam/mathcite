@@ -1,7 +1,16 @@
 """Checking a card against its original source: `verification.source`.
 
-The one check so far reads arXiv's HTML of the card's version (arxiv_html.py).
-What its results mean:
+Two checks so far:
+
+- arXiv cards: arXiv's HTML of the card's version (arxiv_html.py), below.
+- Lean cards: the declaration in the Mathlib docs, its type compared with the
+  card's (mathlib_docs.py, lean_types.py). 'passed' means found with the same
+  type in the docs as built from the commit the evidence names; anything else is
+  'unverified', with the evidence opening 'type may differ:', 'not found:',
+  'not compared:' (a structure field) or 'could not check:'. It never says
+  failed either; mathlib_docs.py says why.
+
+What the arXiv check's results mean:
 
 - passed: the card's number is there, and the statement under it has the same
   words and, after normalizing, the same formulas.
@@ -23,27 +32,25 @@ The check reads the original only: no model, no guessing.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
 
 from ..http import Transport
 from ..schema import Card, Provenance, SourceCheck, SourceType, Status
-from . import arxiv_html
+from . import arxiv_html, mathlib_docs
 from .arxiv_html import Block, same_label, theorem_blocks
 from .compare import Comparable, formula_differences, from_latex, similarity, word_differences
+from .outcome import Outcome
 
 METHOD_ARXIV = "arxiv-html"
+METHOD_MATHLIB = mathlib_docs.METHOD
 
-
-@dataclass(frozen=True)
-class Outcome:
-    status: Status
-    evidence: str
-    url: str | None = None
-    method: str | None = None  # None: nothing was checked (e.g. a kind of source with no check yet)
-    lasting: bool = True  # a fact about that version of the source; False when it could not be read now
+# How long a kept check still holds. An arXiv version never changes, so its check holds as long
+# as it is kept; the Mathlib docs follow Mathlib, so a check of them holds as long as a Mathlib
+# search is reused (LeanSearch's cache_ttl_s).
+HOLDS_FOR = {METHOD_MATHLIB: timedelta(days=7)}
 
 
 def _words_in_common(a: Comparable, b: Comparable) -> str:
@@ -145,9 +152,13 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
 
 async def check_source(card: Card, transport: Transport) -> Outcome:
     source = card.source
+    if source.type == SourceType.lean:
+        return await mathlib_docs.check(card, transport)
     if source.type != SourceType.arxiv:
         return Outcome(
-            Status.unverified, f"no source check for {source.type} cards yet; only arXiv papers", lasting=False
+            Status.unverified,
+            f"no source check for {source.type} cards yet; only arXiv papers and Lean declarations",
+            lasting=False,
         )
     if not source.version:
         return Outcome(
@@ -177,6 +188,12 @@ async def check_source(card: Card, transport: Transport) -> Outcome:
     return judge(card, theorem_blocks(response.body), url)
 
 
+def still_holds(check: SourceCheck, now: datetime | None = None) -> bool:
+    """Whether a kept check is recent enough to show again (see HOLDS_FOR)."""
+    holds_for = HOLDS_FOR.get(check.method)
+    return holds_for is None or (now or datetime.now(UTC)) - check.checked_at < holds_for
+
+
 def with_source_check(card: Card, status: Status, check: SourceCheck) -> Card:
     """The card with the result of a source check, and provenance saying mathcite made it."""
     verification = card.verification.model_copy(update={"source": status, "source_check": check})
@@ -201,12 +218,24 @@ async def verify_source(
     return with_source_check(card, outcome.status, check), outcome
 
 
+def for_fixture(card: Card, body: Any) -> tuple[str, Any]:
+    """The source's answer cut down to what the check reads, and the endpoint it came from:
+    what a fixture keeps."""
+    if card.source.type == SourceType.lean:
+        name = mathlib_docs.declaration_name(card.source) or ""
+        return mathlib_docs.ENDPOINT.name, mathlib_docs.trim(body, name) if isinstance(body, str) else body
+    return arxiv_html.ENDPOINT.name, arxiv_html.trim(body) if isinstance(body, str) else body
+
+
 __all__ = [
     "METHOD_ARXIV",
+    "METHOD_MATHLIB",
     "Outcome",
     "card_number",
     "check_source",
+    "for_fixture",
     "judge",
+    "still_holds",
     "verify_source",
     "with_source_check",
 ]

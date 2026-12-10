@@ -1,0 +1,21 @@
+{
+  "name": "synthetic-mathlib-no-module",
+  "description": "hand-written: the docs have no page for the card's module (HTTP 404).",
+  "recorded_at": "2026-12-10T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "card_id": "lean:mathlib4/ContractingWith.fixedPoint_unique"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/MetricSpace/Contracting.html"
+      },
+      "res": {
+        "status": 404,
+        "body": "<html><body><h1>404</h1><p>File not found</p></body></html>"
+      }
+    }
+  ]
+}

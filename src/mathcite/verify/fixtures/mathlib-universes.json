@@ -1,0 +1,21 @@
+{
+  "name": "mathlib-universes",
+  "description": "live call to mathlib-docs for lean:mathlib4/MonoidHom.ker, recorded with `mathcite verify --record`; the page is trimmed to what the check reads",
+  "recorded_at": "2026-12-10T02:34:39.709474+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "lean:mathlib4/MonoidHom.ker"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Algebra/Group/Subgroup/Ker.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"MonoidHom.ker\"><div class=\"def\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/58222e8614fcdb3cc8bb124d3be262fd9ea9ccb2/Mathlib/Algebra/Group/Subgroup/Ker.lean#L237-L247\">source</a></div><div class=\"decl_header\"><span class=\"decl_kind\">def</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../../../.././Mathlib/Algebra/Group/Subgroup/Ker.html#MonoidHom.ker\"><span class=\"name\">MonoidHom</span>.<span class=\"name\">ker</span></a> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">G</span> : <a href=\"../../../.././foundational_types.html\">Type</a> u_1}</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../../.././Mathlib/Algebra/Group/Defs.html#Group\">Group</a> <span class=\"fn\">G</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">M</span> : <a href=\"../../../.././foundational_types.html\">Type</a> u_6}</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../../.././Mathlib/Algebra/Group/Monoid.html#MulOneClass\">MulOneClass</a> <span class=\"fn\">M</span></span>]</span></span> </span><span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">f</span> : <span class=\"fn\">G</span> <a href=\"../../../.././Mathlib/Algebra/Group/Hom/Defs.html#MonoidHom\">→*</a> <span class=\"fn\">M</span>)</span></span> <span class=\"decl_args\"> :</span><div class=\"decl_type\"><span class=\"fn\"><a href=\"../../../.././Mathlib/Algebra/Group/Subgroup/Defs.html#Subgroup\">Subgroup</a> <span class=\"fn\">G</span></span></div></div><p>The multiplicative kernel of a monoid homomorphism is the subgroup of elements <code>x : G</code> such that\n<code>f x = 1</code></p><details><summary>Equations</summary><ul class=\"equations\"><li class=\"equation\"><span class=\"fn\"><span class=\"fn\">f</span>.<a href=\"../../../.././Mathlib/Algebra/Group/Subgroup/Ker.html#MonoidHom.ker\">ker</a></span> <a href=\"../../../.././Init/Prelude.html#Eq\">=</a>   <span class=\"fn\">let <span class=\"fn\">__src</span> := <span class=\"fn\"><a href=\"../../../.././Mathlib/Algebra/Group/Submonoid/Operations.html#MonoidHom.mker\">MonoidHom.mker</a> <span class=\"fn\">f</span></span>;\n  <a href=\"../../../.././Mathlib/Algebra/Group/Subgroup/Defs.html#Subgroup.mk\">{</a> <span class=\"fn\">toSubmonoid</span> := <span class=\"fn\">__src</span>, <span class=\"fn\">inv_mem'</span> := <span class=\"fn\">⋯</span> <a href=\"../../../.././Mathlib/Algebra/Group/Subgroup/Defs.html#Subgroup.mk\">}</a></span></li></ul></details><details id=\"instances-for-list-MonoidHom.ker\" class=\"instances-for-list\"><summary>Instances For</summary><ul class=\"instances-for-enum\"></ul></details></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}
