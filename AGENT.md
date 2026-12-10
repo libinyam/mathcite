@@ -18,7 +18,8 @@ src/mathcite/
   verify/                出处核验：arXiv HTML 里找编号、比陈述（compare.py 做规范化）；fixtures/ 只放 CC 许可论文、裁到定理块
   render.py              给 agent 的压缩 Markdown
   mcp_server.py, cli.py
-tests/                   跨模块的测试：card_id 固定值、schema 一致、管线
+tests/                   跨模块的测试：card_id 固定值、schema 一致、管线、MCP 协议层（test_mcp_server.py）
+scripts/smoke_wheel.py   打包冒烟：在干净环境里装 wheel，经 MCP stdio 调服务
 bench/                   基准集
 ```
 
@@ -26,6 +27,9 @@ bench/                   基准集
 
 ```bash
 python -m pytest                                    # 回放 fixture，不联网；CI 跑这个
+python -m pip wheel --no-deps -w dist .        # 打包冒烟分三步，CI 的 package 任务照此跑：打 wheel，
+python -m venv /tmp/smoke && /tmp/smoke/bin/pip install dist/mathcite-*.whl   # 装进干净环境，
+/tmp/smoke/bin/python -I scripts/smoke_wheel.py   # 经 MCP stdio 检查（Windows 上路径是 Scripts\python.exe）
 MATHCITE_LIVE=1 python -m pytest -m live       # 实际调用上游；每周的 drift 工作流跑这个
 python -m mathcite record <upstream> <scenario> --query "..."   # 录一个 fixture
 python -m mathcite export-schema               # schema.py 改了以后重新导出
