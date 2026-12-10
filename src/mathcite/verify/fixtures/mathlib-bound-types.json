@@ -1,0 +1,21 @@
+{
+  "name": "mathlib-bound-types",
+  "description": "live call to mathlib-docs for lean:mathlib4/Nat.exists_infinite_primes, recorded with `mathcite verify --record`; the page is trimmed to what the check reads",
+  "recorded_at": "2026-12-10T02:29:54.719829+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "lean:mathlib4/Nat.exists_infinite_primes"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Data/Nat/Prime/Infinite.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"Nat.exists_infinite_primes\"><div class=\"theorem\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/58222e8614fcdb3cc8bb124d3be262fd9ea9ccb2/Mathlib/Data/Nat/Prime/Infinite.lean#L33-L44\">source</a></div><div class=\"decl_header\"><span class=\"decl_kind\">theorem</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../../../.././Mathlib/Data/Nat/Prime/Infinite.html#Nat.exists_infinite_primes\"><span class=\"name\">Nat</span>.<span class=\"name\">exists_infinite_primes</span></a> </span><span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">n</span> : <a href=\"../../../.././Init/Prelude.html#Nat\">ℕ</a>)</span></span> <span class=\"decl_args\"> :</span><div class=\"decl_type\"><span class=\"fn\">∃ (<span class=\"fn\">p</span> : <a href=\"../../../.././Init/Prelude.html#Nat\">ℕ</a>), <span class=\"fn\">n</span> <a href=\"../../../.././Init/Prelude.html#LE.le\">≤</a> <span class=\"fn\">p</span> <a href=\"../../../.././Init/Prelude.html#And\">∧</a> <span class=\"fn\"><a href=\"../../../.././Mathlib/Data/Nat/Prime/Defs.html#Nat.Prime\">Prime</a> <span class=\"fn\">p</span></span></span></div></div><p>Euclid's theorem on the <strong>infinitude of primes</strong>.\nHere given in the form: for every <code>n</code>, there exists a prime number <code>p ≥ n</code>.</p></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}

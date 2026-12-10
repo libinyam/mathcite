@@ -29,8 +29,9 @@ INSTRUCTIONS = (
     "mathcite returns mathematical statements as cards: the statement, where it is "
     "stated (paper and theorem number, or Lean name), its license, and how much of it has "
     "been verified. A card is a lead to check, not a citation, until verified says otherwise: "
-    "verify_source checks an arXiv card's statement and number against the paper. Hypotheses "
-    "and Lean correspondences are not checked yet. Cards are short; get_card gives the full JSON. Answers may "
+    "verify_source checks an arXiv card's statement and number against the paper, and a Lean "
+    "card's type against the current Mathlib docs. Hypotheses, and whether a paper's statement "
+    "matches a Lean one, are not checked yet. Cards are short; get_card gives the full JSON. Answers may "
     "come from a local cache: the 'upstreams' line says when, and when an upstream failed and "
     "older cached results are shown instead."
 )
@@ -77,7 +78,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "source with theorem number, and verification status. Phrase the query as the statement "
             "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). Paper cards are "
             "not linked to Lean names yet: call find_formal with a statement for Lean candidates. "
-            "Before citing a paper card, call verify_source on it. For questions and discussions use "
+            "Before citing a card, call verify_source on it. For questions and discussions use "
             "search_forums."
         )
     )
@@ -119,7 +120,11 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "It checks that the card "
             "quotes the paper faithfully, not that the theorem is true, and not hypotheses stated "
             "elsewhere in the paper (global conventions). arXiv asks for 15 s between requests, so a "
-            "check can take that long. Other kinds of cards (Lean, forums, AI results) are not "
+            "check can take that long. For a Lean card: find the declaration in the current Mathlib "
+            "docs and compare its type with the card's, binder by binder; what was set aside as "
+            "printing only is named. 'passed': found with the same type, in Mathlib at the commit "
+            "named. 'type may differ': quote the docs' type, not the card's. 'not found': renamed, "
+            "moved or removed since it was indexed. Other kinds of cards (forums, AI results) are not "
             "checked yet. Results are kept, so later searches show them."
         )
     )

@@ -1,0 +1,21 @@
+{
+  "name": "synthetic-mathlib-missing",
+  "description": "hand-written: the module's docs page is there but has no such declaration (renamed, moved or removed).",
+  "recorded_at": "2026-12-10T00:00:00+00:00",
+  "synthetic": true,
+  "query": {
+    "card_id": "lean:mathlib4/ContractingWith.fixedPoint_unique"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/MetricSpace/Contracting.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"ContractingWith.fixedPoint_unique'\"><div class=\"theorem\"></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}

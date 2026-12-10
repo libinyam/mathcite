@@ -1,0 +1,21 @@
+{
+  "name": "mathlib-definition",
+  "description": "live call to mathlib-docs for lean:mathlib4/ContractingWith.fixedPoint, recorded with `mathcite verify --record`; the page is trimmed to what the check reads",
+  "recorded_at": "2026-12-10T02:29:49.129979+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "lean:mathlib4/ContractingWith.fixedPoint"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/MetricSpace/Contracting.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"ContractingWith.fixedPoint\"><div class=\"def\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/58222e8614fcdb3cc8bb124d3be262fd9ea9ccb2/Mathlib/Topology/MetricSpace/Contracting.lean#L275-L277\">source</a></div><div class=\"decl_header\"><span class=\"decl_kind\">noncomputable def</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../../.././Mathlib/Topology/MetricSpace/Contracting.html#ContractingWith.fixedPoint\"><span class=\"name\">ContractingWith</span>.<span class=\"name\">fixedPoint</span></a> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">α</span> : <a href=\"../../.././foundational_types.html\">Type</a> u_1}</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Topology/MetricSpace/Defs.html#MetricSpace\">MetricSpace</a> <span class=\"fn\">α</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">K</span> : <a href=\"../../.././Mathlib/Basic/NNReal/Defs.html#NNReal\">NNReal</a>}</span></span> </span><span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">f</span> : <span class=\"fn\"><span class=\"fn\">α</span> → <span class=\"fn\">α</span></span>)</span></span> <span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">hf</span> : <span class=\"fn\"><a href=\"../../.././Mathlib/Topology/MetricSpace/Contracting.html#ContractingWith\">ContractingWith</a> <span class=\"fn\">K</span> <span class=\"fn\">f</span></span>)</span></span> <span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Init/Prelude.html#Nonempty\">Nonempty</a> <span class=\"fn\">α</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Topology/UniformSpace/Cauchy.html#CompleteSpace\">CompleteSpace</a> <span class=\"fn\">α</span></span>]</span></span> </span><span class=\"decl_args\"> :</span><div class=\"decl_type\"><span class=\"fn\">α</span></div></div><p>The unique fixed point of a contracting map in a nonempty complete metric space.</p><details><summary>Equations</summary><ul class=\"equations\"><li class=\"equation\"><span class=\"fn\"><a href=\"../../.././Mathlib/Topology/MetricSpace/Contracting.html#ContractingWith.fixedPoint\">ContractingWith.fixedPoint</a> <span class=\"fn\">f</span> <span class=\"fn\">hf</span></span> <a href=\"../../.././Init/Prelude.html#Eq\">=</a> <span class=\"fn\"><a href=\"../../.././Mathlib/Topology/MetricSpace/Contracting.html#ContractingWith.efixedPoint\">ContractingWith.efixedPoint</a> <span class=\"fn\">f</span> <span class=\"fn\">hf</span> <span class=\"fn\">(<a href=\"../../.././Init/Prelude.html#Classical.choice\">Classical.choice</a> <span class=\"fn\">inst✝¹</span>)</span> <span class=\"fn\">⋯</span></span></li></ul></details><details id=\"instances-for-list-ContractingWith.fixedPoint\" class=\"instances-for-list\"><summary>Instances For</summary><ul class=\"instances-for-enum\"></ul></details></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,329 @@
+"""Source check for Lean cards: the declaration in the Mathlib docs, its type against the card's."""
+
+import asyncio
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from mathcite.adapters import LEANSEARCH, Query
+from mathcite.cache import Cache
+from mathcite.http import Fixture, LiveTransport, ReplayTransport
+from mathcite.pipeline import search
+from mathcite.pipeline.merge import build_cards
+from mathcite.render import render_card
+from mathcite.schema import Card, Status
+from mathcite.testing import load_fixture, replay
+from mathcite.verify import METHOD_MATHLIB, for_fixture, verify_source
+from mathcite.verify import mathlib_docs
+from mathcite.verify.lean_types import compare, telescope, tokens
+
+FIXTURES = Path(__file__).parents[1] / "src" / "mathcite" / "verify" / "fixtures"
+NOW = datetime(2026, 12, 10, 12, tzinfo=UTC)
+DOCS = "https://leanprover-community.github.io/mathlib4_docs/"
+SOURCE_AT = "https://github.com/leanprover-community/mathlib4/blob/58222e8614fcdb3cc8bb124d3be262fd9ea9ccb2/"
+
+# Two more cards, with types as LeanSearch printed them on 2026-12-10.
+EXTRA = {
+    "Nat.exists_infinite_primes": ("Mathlib.Data.Nat.Prime.Infinite", "∀ (n : ℕ), ∃ p, n ≤ p ∧ Nat.Prime p"),
+    "intermediate_value_Icc": (
+        "Mathlib.Topology.Order.IntermediateValue",
+        "∀ {α : Type u} [inst : ConditionallyCompleteLinearOrder α] [inst_1 : TopologicalSpace α] [OrderTopology α]\n"
+        "  [DenselyOrdered α] {δ : Type u_1} [inst_4 : LinearOrder δ] [inst_5 : TopologicalSpace δ] [OrderClosedTopology δ]\n"
+        "  {a b : α}, a ≤ b → ∀ {f : α → δ}, ContinuousOn f (Set.Icc a b) → Set.Icc (f a) (f b) ⊆ f '' Set.Icc a b",
+    ),
+    "MonoidHom.ker": (
+        "Mathlib.Algebra.Group.Subgroup.Ker",
+        "{G : Type u_1} → [inst : Group G] → {M : Type u_7} → [inst_1 : MulOneClass M] → (G →* M) → Subgroup G",
+    ),
+    "IsPrincipalIdealRing.principal": (
+        "Mathlib.RingTheory.Ideal.Span",
+        "∀ {R : Type u} {inst : Semiring R} [self : IsPrincipalIdealRing R] (S : Ideal R), Submodule.IsPrincipal S",
+    ),
+}
+
+
+def lean_card(name: str) -> Card:
+    cards = {c.source.id.split("/", 1)[1]: c for c in build_cards(replay(LEANSEARCH, "happy").records)}
+    if name in cards:
+        return cards[name]
+    module, type_ = EXTRA[name]
+    template = next(iter(cards.values()))
+    source = template.source.model_copy(
+        update={"id": f"mathlib4/{name}", "title": module, "url": f"{DOCS}{module.replace('.', '/')}.html#{name}"}
+    )
+    return template.model_copy(update={"card_id": f"lean:mathlib4/{name}", "statement_latex": type_, "source": source})
+
+
+def with_type(card: Card, old: str, new: str) -> Card:
+    """The card with part of its type changed, as an upstream with an older Mathlib might give it."""
+    assert old in card.statement_latex
+    return card.model_copy(update={"statement_latex": card.statement_latex.replace(old, new)})
+
+
+def check(card: Card, scenario: str):
+    transport = ReplayTransport({"mathlib-docs": Fixture.load(FIXTURES / f"{scenario}.json")})
+    return asyncio.run(verify_source(card, transport, now=NOW))
+
+
+# --- found, same type ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "scenario", "kind", "lines"),
+    [
+        # ∀-binders against binders before the colon; `inst` names; `(hx : P)` against `P →`
+        ("ContractingWith.fixedPoint_unique", "mathlib-theorem", "theorem", "L283-L284"),
+        # a definition: its type as arrows `{α} → [inst : C α] → … → α`
+        ("ContractingWith.fixedPoint", "mathlib-definition", "noncomputable def", "L275-L277"),
+        # `edist` on the card, shown `edist` and linked to `EDist.edist` in the docs;
+        # `ContractingWith.fixedPoint`-style full names against short ones
+        ("ContractingWith.efixedPoint'", "mathlib-short-names", "noncomputable def", "L169-L175"),
+        # `Type u_7` on the card, `Type u_6` in the docs: universe variables Lean named itself
+        ("MonoidHom.ker", "mathlib-universes", "def", "L237-L247"),
+    ],
+)
+def test_a_declaration_with_the_same_type_passes(name, scenario, kind, lines):
+    card, outcome = check(lean_card(name), scenario)
+
+    assert card.verification.source == Status.passed
+    found = card.verification.source_check
+    assert found.method == METHOD_MATHLIB
+    assert found.evidence == (
+        f"found as {kind} {name} in the Mathlib docs (built from mathlib4 at 58222e8): the same type, "
+        "binder by binder, once names nothing depends on, and the names of instances and universes, are set aside"
+    )
+    # The link names the commit the docs were built from, so it stays valid.
+    assert found.url.startswith(SOURCE_AT) and found.url.endswith(lines)
+    assert outcome.lasting
+    assert "- verified: source passed" in render_card(1, card)
+
+
+def test_universes_are_matched_by_position_not_ignored():
+    # Two types in one universe on the card, in two universes in the docs.
+    card = with_type(lean_card("MonoidHom.ker"), "{M : Type u_7}", "{M : Type u_1}")
+    checked, _ = check(card, "mathlib-universes")
+
+    assert checked.verification.source == Status.unverified
+    assert "binder 3: the docs have `{M : Type u_6}` where the card has `{M : Type u_1}`" in (
+        checked.verification.source_check.evidence
+    )
+
+
+def test_a_field_is_found_under_its_structure_but_not_compared():
+    card, outcome = check(lean_card("IsPrincipalIdealRing.principal"), "mathlib-field")
+
+    assert card.verification.source == Status.unverified
+    assert card.verification.source_check.evidence == (
+        "not compared: IsPrincipalIdealRing.principal is a field of class IsPrincipalIdealRing in the "
+        "Mathlib docs (built from mathlib4 at 58222e8), shown as `principal (S : Ideal R) : "
+        "Submodule.IsPrincipal S`; the check does not compare the types of fields yet, so compare by eye"
+    )
+    assert card.verification.source_check.url == SOURCE_AT + "Mathlib/RingTheory/Ideal/Span.lean#L34-L37"
+    assert not outcome.lasting  # checked again once fields are compared
+
+
+def test_types_the_docs_write_on_bound_variables_are_set_aside_and_named():
+    card, _ = check(lean_card("Nat.exists_infinite_primes"), "mathlib-bound-types")
+
+    assert card.verification.source == Status.passed
+    assert card.verification.source_check.evidence.endswith(
+        "; also set aside: types the docs write on bound variables and the card leaves out (`(p : ℕ)`)"
+    )
+
+
+def test_a_bound_variable_of_another_type_is_not_set_aside():
+    card = with_type(lean_card("Nat.exists_infinite_primes"), "∃ p,", "∃ (p : ℤ),")
+    checked, _ = check(card, "mathlib-bound-types")
+
+    assert checked.verification.source == Status.unverified
+    assert "conclusion: the docs have `∃ (p : ℕ), n ≤ p ∧ Prime p`" in checked.verification.source_check.evidence
+
+
+def test_instance_arguments_in_another_order_are_set_aside_and_named():
+    card, _ = check(lean_card("intermediate_value_Icc"), "mathlib-instance-order")
+
+    assert card.verification.source == Status.passed
+    assert card.verification.source_check.evidence.endswith(
+        "; also set aside: instance arguments in another order in the docs (`[TopologicalSpace α]` "
+        "`[ConditionallyCompleteLinearOrder α]` `[OrderTopology α]` `[DenselyOrdered α]`)"
+    )
+
+
+def test_reordered_instance_arguments_that_also_changed_are_reported():
+    card = with_type(lean_card("intermediate_value_Icc"), "[OrderTopology α]", "[OrderClosedTopology α]")
+    checked, _ = check(card, "mathlib-instance-order")
+
+    assert checked.verification.source == Status.unverified
+    assert "first difference at binder 2:" in checked.verification.source_check.evidence
+
+
+# --- found, different type -----------------------------------------------------
+
+
+def test_a_changed_conclusion_is_reported_with_both_versions():
+    card = with_type(lean_card("ContractingWith.fixedPoint_unique"), "x = ContractingWith", "x ≠ ContractingWith")
+    checked, outcome = check(card, "mathlib-theorem")
+
+    assert checked.verification.source == Status.unverified
+    evidence = checked.verification.source_check.evidence
+    assert evidence.startswith(
+        "type may differ: ContractingWith.fixedPoint_unique in the Mathlib docs (built from mathlib4 at "
+        "58222e8) reads differently; first difference at conclusion: the docs have `x = fixedPoint f hf` "
+        "where the card has `x ≠ ContractingWith.fixedPoint f hf`."
+    )
+    assert evidence.endswith("compare by eye, and quote the docs' type")
+    assert outcome.lasting
+
+
+def test_a_changed_binder_is_reported_by_position():
+    card = with_type(lean_card("ContractingWith.fixedPoint_unique"), "{K : NNReal}", "{K : ℝ}")
+    checked, _ = check(card, "mathlib-theorem")
+
+    assert "first difference at binder 3: the docs have `{K : NNReal}` where the card has `{K : ℝ}`" in (
+        checked.verification.source_check.evidence
+    )
+
+
+def test_an_explicit_argument_made_implicit_is_a_difference():
+    card = with_type(lean_card("ContractingWith.fixedPoint"), "(f : α → α)", "{f : α → α}")
+    checked, _ = check(card, "mathlib-definition")
+
+    assert checked.verification.source == Status.unverified
+    assert "binder 4: the docs have `(f : α → α)` where the card has `{f : α → α}`" in (
+        checked.verification.source_check.evidence
+    )
+
+
+def test_a_missing_hypothesis_is_reported_where_it_is_missing():
+    card = with_type(lean_card("ContractingWith.fixedPoint_unique"), "[inst_1 : Nonempty α]\n  ", "")
+    checked, _ = check(card, "mathlib-theorem")
+
+    assert "binder 6: the docs have `[Nonempty α]` where the card has `[inst_2 : CompleteSpace α]`" in (
+        checked.verification.source_check.evidence
+    )
+
+
+def test_an_extra_binder_at_the_end_is_reported_as_a_count():
+    card = with_type(lean_card("ContractingWith.fixedPoint"), "[CompleteSpace α] → α", "[CompleteSpace α] → (n : ℕ) → α")
+    checked, _ = check(card, "mathlib-definition")
+
+    assert "the docs have 7 binders and the card 8; the first extra one, in the card: `(n : ℕ)`" in (
+        checked.verification.source_check.evidence
+    )
+
+
+# --- not found, or not read --------------------------------------------------------
+
+
+def test_a_declaration_missing_from_its_module_page_is_not_found():
+    card, outcome = check(lean_card("ContractingWith.fixedPoint_unique"), "synthetic-mathlib-missing")
+
+    assert card.verification.source == Status.unverified
+    assert card.verification.source_check.evidence == (
+        "not found: the Mathlib docs page of Mathlib.Topology.MetricSpace.Contracting has no "
+        "ContractingWith.fixedPoint_unique; it may have been renamed, moved or removed since the "
+        "card's upstream indexed it"
+    )
+    assert card.verification.source_check.url == f"{DOCS}Mathlib/Topology/MetricSpace/Contracting.html"
+
+
+def test_a_module_without_a_page_is_not_found_and_checked_again_later():
+    card, outcome = check(lean_card("ContractingWith.fixedPoint_unique"), "synthetic-mathlib-no-module")
+
+    assert card.verification.source_check.evidence.startswith(
+        "not found: the Mathlib docs have no page for module Mathlib.Topology.MetricSpace.Contracting"
+    )
+    assert not outcome.lasting
+
+
+def test_docs_that_do_not_answer_leave_the_card_unchecked():
+    card, outcome = check(lean_card("ContractingWith.fixedPoint_unique"), "synthetic-mathlib-timeout")
+
+    assert card.verification.source == Status.unverified
+    assert card.verification.source_check.evidence.startswith("could not check: the Mathlib docs did not answer")
+    assert not outcome.lasting
+
+
+# --- the pieces ------------------------------------------------------------------
+
+
+def test_a_hypothesis_and_its_named_binder_read_the_same():
+    card = telescope(tokens("∀ {x : α} (h : P x), Q x → R"))
+    docs = telescope(tokens("Q x → R"), telescope(tokens("∀ {x : α} (h : P x) (hq : Q x), True"))[0][:2])
+
+    assert compare(card, telescope(tokens("∀ {x : α} (h : P x), Q x → R"))).difference is None
+    assert compare(card, docs).difference is None
+
+
+def test_an_arrow_inside_a_quantifier_is_not_a_binder():
+    binders, body = telescope(tokens("∀ (n : ℕ), ∃ m, n < m → P m"))
+
+    assert [b.name for b in binders] == ["n"]
+    assert [t.text for t in body] == ["∃", "m", ",", "n", "<", "m", "→", "P", "m"]
+
+
+def test_what_is_set_aside_is_shown_as_the_docs_print_it():
+    # Compared with names replaced by positions, shown with the names the docs use.
+    card = telescope(tokens("∀ {β : Type u_1} {f : β → ℝ}, ∃ x, f x = 0"))
+    docs = telescope(tokens("∀ {β : Type u_2} {f : β → ℝ}, ∃ (x : β), f x = 0"))
+
+    assert compare(card, docs).set_aside == ("types the docs write on bound variables and the card leaves out (`(x : β)`)",)
+
+
+def test_a_name_used_later_keeps_its_place():
+    # `(h : P)` is used by the conclusion, so it is not the same as `P →`.
+    card = telescope(tokens("∀ (h : P), Q h"))
+    docs = telescope(tokens("P → Q h"))
+
+    assert compare(card, docs).difference == "binder 1: the docs have `P →` where the card has `(h : P)`"
+
+
+def test_a_fixture_keeps_only_the_declaration():
+    html = (
+        '<html><body><div class="decl" id="A.b"><div class="theorem">B</div></div>'
+        '<div class="decl" id="A.c"><div class="theorem">C</div></div></body></html>'
+    )
+    card = lean_card("ContractingWith.fixedPoint").model_copy(
+        update={"source": lean_card("ContractingWith.fixedPoint").source.model_copy(update={"id": "mathlib4/A.c"})}
+    )
+
+    endpoint, body = for_fixture(card, html)
+
+    assert endpoint == "mathlib-docs"
+    assert body == '<html><body>\n<div class="decl" id="A.c"><div class="theorem">C</div></div>\n</body></html>\n'
+    assert mathlib_docs.find_declaration(body, "A.c") is not None
+
+
+# --- kept for later searches ------------------------------------------------------
+
+
+def search_again(cache: Cache) -> dict[str, Card]:
+    fixture = load_fixture(LEANSEARCH, "happy")
+    transport = ReplayTransport({LEANSEARCH.name: fixture})
+    result = asyncio.run(search([LEANSEARCH], Query(**fixture.query), transport, cache))
+    return {c.card_id: c for c in result.cards}
+
+
+@pytest.mark.parametrize(("days_ago", "shown"), [(6, True), (8, False)])
+def test_a_kept_check_of_mathlib_holds_for_a_week(tmp_path, days_ago, shown):
+    # The docs follow Mathlib, so what they said a while ago may no longer be true.
+    cache = Cache(tmp_path / "cache.sqlite3")
+    card = lean_card("ContractingWith.fixedPoint_unique")
+    transport = ReplayTransport({"mathlib-docs": Fixture.load(FIXTURES / "mathlib-theorem.json")})
+    checked, outcome = asyncio.run(
+        verify_source(card, transport, now=datetime.now(UTC) - timedelta(days=days_ago))
+    )
+    assert outcome.lasting
+    cache.put_check(checked)
+
+    later = search_again(cache)[card.card_id].verification
+    assert (later.source == Status.passed) is shown
+    assert (later.source_check is not None) is shown
+
+
+@pytest.mark.live
+def test_live_mathlib_docs_still_read():
+    card, _ = asyncio.run(verify_source(lean_card("ContractingWith.fixedPoint_unique"), LiveTransport()))
+
+    assert card.verification.source == Status.passed, card.verification.source_check.evidence
