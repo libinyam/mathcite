@@ -2,7 +2,8 @@ import asyncio
 from datetime import UTC, datetime
 
 from mathcite.adapters import LEANSEARCH, MATHOVERFLOW, THEOREMSEARCH, Query
-from mathcite.http import ReplayTransport
+from mathcite.cache import Cache
+from mathcite.http import LiveTransport, ReplayTransport
 from mathcite.pipeline import search
 from mathcite.pipeline.merge import build_cards
 from mathcite.render import render_search
@@ -58,7 +59,7 @@ def test_forum_card_carries_answers_with_their_attribution():
     assert "answers" in {p.field for p in card.provenance}
     rendered = render_search(result)
     assert "- answer (accepted, score 4) by Bill Johnson, CC-BY-SA-3.0: " in rendered
-    assert answer.url in rendered
+    assert answer.url is not None and answer.url in rendered
 
 
 def _record(version: str, upstream: str = "theoremsearch") -> SourceRecord:
@@ -79,3 +80,24 @@ def test_two_versions_of_one_theorem_merge_into_one_card():
     assert cards[0].card_id == "arxiv:2401.01234v2#thm-2.1"
     assert [a.card_id for a in cards[0].also_in] == ["arxiv:2401.01234v1#thm-2.1"]
     assert cards[0].also_in[0].relation == "same"
+
+
+def test_search_with_a_cache_stores_cards_for_library_callers(tmp_path):
+    cache = Cache(tmp_path / "cache.sqlite3")
+    fixture = load_fixture(THEOREMSEARCH, "happy")
+    result = asyncio.run(search([THEOREMSEARCH], QUERY, ReplayTransport({"theoremsearch": fixture}), cache))
+
+    assert cache.get_card(result.cards[0].card_id) == result.cards[0]
+
+
+def test_live_transport_locks_work_across_event_loops():
+    transport = LiveTransport()
+
+    async def acquire() -> asyncio.Lock:
+        lock = transport._lock("theoremsearch")
+        async with lock:
+            return lock
+
+    first = asyncio.run(acquire())
+    second = asyncio.run(acquire())
+    assert first is not second

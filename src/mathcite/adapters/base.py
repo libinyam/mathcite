@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,7 +22,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from ..http import HttpRequest, HttpResponse, MissingCredential, Transport
-from ..schema import SourceRecord, SourceType, UpstreamState, UpstreamStatus
+from ..schema import ClaimStatus, SourceRecord, SourceType, UpstreamState, UpstreamStatus
 
 if TYPE_CHECKING:
     from ..cache import Cache
@@ -93,6 +93,10 @@ class Adapter:
     # from its origin, so the rest of run_adapter treats both kinds alike.
     local_search: Callable[[Query], HttpResponse] | None = None
 
+    def __post_init__(self) -> None:
+        if (self.build_request is None) == (self.local_search is None):
+            raise ValueError(f"{self.name}: set either build_request or local_search, not both")
+
     @property
     def is_local(self) -> bool:
         return self.local_search is not None
@@ -104,8 +108,8 @@ class Adapter:
 
 @dataclass
 class AdapterResult:
-    records: list[SourceRecord] = field(default_factory=list)
-    status: UpstreamStatus | None = None
+    records: list[SourceRecord]
+    status: UpstreamStatus
 
 
 def _brief(body: Any) -> str:
@@ -150,6 +154,14 @@ def _read(adapter: Adapter, response: HttpResponse) -> _Outcome:
     return _Outcome(records=records, quota=quota)
 
 
+def _filter_records(records: list[SourceRecord], query: Query) -> list[SourceRecord]:
+    if query.formal_only:
+        return [
+            r for r in records if r.ai_origin is not None and r.ai_origin.claim_status == ClaimStatus.formal
+        ]
+    return records
+
+
 async def run_adapter(
     adapter: Adapter, query: Query, transport: Transport, cache: Cache | None = None
 ) -> AdapterResult:
@@ -163,7 +175,7 @@ async def run_adapter(
     started = time.perf_counter()
 
     def done(outcome: _Outcome, cached_at: datetime | None = None) -> AdapterResult:
-        records = outcome.records or []
+        records = _filter_records(outcome.records or [], query)
         status = UpstreamStatus(
             upstream=adapter.name,
             state=outcome.state,
@@ -181,6 +193,7 @@ async def run_adapter(
         except OSError as exc:  # the data file is missing or unreadable
             return done(_Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}"))
 
+    assert adapter.build_request is not None
     request = adapter.build_request(query)
     cached = cache.get_response(adapter.name, request, adapter.cache_ttl_s) if cache is not None else None
     if cached is not None and cached.fresh:

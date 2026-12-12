@@ -20,9 +20,10 @@ The same type is printed differently in the two places:
 So both sides are read into a telescope: the binders in order, then the conclusion. A binder
 keeps its name only when something after it uses the name, and the name is then replaced by
 the binder's position: names that do not matter drop out, the others compare by position.
-Universe variables (after `Type` or `Sort`) are renamed in order of first appearance. One pair of parentheses around a whole binder type is dropped. A constant on the card
-matches one in the docs when it is a tail of the docs' full name and the docs' short text is
-a tail of it. None of this changes the type.
+Universe variables (after `Type` or `Sort`) are renamed in order of first appearance. One pair of
+parentheses around a whole binder type is dropped. A constant on the card matches one in the docs
+when it is a tail of the docs' full name and the docs' short text is a tail of it. None of this
+changes the type.
 
 Two more differences are set aside, and named in the result when they were: a type the
 docs write on a bound variable where the card writes none (never one where the card writes
@@ -284,7 +285,8 @@ def _same(card: Sequence[Token], docs: Sequence[Token], set_aside: list[str]) ->
             names = inner[:colon] if colon else []
             after = i + len(names)
             if (
-                names
+                end is not None
+                and names
                 and after <= len(card)
                 and all(_same_token(c, d) for c, d in zip(card[i:after], names, strict=True))
                 and (after == len(card) or card[after].text != ":")

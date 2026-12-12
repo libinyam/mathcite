@@ -120,7 +120,8 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
         found_as = f"as {elsewhere.tag}" if elsewhere.tag else "as an unnumbered statement"
         check_pdf = "The HTML can number differently from the PDF, so check the PDF before citing"
         if not label:
-            evidence = f"no number on the card ({card.source.label!r}): {in_paper}, {found_as}"
+            shown = f" ({card.source.label!r})" if card.source.label else ""
+            evidence = f"no number on the card{shown}: {in_paper}, {found_as}"
             if elsewhere.tag:
                 evidence += f". {check_pdf} that number"
         else:
@@ -141,7 +142,8 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
     if label:
         missing = f"number not found: the {where} has no {label}"
     else:
-        missing = f"no number on the card ({card.source.label!r}), and no exact match in the {where}"
+        shown = f" ({card.source.label!r})" if card.source.label else ""
+        missing = f"no number on the card{shown}, and no exact match in the {where}"
     return outcome(
         Status.unverified,
         f"{missing}; the closest statement there is "
@@ -166,8 +168,8 @@ async def check_source(card: Card, transport: Transport) -> Outcome:
             "the card names no arXiv version, and numbering can change between versions",
             lasting=False,
         )
-    if not source.label:
-        return Outcome(Status.unverified, "the card has no theorem number to look for", lasting=False)
+    if not source.label and not card.statement_latex.strip():
+        return Outcome(Status.unverified, "the card has no theorem number or statement to look for", lasting=False)
 
     request = arxiv_html.build_request(source)
     url = request.url

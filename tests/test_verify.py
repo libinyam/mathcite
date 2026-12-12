@@ -107,12 +107,19 @@ def test_a_label_with_the_theorem_s_own_name_is_matched_on_its_number():
     assert card.verification.source == Status.passed
 
 
-def test_a_label_without_a_number_gets_the_number_found_but_does_not_pass():
-    card, _ = check(variant(label="Theorem"))
+@pytest.mark.parametrize(
+    ("label", "shown"),
+    [
+        ("Theorem", " ('Theorem')"),
+        (None, ""),
+    ],
+)
+def test_a_card_without_a_number_gets_the_number_found_but_does_not_pass(label, shown):
+    card, _ = check(variant(label=label))
 
     assert card.verification.source == Status.unverified
     assert card.verification.source_check.evidence == (
-        "no number on the card ('Theorem'): the statement is in the arXiv HTML of 2509.14676v1 "
+        f"no number on the card{shown}: the statement is in the arXiv HTML of 2509.14676v1 "
         "word for word, as Theorem 2.4. The HTML can number differently from the PDF, so check "
         "the PDF before citing that number"
     )
@@ -144,7 +151,10 @@ def test_an_unreadable_source_is_not_a_lasting_result(scenario, changes, says):
 
 @pytest.mark.parametrize(
     ("changes", "says"),
-    [({"version": None}, "names no arXiv version"), ({"label": None}, "no theorem number")],
+    [
+        ({"version": None}, "names no arXiv version"),
+        ({"label": None, "statement": "   "}, "no theorem number or statement"),
+    ],
 )
 def test_nothing_to_look_for_asks_nothing(changes, says):
     card, outcome = asyncio.run(verify_source(variant(**changes), ReplayTransport({}), now=NOW))
@@ -182,15 +192,20 @@ def test_a_later_search_shows_a_kept_check(tmp_path):
 def test_a_kept_check_applies_only_to_the_same_statement(tmp_path):
     cache = Cache(tmp_path / "cache.sqlite3")
     checked, _ = check(paper_card())
-    cache.put_check(checked.model_copy(update={"statement_latex": "what the upstream said before"}))
+    # Whitespace-only differences still match the checked statement.
+    cache.put_check(checked.model_copy(update={"statement_latex": "  " + checked.statement_latex + "\n"}))
+    assert search_again(cache)[CARD_ID].verification == checked.verification
 
-    assert search_again(cache)[CARD_ID].verification.source_check is None
+    later = Cache(tmp_path / "other.sqlite3")
+    later.put_check(checked.model_copy(update={"statement_latex": "what the upstream said before"}))
+    assert search_again(later)[CARD_ID].verification.source_check is None
 
 
 @pytest.mark.live
 def test_live_arxiv_html_still_reads():
     card, _ = asyncio.run(verify_source(paper_card(), LiveTransport()))
 
+    assert card.verification.source_check is not None
     assert card.verification.source == Status.passed, card.verification.source_check.evidence
 
 
@@ -248,10 +263,12 @@ def test_html_side_reads_number_words_and_formulas():
 def test_trim_keeps_title_and_theorem_blocks_only():
     html = (
         "<html><head><title>T</title><script>x</script></head><body><p>intro</p>"
-        '<div class="ltx_theorem a"><div>inner</div>statement</div><p>proof</p></body></html>'
+        '<div id="T1" class="a ltx_theorem"><math alttext="a<div(F)"></math>'
+        "<div>inner</div>statement</div><p>proof</p></body></html>"
     )
 
     assert trim(html) == (
-        '<html><head><title>T</title></head><body>\n<div class="ltx_theorem a"><div>inner</div>'
+        '<html><head><title>T</title></head><body>\n<div id="T1" class="a ltx_theorem">'
+        '<math alttext="a<div(F)"></math><div>inner</div>'
         "statement</div>\n</body></html>\n"
     )

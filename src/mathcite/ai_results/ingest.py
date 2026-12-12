@@ -478,10 +478,17 @@ def _dump(entry: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _indent(text: str) -> str:
+    return text.replace("\n", "\n ")
+
+
 def write_catalog(catalog: dict[str, Any], path: Path = CATALOG_PATH) -> None:
     """One entry per line, so a moved pin shows up as a readable diff."""
-    head = {k: v for k, v in catalog.items() if k != "entries"}
-    lines = [json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in catalog["entries"]]
-    text = json.dumps(head, ensure_ascii=False, indent=1)[:-2]
-    text += ',\n "entries": [\n' + ",\n".join(lines) + "\n ]\n}\n"
-    path.write_text(text, encoding="utf-8")
+    fields = [
+        f" {json.dumps(k, ensure_ascii=False)}: {_indent(json.dumps(v, ensure_ascii=False, indent=1))}"
+        for k, v in catalog.items()
+        if k != "entries"
+    ]
+    lines = ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in catalog["entries"])
+    fields.append(f' "entries": [\n{lines}\n ]' if lines else ' "entries": []')
+    path.write_text("{\n" + ",\n".join(fields) + "\n}\n", encoding="utf-8")

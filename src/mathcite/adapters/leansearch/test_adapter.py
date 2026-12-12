@@ -16,6 +16,7 @@ def test_happy_maps_mathlib_declarations():
     assert first.source.type == SourceType.lean
     assert first.source.id == "mathlib4/ContractingWith.fixedPoint_unique"
     assert first.source.title == "Mathlib.Topology.MetricSpace.Contracting"
+    assert first.source.url is not None
     assert first.source.url.endswith(
         "Mathlib/Topology/MetricSpace/Contracting.html#ContractingWith.fixedPoint_unique"
     )

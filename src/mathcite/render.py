@@ -18,7 +18,10 @@ from .schema import (
 )
 
 _GROUPS = (
-    ("Papers and references", {SourceType.arxiv, SourceType.journal, SourceType.textbook, SourceType.wiki, SourceType.notes}),
+    (
+        "Papers and references",
+        {SourceType.arxiv, SourceType.journal, SourceType.textbook, SourceType.wiki, SourceType.notes},
+    ),
     ("Lean / Mathlib", {SourceType.lean}),
     ("Forums", {SourceType.forum}),
 )

@@ -56,8 +56,6 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
     def remember(found: list[Card]) -> None:
         for card in found:
             cards[card.card_id] = card
-        if cache is not None:
-            cache.put_cards(found)
 
     def lookup(card_id: str) -> Card:
         card = cards.get(card_id) or (cache.get_card(card_id) if cache is not None else None)
@@ -134,6 +132,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
     async def verify_source(card_id: str) -> str:
         card, outcome = await _verify_source(lookup(card_id), transport)
         remember([card])
+        if outcome.method is not None and cache is not None:
+            cache.put_cards([card])
         if outcome.lasting and cache is not None:
             cache.put_check(card)
         if outcome.method is None:

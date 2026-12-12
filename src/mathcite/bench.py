@@ -31,9 +31,11 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import itertools
 import json
 import sys
 from collections.abc import Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,7 +43,7 @@ from typing import Any
 
 from .adapters import LEANSEARCH, THEOREMSEARCH, Adapter, Query, run_adapter
 from .cache import Cache
-from .http import Transport
+from .http import LiveTransport, Transport
 from .schema import SourceRecord, SourceType, UpstreamState
 
 UPSTREAMS = (THEOREMSEARCH, LEANSEARCH)  # what search_theorems asks
@@ -291,7 +293,7 @@ def _prefix_mismatches(runs: Sequence[dict[str, Any]]) -> list[str]:
     out = []
     for (entry, upstream), by_limit in sorted(lists.items()):
         limits = sorted(by_limit)
-        for small, large in zip(limits, limits[1:]):
+        for small, large in itertools.pairwise(limits):
             if by_limit[large][: len(by_limit[small])] != by_limit[small]:
                 out.append(f"{entry} · {upstream}：limit {small} 的结果不是 limit {large} 的前 {small} 条")
     return out
@@ -345,7 +347,7 @@ def report(
             "上游在不同 limit 下的顺序可能不同，如果还有别的要判，会继续列在这里。",
             "",
         ]
-        out += _still_to_judge(before, verdicts) + [""]
+        out += [*_still_to_judge(before, verdicts), ""]
 
     if 3 in limits and 5 in limits:
         out += ["## limit 从 5 降到 3 会丢掉的", ""]
@@ -371,9 +373,9 @@ def report(
     top = limits[-1]
     out += [f"## limit {top} 时第一个正确结果的排名", ""]
     out += ["| 条目 | " + " | ".join(upstreams) + " |", "|---" * (len(upstreams) + 1) + "|"]
-    names = {"hit": None, "miss": "没有", "pending": "没判完", "failed": "上游失败"}
+    names = {"miss": "没有", "pending": "没判完", "failed": "上游失败"}
     for i in ids:
-        cells = []
+        cells: list[str] = []
         for upstream in upstreams:
             o = at.get((i, upstream, top))
             cells.append("—" if o is None else o.rank if o.state == "hit" else names[o.state])
@@ -434,7 +436,14 @@ def run(
     """Ask the upstreams, write the run folder, and return the report."""
     out.mkdir(parents=True, exist_ok=True)
     cache = Cache(out / "cache.sqlite3")
-    runs = asyncio.run(collect(entries, transport, cache, limits, progress=progress))
+
+    async def _collect() -> list[dict[str, Any]]:
+        async with AsyncExitStack() as stack:
+            if isinstance(transport, LiveTransport):
+                await stack.enter_async_context(transport)
+            return await collect(entries, transport, cache, limits, progress=progress)
+
+    runs = asyncio.run(_collect())
     ran_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     meta = {"ran_at": ran_at, "drafts": drafts, "limits": list(limits)}
     (out / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

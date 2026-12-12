@@ -37,7 +37,7 @@ _ANSWERS_KEPT = 2
 
 
 class _TextExtractor(HTMLParser):
-    _BREAK_AFTER = {"p", "pre", "blockquote", "ul", "ol", "h1", "h2", "h3", "h4", "hr"}
+    _BREAK_AFTER = frozenset({"p", "pre", "blockquote", "ul", "ol", "h1", "h2", "h3", "h4", "hr"})
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)

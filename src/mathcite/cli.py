@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import io
 import json
 import sys
 from datetime import UTC, datetime
@@ -28,9 +29,12 @@ def _cmd_search(args: argparse.Namespace) -> int:
     adapters = [ADAPTERS[name] for name in args.upstream] if args.upstream else list(THEOREM_UPSTREAMS)
     query = Query(text=args.query, limit=args.limit, formal_only=args.formal_only)
     cache = None if args.no_cache else Cache.default()
-    result = asyncio.run(search(adapters, query, LiveTransport(), cache))
-    if cache is not None:
-        cache.put_cards(result.cards)  # so get_card can open them later
+
+    async def _run():
+        async with LiveTransport() as transport:
+            return await search(adapters, query, transport, cache)
+
+    result = asyncio.run(_run())
     if args.json:
         print(result.model_dump_json(indent=2))
     else:
@@ -97,11 +101,15 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     from .verify import for_fixture, verify_source
 
     cache = Cache.default()
-    card = cache.get_card(args.card_id) if cache is not None else None
+    if cache is None:
+        print("cache is off (MATHCITE_CACHE=off): search and verify need the cache to pass cards", file=sys.stderr)
+        return 1
+    card = cache.get_card(args.card_id)
     if card is None:
         print(f"unknown card {args.card_id!r}: search for it first (cards are kept in the cache)", file=sys.stderr)
         return 1
-    transport = RecordingTransport() if args.record else LiveTransport()
+    recorder = RecordingTransport() if args.record else None
+    transport = recorder or LiveTransport()
     checked, outcome = asyncio.run(verify_source(card, transport))
     if outcome.method is None:
         print(f"not checked: {outcome.evidence}")
@@ -110,11 +118,11 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     if outcome.lasting:
         cache.put_check(checked)
     print(render_card(1, checked))
-    if args.record:
-        if not transport.calls:
+    if recorder is not None:
+        if not recorder.calls:
             print("nothing recorded: the source did not answer", file=sys.stderr)
             return 1
-        request, response = transport.calls[-1]
+        request, response = recorder.calls[-1]
         endpoint, body = for_fixture(card, response.body)
         fixture = Fixture(
             name=args.record,
@@ -203,7 +211,7 @@ def _cmd_export_schema(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
+    if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Lean types and LaTeX are full of non-ASCII
     parser = argparse.ArgumentParser(prog="mathcite", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)

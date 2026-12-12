@@ -42,14 +42,23 @@ def check(ok: bool, what: str) -> None:
 def check_files(package: Path) -> None:
     check(package.parent.name == "site-packages", f"mathcite is imported from an installed wheel ({package})")
     check((package / "ai_results" / "catalog.json").is_file(), "the AI-results catalog is in the wheel")
-    shipped_tests = [p.relative_to(package) for p in package.rglob("*") if p.name == "fixtures" or p.name.startswith("test_")]
-    check(not shipped_tests, "fixtures and tests are left out of the wheel" + (f": {shipped_tests}" if shipped_tests else ""))
+    shipped_tests = [
+        p.relative_to(package)
+        for p in package.rglob("*")
+        if p.name == "fixtures" or p.name.startswith("test_")
+    ]
+    detail = f": {shipped_tests}" if shipped_tests else ""
+    check(not shipped_tests, f"fixtures and tests are left out of the wheel{detail}")
     built = importlib.metadata.version("mathcite")
     check(built == mathcite.__version__, f"version {built} from pyproject.toml matches mathcite.__version__")
 
 
 def check_commands() -> None:
-    commands = {ep.name: ep for ep in importlib.metadata.entry_points(group="console_scripts") if ep.dist and ep.dist.name == "mathcite"}
+    commands = {
+        ep.name: ep
+        for ep in importlib.metadata.entry_points(group="console_scripts")
+        if ep.dist and ep.dist.name == "mathcite"
+    }
     for name, target in (("mathcite", "mathcite.cli:main"), ("mathcite-mcp", "mathcite.mcp_server:main")):
         ep = commands.get(name)
         check(ep is not None and ep.value == target and callable(ep.load()), f"the {name} command runs {target}")
@@ -70,7 +79,8 @@ async def check_server() -> None:
     )
     async with Client(server, read_timeout_seconds=60) as client:
         tools = {tool.name for tool in (await client.list_tools()).tools}
-        check(tools == TOOLS, "the server lists the six tools over stdio" + (f": differs in {sorted(tools ^ TOOLS)}" if tools != TOOLS else ""))
+        diff = f": differs in {sorted(tools ^ TOOLS)}" if tools != TOOLS else ""
+        check(tools == TOOLS, f"the server lists the six tools over stdio{diff}")
 
         result = await client.call_tool("search_ai_results", {"query": "Hirsch conjecture", "limit": 3})
         out = "\n".join(block.text for block in result.content if block.type == "text")

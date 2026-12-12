@@ -21,7 +21,7 @@ NAME = "hexagon"
 API = "https://hexagonmath.org/api/v1/works"
 _Q_MAX_BYTES = 50  # the API rejects a `q` longer than 50 UTF-8 bytes
 _LICENSES = {"CC BY 4.0": "CC-BY-4.0", "CC BY-SA 4.0": "CC-BY-SA-4.0", "CC0 1.0": "CC0-1.0"}
-_ID = re.compile(r"^(?:hexagon:)?(?P<id>\d{4}\.\d{5})(?P<version>v\d+)?$")
+_ID = re.compile(r"^(?:hexagon:)?(?P<id>\d{4}\.\d{4,6})(?P<version>v\d+)?$")
 
 
 def short_query(text: str) -> str:
@@ -59,14 +59,19 @@ def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
         # Withdrawn works stay listed upstream; a withdrawn claim is not a lead to follow.
         if work.get("status", "published") != "published" or work.get("withdrawnAt"):
             continue
-        match = _ID.match(work.get("id") or work["identifier"])
-        version = match["version"] or (f"v{work['versionNumber']}" if work.get("versionNumber") else None)
+        raw_id = str(work.get("id") or work.get("identifier") or "").strip()
+        if not raw_id:
+            continue
+        match = _ID.match(raw_id)
+        work_id = match["id"] if match else raw_id.removeprefix("hexagon:")
+        inline_version = match["version"] if match else None
+        version = inline_version or (f"v{work['versionNumber']}" if work.get("versionNumber") else None)
         links = work.get("links") or {}
         authors = [a["name"] for a in work.get("authors") or [] if a.get("name")]
         published = work.get("publishedAt") or ""
         source = Source(
             type=SourceType.preprint,
-            id=f"hexagon/{match['id']}",
+            id=f"hexagon/{work_id}",
             version=version,
             title=work.get("title"),
             url=links.get("record"),
@@ -79,7 +84,7 @@ def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
         records.append(
             SourceRecord(
                 upstream=NAME,
-                upstream_id=work.get("id") or work["identifier"],
+                upstream_id=raw_id,
                 # A work is a whole paper; its statement here is the abstract.
                 kind=Kind.other,
                 statement_latex=work.get("abstract") or work.get("title") or "",
@@ -87,7 +92,14 @@ def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
                 license=License(
                     spdx=_LICENSES.get(license_name or ""),
                     attribution=", ".join(
-                        filter(None, [", ".join(authors), f'"{source.title}"', f"Hexagon hexagon:{match['id']}{version or ''}"])
+                        filter(
+                            None,
+                            [
+                                ", ".join(authors),
+                                f'"{source.title}"',
+                                f"Hexagon hexagon:{work_id}{version or ''}",
+                            ],
+                        )
                     ),
                 ),
                 fetched_at=fetched_at,

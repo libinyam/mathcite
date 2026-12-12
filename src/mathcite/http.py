@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
+from weakref import WeakKeyDictionary
 
 import httpx
 
@@ -80,15 +81,39 @@ class Transport(Protocol):
 
 
 class LiveTransport:
-    """Calls the real upstream, one request at a time per upstream, at its declared pace."""
+    """Calls the real upstream, one request at a time per upstream, at its declared pace.
+
+    Used with `async with`, reuses one HTTP client across requests; used directly, opens
+    a client per request so nothing is left open when the caller finishes.
+    """
 
     def __init__(self) -> None:
-        self._locks: dict[str, asyncio.Lock] = {}
+        self._locks: WeakKeyDictionary[asyncio.AbstractEventLoop, dict[str, asyncio.Lock]] = (
+            WeakKeyDictionary()
+        )
         self._next_allowed: dict[str, float] = {}
+        self._client: httpx.AsyncClient | None = None
+
+    async def __aenter__(self) -> LiveTransport:
+        if self._client is None:
+            headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html;q=0.9"}
+            self._client = httpx.AsyncClient(headers=headers, follow_redirects=True)
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.aclose()
+
+    async def aclose(self) -> None:
+        if self._client is not None:
+            client, self._client = self._client, None
+            await client.aclose()
+
+    def _lock(self, name: str) -> asyncio.Lock:
+        by_name = self._locks.setdefault(asyncio.get_running_loop(), {})
+        return by_name.setdefault(name, asyncio.Lock())
 
     async def send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse:
-        lock = self._locks.setdefault(adapter.name, asyncio.Lock())
-        async with lock:
+        async with self._lock(adapter.name):
             wait = self._next_allowed.get(adapter.name, 0.0) - time.monotonic()
             if wait > 0:
                 await asyncio.sleep(wait)
@@ -108,11 +133,22 @@ class LiveTransport:
                 params[adapter.auth.param] = key
             elif adapter.auth.required:
                 raise MissingCredential(f"set {adapter.auth.env} to use {adapter.name}")
-        headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html;q=0.9"}
-        async with httpx.AsyncClient(timeout=adapter.timeout_s, headers=headers, follow_redirects=True) as client:
-            r = await client.request(
-                request.method, request.url, params=params or None, json=request.json_body
+        if self._client is not None:
+            r = await self._client.request(
+                request.method,
+                request.url,
+                params=params or None,
+                json=request.json_body,
+                timeout=adapter.timeout_s,
             )
+        else:
+            headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html;q=0.9"}
+            async with httpx.AsyncClient(
+                timeout=adapter.timeout_s, headers=headers, follow_redirects=True
+            ) as client:
+                r = await client.request(
+                    request.method, request.url, params=params or None, json=request.json_body
+                )
         try:
             body = r.json()
         except ValueError:
@@ -126,6 +162,13 @@ class RecordingTransport:
 
     inner: LiveTransport = field(default_factory=LiveTransport)
     calls: list[tuple[HttpRequest, HttpResponse]] = field(default_factory=list)
+
+    async def __aenter__(self) -> RecordingTransport:
+        await self.inner.__aenter__()
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.inner.__aexit__(*exc)
 
     async def send(self, adapter: Endpoint, request: HttpRequest) -> HttpResponse:
         response = await self.inner.send(adapter, request)

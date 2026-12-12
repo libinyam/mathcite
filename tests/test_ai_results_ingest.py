@@ -5,7 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from mathcite.ai_results.ingest import Pin, build_catalog, lean_signature, read_formal_math, read_gemini, read_openai
+from mathcite.ai_results.ingest import (
+    Pin,
+    build_catalog,
+    lean_signature,
+    read_formal_math,
+    read_gemini,
+    read_openai,
+    write_catalog,
+)
 from mathcite.schema import ClaimStatus, Kind
 
 COMMIT = "0" * 40
@@ -172,6 +180,9 @@ def test_build_catalog_needs_every_pin_and_the_pinned_commit(tmp_path):
     # Empty fields are left out of the stored entry.
     stored = next(e for e in catalog["entries"] if e["source"]["id"] == "openai-math/Not-Listed")
     assert "formal" not in stored and "title" not in stored
+    out_file = tmp_path / "catalog.json"
+    write_catalog(catalog, out_file)
+    assert json.loads(out_file.read_text(encoding="utf-8")) == catalog
 
 
 def test_lean_signature_tries_shorter_names():

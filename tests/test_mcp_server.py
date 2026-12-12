@@ -280,6 +280,20 @@ def test_search_ai_results_reads_the_packaged_catalog_and_hexagon():
     assert "ai_results ok (0 results" not in out  # the catalog shipped with the package has a match
 
 
+def test_search_ai_results_with_formal_only_drops_paper_only_hexagon_hits():
+    fixture = load_fixture(HEXAGON, "happy")  # its recorded work is claim_status 'paper'
+    transport = ReplayTransport({HEXAGON.name: fixture})
+
+    result = session(transport)(
+        call("search_ai_results", query=fixture.query["text"], limit=3, formal_only=True)
+    )
+
+    assert not result.is_error
+    out = text(result)
+    assert "backed by: paper" not in out
+    assert "hexagon ok (0 results" in out
+
+
 # --- across sessions -----------------------------------------------------------
 
 

@@ -14,7 +14,6 @@ found.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
@@ -22,19 +21,9 @@ from ..adapters.base import RateLimit
 from ..http import HttpRequest
 from ..schema import Source
 from .compare import Comparable, words
+from .outcome import VOID_TAGS, HTMLOffsetParser, SourceEndpoint
 
-
-@dataclass(frozen=True)
-class Endpoint:
-    """What the transport needs to call arXiv: name (also the fixture key), pace, timeout."""
-
-    name: str = "arxiv-html"
-    timeout_s: float = 30.0
-    rate_limit: RateLimit = RateLimit(min_interval_s=15.0)  # robots.txt: Crawl-delay: 15
-    auth: None = None
-
-
-ENDPOINT = Endpoint()
+ENDPOINT = SourceEndpoint("arxiv-html", RateLimit(min_interval_s=15.0))  # robots.txt: Crawl-delay: 15
 
 
 def html_url(source: Source) -> str:
@@ -61,7 +50,6 @@ def same_label(a: str, b: str) -> bool:
     return norm(a) == norm(b)
 
 
-_VOID = frozenset("area base br col embed hr img input link meta source track wbr".split())
 # Parts of a theorem's HTML that the card's LaTeX has in another form or not at all:
 # citations, footnotes, numbers of equations and list items, cross-references, and
 # undefined macros the converter could not expand.
@@ -95,7 +83,7 @@ class _TheoremParser(HTMLParser):
                 self._anchor = dict(attrs).get("id")
                 self._tag, self._text, self._formulas = [], [], []
             return
-        if tag in _VOID:
+        if tag in VOID_TAGS:
             if tag == "br" and self._skip_depth is None:
                 self._text.append(" ")
             return
@@ -119,7 +107,7 @@ class _TheoremParser(HTMLParser):
             self._skip_depth = depth
 
     def handle_endtag(self, tag: str) -> None:
-        if not self._in_theorem or tag in _VOID:
+        if not self._in_theorem or tag in VOID_TAGS:
             return
         # Close up to the matching element; tolerate unclosed children.
         while self._stack:
@@ -161,9 +149,42 @@ def theorem_blocks(html: str) -> list[Block]:
 
 # --- trimming a recorded page for a fixture -------------------------------------
 
-_THEOREM_DIV = re.compile(r'<div\b[^>]*\bclass="(?:[^"]*\s)?ltx_theorem(?:\s[^"]*)?"[^>]*>')
-_DIV = re.compile(r"<div\b|</div\s*>")
-_TITLE = re.compile(r"<title>.*?</title>", re.DOTALL)
+
+class _TrimParser(HTMLOffsetParser):
+    def __init__(self, raw: str) -> None:
+        super().__init__(raw)
+        self.title = ""
+        self.theorems: list[str] = []
+        self._title_start: int | None = None
+        self._div_start: int | None = None
+        self._div_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "title" and not self.title and self._title_start is None:
+            self._title_start = self._tag_start()
+        if tag == "div":
+            if self._div_depth > 0:
+                self._div_depth += 1
+            elif "ltx_theorem" in _classes(attrs):
+                self._div_start = self._tag_start()
+                self._div_depth = 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title" and self._title_start is not None:
+            self.title = self._raw[self._title_start : self._tag_end()]
+            self._title_start = None
+        elif tag == "div" and self._div_depth > 0:
+            self._div_depth -= 1
+            if self._div_depth == 0 and self._div_start is not None:
+                self.theorems.append(self._raw[self._div_start : self._tag_end()])
+                self._div_start = None
+
+    def close(self) -> None:
+        super().close()
+        if self._div_depth > 0 and self._div_start is not None:
+            self.theorems.append(self._raw[self._div_start :])
+            self._div_start = None
+            self._div_depth = 0
 
 
 def trim(html: str) -> str:
@@ -171,20 +192,10 @@ def trim(html: str) -> str:
 
     Fixtures keep only this, so the repository does not carry papers' full text.
     """
-    parts = []
-    pos = 0
-    while match := _THEOREM_DIV.search(html, pos):
-        depth, end = 0, len(html)
-        for tag in _DIV.finditer(html, match.start()):
-            depth += -1 if tag.group().startswith("</") else 1
-            if depth == 0:
-                end = tag.end()
-                break
-        parts.append(html[match.start() : end])
-        pos = end
-    title = _TITLE.search(html)
-    head = title.group() if title else ""
-    return f"<html><head>{head}</head><body>\n" + "\n".join(parts) + "\n</body></html>\n"
+    parser = _TrimParser(html)
+    parser.feed(html)
+    parser.close()
+    return f"<html><head>{parser.title}</head><body>\n" + "\n".join(parser.theorems) + "\n</body></html>\n"
 
 
 __all__ = [
