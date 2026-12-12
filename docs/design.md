@@ -125,7 +125,7 @@ flowchart TD
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
 - **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
-- **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, see the docs]`。
+- **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, verify_source looks up the rest]`：`verify_source` 会到 Mathlib 文档里取完整的声明（那 29 条里有 22 条还在文档里）。核验结果里有了答案（给出完整声明，或文档里没有它）就改写 `see the source check below`，免得 agent 再核一次；没查成的不改。`find_formal` 的候选没有卡片可核验，写 `see the docs`。
 - **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。arXiv 卡片和 Mathlib 卡片都已实现（`src/mathcite/verify/`，2026-12-09）。下面先写 arXiv，再写 Mathlib。
   - **读什么：** arXiv 那个版本的 HTML（`arxiv.org/html/<id><版本>`，LaTeXML 转换）。arXiv 的 `robots.txt` 不允许程序取 `/e-print`、`/src`（LaTeX 源码），允许 `/html`，要求请求间隔 15 秒，适配器照办。实测 2017 年的论文也有指定版本的 HTML。HTML 里每个定理环境是一个 `ltx_theorem` 块，标题里是排好的编号（“Theorem 1.1”），每个公式的 `alttext` 留着 TeX，所以一页就能同时核编号和陈述。
   - **怎么比：** 正文的词逐词比（引用、标签、交叉引用、脚注两边都去掉）；公式去掉只影响排版的记号、统一同义写法（`\le`/`\leq`、`\lbrack`/`[` 等）后比。LaTeXML 会改写部分 TeX，所以公式对不上不判错，只列出差在哪。卡片标签里的定理名去掉再比编号（TheoremSearch 的 `name` 会带上，如 “Theorem A.4 (Spectral theorem …)”）。
@@ -143,11 +143,11 @@ flowchart TD
   - **Mathlib 卡片的结果：** passed = 找到声明，类型逐个绑定相同，链接到那个 commit 的源码行。其余一律 unverified：
     - `type may differ:` 找到了，类型不同，写出第一个不同的地方（第几个绑定或结论）和两边原文。可能是 Mathlib 改了，也可能只是写法不同；agent 要对照，引用文档的类型。
     - `not found:` 模块那页没有这个声明，或者文档里没有这个模块（改了名、挪了地方或删了）。
-    - `not compared:` 是结构或类的字段，文档把它列在结构下面，还不比，给出文档的写法。
+    - `not compared:` 不比，给出文档的写法。一种是结构或类的字段，文档把它列在结构下面，还没做；另一种是卡片的类型被 LeanSearch 截断了，比下去只会把缺的那截当成 Mathlib 的改动。
     - `could not check:` 超时、出错。
   - **Mathlib 卡片也从不判 failed：** 文档是当前 master 生成的，卡片来自上游的索引，可能是旧版 Mathlib。对不上只说明 Mathlib 变了或写法不同，不说明卡片当初写错。
   - **Mathlib 实测（2026-12-09，20 个查询、LeanSearch 返回的 60 张卡片，对 mathlib4 58222e8 的文档）：** 46 张 passed，其中 8 张靠两处放过（约束变量的类型、实例参数顺序）。放过的 8 张逐条看过，都只是打印不同；其余 passed 是规范化后逐个记号相同。5 张 `type may differ:`：4 张是 Mathlib 改了陈述（`Continuous.add`、`ContinuousOn.add` 的结论现在是 `f + g`，`HasDerivAtFilter.comp` 的滤子换成了点对上的，`LinearMap.finrank_range_add_finrank_ker` 从 `DivisionRing` 放宽到 `Ring`），1 张是 `Module.End R M` 和 `M →ₗ[R] M` 写法不同，没放过。7 张 `not found:`，手工看了其中 5 张的页面，确实没有这个名字；挪到了哪里，现在查不到。2 张是类的字段（`not compared:`）。
-  - **Mathlib 结果存多久：** 找到、类型不同、页面里没有这个声明，这几种结果存 7 天，和 LeanSearch 搜索结果的缓存一样长，过期后再搜到不显示（`verify.HOLDS_FOR`）。没有模块页、字段、读不到都不存。
+  - **Mathlib 结果存多久：** 找到、类型不同、类型被截断、页面里没有这个声明，这几种结果存 7 天，和 LeanSearch 搜索结果的缓存一样长，过期后再搜到不显示（`verify.HOLDS_FOR`）。没有模块页、字段、读不到都不存。
 - **缓存：** 运行时用本地 SQLite 缓存上游的原始响应和生成的卡片（`src/mathcite/cache.py`，2026-12-09 实现）。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
   - 存的是上游原样返回的响应，键是“上游 + 请求”。每次读出来都用当前的适配器重新解析，所以修了适配器，缓存里的旧响应也跟着修好。只存解析成功的响应；限流、报错、格式变了的都不存。
   - 有效期内直接用缓存，不问上游：默认 1 天，TheoremSearch 和 LeanSearch 7 天（索引变得慢，TheoremSearch 一次要约 10 秒）。实测同一个查询从 11 秒降到 0.4 秒。

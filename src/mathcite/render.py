@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from .adapters.leansearch.adapter import cut_off
 from .schema import (
     Answer,
     Card,
@@ -52,11 +53,11 @@ def _statement(card: Card) -> str:
     return f"{shown} … [incomplete: {len(flat) - len(shown)} more characters, see get_card]"
 
 
-def _lean_type(text: str) -> str:
-    """A Lean type on one line. LeanSearch cuts one at 500 characters and ends it with "...":
-    what is missing is the conclusion, and get_card has no more of it either."""
+def _lean_type(text: str, whole: str) -> str:
+    """A Lean type on one line. If LeanSearch cut it, what is missing is the conclusion, and
+    get_card has no more of it either: `whole` says where to find all of it."""
     flat = " ".join(text.split())
-    cut = " [incomplete: cut by LeanSearch, see the docs]" if flat.endswith("...") else ""
+    cut = f" [incomplete: cut by LeanSearch, {whole}]" if cut_off(text) else ""
     return f"`{flat}`{cut}"
 
 
@@ -136,7 +137,12 @@ def render_card(number: int, card: Card) -> str:
         head += f" · {card.title}"
     lines = [head]
     if card.source.type == SourceType.lean:
-        lines.append(_lean_type(card.statement_latex))
+        check = card.verification.source_check
+        # Only these two answer it. 'could not check' does not, nor does a 'type may differ' kept
+        # from when cut types were still compared.
+        answered = check is not None and check.evidence.startswith(("not compared:", "not found:"))
+        whole = "see the source check below" if answered else "verify_source looks up the rest"
+        lines.append(_lean_type(card.statement_latex, whole))
     else:
         lines.append(f"> {_statement(card)}")
     if card.statement_text:
@@ -230,7 +236,7 @@ def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> s
     for i, f in enumerate(candidates, 1):
         line = f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}"
         if f.type_signature:
-            line += f"\n{_lean_type(f.type_signature)}"
+            line += f"\n{_lean_type(f.type_signature, 'see the docs')}"
         if f.url:
             line += f"\n- docs: {f.url}"
         out.append(line)

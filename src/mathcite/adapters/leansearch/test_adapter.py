@@ -1,7 +1,7 @@
 import pytest
 
 from mathcite.adapters.base import Query
-from mathcite.adapters.leansearch.adapter import ADAPTER
+from mathcite.adapters.leansearch.adapter import ADAPTER, cut_off
 from mathcite.schema import Kind, SourceType, UpstreamState
 from mathcite.testing import live, replay
 
@@ -30,6 +30,15 @@ def test_happy_maps_mathlib_declarations():
         "ContractingWith.fixedPoint",
     ]
     assert all(r.score is None for r in result.records)
+
+
+def test_a_cut_type_is_told_from_a_whole_one():
+    [cut] = replay(ADAPTER, "cut-type").records
+
+    assert cut_off(cut.statement_latex)
+    assert cut_off(cut.statement_latex[:297] + "...\n")  # also if LeanSearch's limit were lower
+    assert not any(cut_off(r.statement_latex) for r in replay(ADAPTER, "happy").records)
+    assert not cut_off("∀ (a : ℕ), a ∈ a...*")  # Lean's range without an upper bound
 
 
 def test_timeout_is_data_not_an_exception():

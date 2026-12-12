@@ -123,6 +123,26 @@ def test_a_field_is_found_under_its_structure_but_not_compared():
     assert not outcome.lasting  # checked again once fields are compared
 
 
+def test_a_type_leansearch_cut_is_not_compared_but_given_whole_from_the_docs():
+    [card] = build_cards(replay(LEANSEARCH, "cut-type").records)
+    checked, outcome = check(card, "mathlib-cut-type")
+
+    assert checked.verification.source == Status.unverified
+    assert checked.verification.source_check.evidence == (
+        "not compared: LeanSearch cut the end off the card's type; quote the Mathlib docs (built from "
+        "mathlib4 at 6b0789b) instead: `theorem MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq_inner "
+        "{E : Type u_4} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] "
+        "[FiniteDimensional ℝ E] (μ : Measure E) [μ.IsAddHaarMeasure] {F' : Type u_5} "
+        "[NormedAddCommGroup F'] [InnerProductSpace ℝ F'] {u : E → F'} (hu : ContDiff ℝ 1 u) "
+        "(h2u : HasCompactSupport u) {p p' : NNReal} (hp : 1 ≤ p) (hn : 0 < Module.finrank ℝ E) "
+        "(hp' : (↑p')⁻¹ = ↑p⁻¹ - (↑(Module.finrank ℝ E))⁻¹) : "
+        "eLpNorm u (↑p') μ ≤ ↑(eLpNormLESNormFDerivOfEqInnerConst μ ↑p) * eLpNorm (fderiv ℝ u) (↑p) μ`"
+    )
+    assert outcome.lasting
+    # The card does not send the agent to verify_source again.
+    assert "...` [incomplete: cut by LeanSearch, see the source check below]\n" in render_card(1, checked)
+
+
 def test_types_the_docs_write_on_bound_variables_are_set_aside_and_named():
     card, _ = check(lean_card("Nat.exists_infinite_primes"), "mathlib-bound-types")
 

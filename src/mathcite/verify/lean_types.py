@@ -89,10 +89,10 @@ def tokens(text: str, links: Sequence[tuple[int, int, str]] = ()) -> list[Token]
     return out
 
 
-def show(toks: Sequence[Token], limit: int = 240) -> str:
+def show(toks: Sequence[Token], limit: int | None = 240) -> str:
     """The tokens as printed, spaces normalized."""
     text = "".join((" " if t.gap and k else "") + t.shown for k, t in enumerate(toks))
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    return text if limit is None or len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
 def _group_end(toks: Sequence[Token], start: int) -> int | None:
