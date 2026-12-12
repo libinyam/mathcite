@@ -32,6 +32,7 @@ from urllib.parse import unquote
 import httpx
 
 from ..adapters.base import RateLimit
+from ..adapters.leansearch.adapter import cut_off
 from ..http import HttpRequest, Transport
 from ..schema import Card, Source, Status
 from .lean_types import Token, binder_group, compare, show, telescope, tokens
@@ -300,7 +301,7 @@ def judge(card: Card, html: str, url: str) -> Outcome:
         )
     where = f"the Mathlib docs (built from {_built_from(declaration.source_url)})"
     link = declaration.source_url or f"{url}#{name}"
-    if card.statement_latex.endswith("..."):
+    if cut_off(card.statement_latex):
         # Comparing would report the missing end as a change in Mathlib.
         return Outcome(
             Status.unverified,

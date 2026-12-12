@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from .adapters.leansearch.adapter import cut_off
 from .schema import (
     Answer,
     Card,
@@ -53,11 +54,10 @@ def _statement(card: Card) -> str:
 
 
 def _lean_type(text: str, whole: str) -> str:
-    """A Lean type on one line. LeanSearch cuts one at 500 characters and ends it with "...":
-    what is missing is the conclusion, and get_card has no more of it either. `whole` says
-    where to find all of it."""
+    """A Lean type on one line. If LeanSearch cut it, what is missing is the conclusion, and
+    get_card has no more of it either: `whole` says where to find all of it."""
     flat = " ".join(text.split())
-    cut = f" [incomplete: cut by LeanSearch, {whole}]" if flat.endswith("...") else ""
+    cut = f" [incomplete: cut by LeanSearch, {whole}]" if cut_off(text) else ""
     return f"`{flat}`{cut}"
 
 
@@ -137,7 +137,12 @@ def render_card(number: int, card: Card) -> str:
         head += f" · {card.title}"
     lines = [head]
     if card.source.type == SourceType.lean:
-        lines.append(_lean_type(card.statement_latex, "verify_source looks up the rest"))
+        check = card.verification.source_check
+        # Only these two answer it. 'could not check' does not, nor does a 'type may differ' kept
+        # from when cut types were still compared.
+        answered = check is not None and check.evidence.startswith(("not compared:", "not found:"))
+        whole = "see the source check below" if answered else "verify_source looks up the rest"
+        lines.append(_lean_type(card.statement_latex, whole))
     else:
         lines.append(f"> {_statement(card)}")
     if card.statement_text:

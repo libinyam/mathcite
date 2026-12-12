@@ -69,6 +69,16 @@ def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
     return records
 
 
+def cut_off(lean_type: str) -> bool:
+    """Whether LeanSearch cut this type: it shortens one to 500 characters, the last three '...'.
+
+    No whole type ends that way: Lean's and Mathlib's notations with '...' all go on after it
+    (`a...b`, `a...*`). The length is not tested, because if LeanSearch lowered its limit, a cut
+    type would then pass for a whole one.
+    """
+    return lean_type.rstrip().endswith("...")
+
+
 ADAPTER = Adapter(
     name=NAME,
     summary="Mathlib declarations by natural-language meaning.",

@@ -139,6 +139,8 @@ def test_a_type_leansearch_cut_is_not_compared_but_given_whole_from_the_docs():
         "eLpNorm u (↑p') μ ≤ ↑(eLpNormLESNormFDerivOfEqInnerConst μ ↑p) * eLpNorm (fderiv ℝ u) (↑p) μ`"
     )
     assert outcome.lasting
+    # The card does not send the agent to verify_source again.
+    assert "...` [incomplete: cut by LeanSearch, see the source check below]\n" in render_card(1, checked)
 
 
 def test_types_the_docs_write_on_bound_variables_are_set_aside_and_named():
