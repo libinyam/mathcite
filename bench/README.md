@@ -2,7 +2,7 @@
 
 人工核对过的定理列表，用来给卡片打分。第一版目标约 100 条：分析 50 条、线性代数 50 条。
 
-**现在还没有条目。** 每一条都要有人对着原文核对过，不能用模型生成。
+现有 30 条（分析 15 条、线性代数 15 条），共 63 个 Mathlib 名字，已逐条对照 Mathlib 文档（commit `6b0789bd`，2026-12-12）核对过类型、陈述、假设和 `trap`；教材 `source` 暂留空。这 30 条是 Claude 起草的，核对人记在各条的 `checked_by`。每一条都要有人核对过才能进正式文件，未核对的先放 `drafts/`，见下文。
 
 ## 条目格式
 
@@ -15,9 +15,10 @@
   "query": "a linear map between spaces of the same finite dimension is injective iff surjective",
   "query_type": "natural",
   "expected": {
+    "statement": "A linear map between finite-dimensional spaces of the same dimension is injective iff it is surjective.",
     "source": {"type": "textbook", "id": "...", "label": "Theorem ..."},
     "hypotheses": ["...", "..."],
-    "lean": "LinearMap.injective_iff_surjective_of_finrank_eq_finrank"
+    "lean": ["LinearMap.injective_iff_surjective_of_finrank_eq_finrank"]
   },
   "trap": "Mathlib's version is stated for division rings, more general than most textbooks",
   "checked_by": "your-github-name",
@@ -28,8 +29,28 @@
 上面这条只演示格式，出处和 Lean 名都没有核对过。
 
 - `query_type`：`natural`（自然语言）、`latex`（公式）或 `lean`（Lean 目标）。
-- `expected.hypotheses`：完整的假设列表，包括藏在全局约定里的。
-- `trap`：这条容易出错的地方，比如漏掉的假设、Mathlib 版本更一般、同名定理有多个版本。可以不写。
+- `expected.statement`：一句参考陈述。评测时拿它判断论文、论坛这类没有 Lean 名的结果算不算命中。
+- `expected.hypotheses`：完整的假设列表，包括藏在全局约定里的（比如“实值函数”“在 ℝⁿ 里”）。口径：写 `statement` 需要的教材层面的条件，常见推广可以在括号里注明，如 “over a field (or a division ring)”；Mathlib 特有的推广（类型类、半范数空间等）写进 `trap`。
+- `expected.lean`：算作命中的 Mathlib 名字，列表里任何一个出现都算。Mathlib 常把一条定理拆成几条（比如存在和唯一），或者分别给矩阵版和线性映射版。收哪些按下面的“判定口径”。名字要在当前 Mathlib 里查得到，旧名写进 `trap`。编译器自动生成的实例名（`inst…`）不收：类型类参数一变，名字就变。
+- `trap`：这条容易出错的地方，比如漏掉的假设、Mathlib 版本更一般、同名定理有多个版本，以及哪些说法算或者不算命中。可以不写。
+
+## 判定口径
+
+一条结果算不算命中，Lean 名字和论文、论坛的陈述都按这里判。条目的 `trap` 里单独写明的，以 `trap` 为准。
+
+- **更一般的版本，算。** 同一条定理放在更一般的空间、子集或系数环上，取特殊参数或特殊情形就直接得到 `statement` 的。比如 an-012 的 `Real.tendsto_atTop_csSup_of_monotoneOn_bddAbove_nat_Ici` 只要求从第 k 项起单调，取 k = 0 就是教科书的说法。
+- **条件更强的特例或退化推论，不算。** 比如 la-002 只讲 V → V、la-007 只讲实对称矩阵、an-013 只讲非负函数、an-015 要求 `g'(a) ≠ 0` 的整邻域版。an-009 和 an-014 的光滑版是例外，写在它们的 `trap` 里。
+- **另一条有自己名字的定理，不算**，哪怕取特殊情形能推出 `statement`。比如用拉格朗日中值定理答罗尔定理（an-005），用柯西中值定理答中值定理（an-004），用 Hölder 不等式答 Cauchy–Schwarz（la-014）。这是第一条的例外。
+- **只省略了文献里默认的约定，算。** 比如没写度量空间非空、没写两个向量空间在同一个域上。这里测的是有没有找到这条定理；假设写得全不全是另一个指标（假设完整率）。
+- **陈述残缺，要看还读不读得出这条定理。** 抽取时丢了关键的逻辑词、意思变了的（比如丢了 iff），或者要靠论文前文的假设才知道在说什么的（比如“在假设 (A1)–(A3) 下”），不算，在 `note` 里写原因。只是 LaTeX 宏没展开（`\R`、`\norm{x}`），不影响读懂的，算。
+
+## 草稿（`drafts/`）
+
+还没核对的新条目先放在 `drafts/analysis.jsonl` 或 `drafts/linear_algebra.jsonl`（`checked_by` 为空，正式评测不会读）。核对一条：
+
+1. 对着教材或原文看 `statement`、`hypotheses`，补上 `source`（拿不到就留空）。
+2. 点开 Lean 名在 Mathlib 文档里的页面，看它说的是不是这条定理，`trap` 写得对不对。
+3. 填 `checked_by`、`checked_on`，把这一行移到上一级目录的 `analysis.jsonl` 或 `linear_algebra.jsonl`。
 
 ## 指标
 
