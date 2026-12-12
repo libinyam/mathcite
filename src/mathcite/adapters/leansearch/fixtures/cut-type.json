@@ -1,0 +1,56 @@
+{
+  "name": "cut-type",
+  "description": "live call to leansearch, recorded with `mathcite record`: a type cut at 500 characters",
+  "recorded_at": "2026-12-12T11:33:52.405895+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "sharp Sobolev trace inequality on a Riemannian manifold with boundary",
+    "limit": 1,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "POST",
+        "url": "https://leansearch.net/search",
+        "json": {
+          "query": [
+            "sharp Sobolev trace inequality on a Riemannian manifold with boundary"
+          ],
+          "num_results": 1
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": [
+          [
+            {
+              "result": {
+                "module_name": [
+                  "Mathlib",
+                  "Analysis",
+                  "FunctionalSpaces",
+                  "SobolevInequality"
+                ],
+                "kind": "theorem",
+                "name": [
+                  "MeasureTheory",
+                  "eLpNorm_le_eLpNorm_fderiv_of_eq_inner"
+                ],
+                "signature": "{u : E → F'} (hu : ContDiff ℝ 1 u) (h2u : HasCompactSupport u) {p p' : ℝ≥0} (hp : 1 ≤ p) (hn : 0 < finrank ℝ E)\n  (hp' : (p' : ℝ)⁻¹ = p⁻¹ - (finrank ℝ E : ℝ)⁻¹) :\n  eLpNorm u p' μ ≤ eLpNormLESNormFDerivOfEqInnerConst μ p * eLpNorm (fderiv ℝ u) p μ",
+                "type": "∀ {E : Type u_4} [inst : NormedAddCommGroup E] [inst_1 : NormedSpace ℝ E] [inst_2 : MeasurableSpace E]\n  [inst_3 : BorelSpace E] [inst_4 : FiniteDimensional ℝ E] (μ : MeasureTheory.Measure E) [inst_5 : μ.IsAddHaarMeasure]\n  {F' : Type u_5} [inst_6 : NormedAddCommGroup F'] [inst_7 : InnerProductSpace ℝ F'] {u : E → F'},\n  ContDiff ℝ 1 u →\n    HasCompactSupport u →\n      ∀ {p p' : NNReal},\n        1 ≤ p →\n          0 < Module.finrank ℝ E →\n            (↑p')⁻¹ = ↑p⁻¹ - (↑(Module.finrank ℝ E))⁻¹ ...",
+                "value": ":= by\n  /- Here we derive the GNS-inequality for `p ≥ 1` from the version with `p = 1`.\n    For `p > 1` we apply the previous version to the function `|u|^γ` for a suitably chosen `γ`.\n    The proof requires that `x ↦ |x|^p` is smooth in the codomain, so we require that it is a\n    Hilbert space. -/\n  \n  by_cases hp'0 : p' = 0\n  · simp [hp'0]\n  set n := finrank ℝ E\n  let n' := NNReal.conjExponent n\n  have h2p : (p : ℝ) < n :=\n    by\n    have : 0 < p⁻¹ - (n : ℝ)⁻¹ := NNReal.coe_lt_coe.mpr (pos...",
+                "docstring": null,
+                "informal_name": "Sobolev Inequality: L^p' Norm Bounded by Derivative's L^p Norm for Compact Support Functions",
+                "informal_description": "For a continuously differentiable function $ u $ with compact support on a measurable space, if the exponents $ p $ and $ p' $ satisfy $ \\frac{1}{p'} = \\frac{1}{p} - \\frac{1}{n} $ (where $ n = \\dim_{\\mathbb{R}} E $), then the $ L^{p'} $ norm of $ u $ is bounded by a constant multiple of the $ L^p $ norm of its Fréchet derivative. The constant depends on the measure $ \\mu $, the exponents $ p $, and the dimension $ n $."
+              },
+              "distance": 0.5293378829956055
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

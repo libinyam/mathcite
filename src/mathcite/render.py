@@ -9,6 +9,7 @@ from .schema import (
     Answer,
     Card,
     Formal,
+    Kind,
     SearchResult,
     Source,
     SourceType,
@@ -26,10 +27,37 @@ _GROUPS = (
     ("Forums", {SourceType.forum}),
 )
 
+# Characters of a statement to show. A theorem is shown whole unless it is very long, because
+# its last words are often a condition. A post or an abstract is only an excerpt.
+STATEMENT_SHOWN = 1500
+EXCERPT_SHOWN = 400
+
 
 def _clip(text: str, limit: int) -> str:
     flat = " ".join(text.split())
     return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
+
+
+def _statement(card: Card) -> str:
+    """The statement on one line. A cut is put in words: "…" alone could be the statement's own,
+    and what is missing may be a condition."""
+    flat = " ".join(card.statement_latex.split())
+    # A preprint of kind 'other' stands for a whole manuscript, and its statement is the abstract.
+    abstract = card.source.type == SourceType.preprint and card.kind == Kind.other
+    limit = EXCERPT_SHOWN if abstract or card.kind == Kind.discussion else STATEMENT_SHOWN
+    if len(flat) <= limit:
+        return flat
+    space = flat.rfind(" ", limit - 40, limit + 1)  # not in the middle of a macro or a name
+    shown = flat[: space if space > 0 else limit]
+    return f"{shown} … [incomplete: {len(flat) - len(shown)} more characters, see get_card]"
+
+
+def _lean_type(text: str) -> str:
+    """A Lean type on one line. LeanSearch cuts one at 500 characters and ends it with "...":
+    what is missing is the conclusion, and get_card has no more of it either."""
+    flat = " ".join(text.split())
+    cut = " [incomplete: cut by LeanSearch, see the docs]" if flat.endswith("...") else ""
+    return f"`{flat}`{cut}"
 
 
 def _authors(names: list[str]) -> str:
@@ -108,9 +136,9 @@ def render_card(number: int, card: Card) -> str:
         head += f" · {card.title}"
     lines = [head]
     if card.source.type == SourceType.lean:
-        lines.append(f"`{_clip(card.statement_latex, 300)}`")
+        lines.append(_lean_type(card.statement_latex))
     else:
-        lines.append(f"> {_clip(card.statement_latex, 400)}")
+        lines.append(f"> {_statement(card)}")
     if card.statement_text:
         lines.append(f"- in words: {_clip(card.statement_text, 200)}")
     lines.append(f"- source: {cite_line(card.source)}")
@@ -202,7 +230,7 @@ def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> s
     for i, f in enumerate(candidates, 1):
         line = f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}"
         if f.type_signature:
-            line += f"\n`{_clip(f.type_signature, 300)}`"
+            line += f"\n{_lean_type(f.type_signature)}"
         if f.url:
             line += f"\n- docs: {f.url}"
         out.append(line)
