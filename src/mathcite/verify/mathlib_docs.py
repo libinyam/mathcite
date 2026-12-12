@@ -34,7 +34,7 @@ import httpx
 from ..adapters.base import RateLimit
 from ..http import HttpRequest, Transport
 from ..schema import Card, Source, Status
-from .lean_types import Token, binder_group, compare, telescope, tokens
+from .lean_types import Token, binder_group, compare, show, telescope, tokens
 from .outcome import VOID_TAGS, HTMLOffsetParser, Outcome, SourceEndpoint
 
 METHOD = "mathlib-docs"
@@ -62,6 +62,12 @@ class Declaration:
     groups: list[list[Token]] = field(default_factory=list)  # one per binder group before the colon
     type: list[Token] = field(default_factory=list)
     source_url: str | None = None  # the declaration's lines on GitHub, at the commit the docs were built from
+
+    @property
+    def shown(self) -> str:
+        """All of it as the docs print it, e.g. 'theorem Foo.bar {n : ℕ} (h : 0 < n) : n ≠ 0'."""
+        binders = [show(group, limit=None) for group in self.groups]
+        return " ".join([self.kind, self.name, *binders, ":", show(self.type, limit=None)])
 
 
 _PARTS = {"decl_kind": "kind", "decl_args": "args", "decl_type": "type"}  # the parts of a header that are read
@@ -294,6 +300,15 @@ def judge(card: Card, html: str, url: str) -> Outcome:
         )
     where = f"the Mathlib docs (built from {_built_from(declaration.source_url)})"
     link = declaration.source_url or f"{url}#{name}"
+    if card.statement_latex.endswith("..."):
+        # Comparing would report the missing end as a change in Mathlib.
+        return Outcome(
+            Status.unverified,
+            f"not compared: LeanSearch cut the end off the card's type; quote {where} "
+            f"instead: `{declaration.shown}`",
+            link,
+            METHOD,
+        )
     docs_binders = []
     for group in declaration.groups:
         binders = binder_group(group) if group and group[0].text in "({[⦃" else None

@@ -7,8 +7,9 @@ Two checks so far:
   card's (mathlib_docs.py, lean_types.py). 'passed' means found with the same
   type in the docs as built from the commit the evidence names; anything else is
   'unverified', with the evidence opening 'type may differ:', 'not found:',
-  'not compared:' (a structure field) or 'could not check:'. It never says
-  failed either; mathlib_docs.py says why.
+  'not compared:' (a structure field, or a type LeanSearch cut; the evidence
+  gives the docs' version) or 'could not check:'. It never says failed either;
+  mathlib_docs.py says why.
 
 What the arXiv check's results mean:
 

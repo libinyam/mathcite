@@ -64,8 +64,8 @@ def test_a_lean_type_is_shown_whole_unless_leansearch_cut_it():
 
     [cut] = build_cards(replay(LEANSEARCH, "cut-type").records)
     assert len(cut.statement_latex) == 500  # the conclusion, an inequality, is missing
-    says_so = "...` [incomplete: cut by LeanSearch, see the docs]\n"
-    assert says_so in render_card(1, cut)
+    cut_by = "...` [incomplete: cut by LeanSearch, "
+    assert f"{cut_by}verify_source looks up the rest]\n" in render_card(1, cut)
     candidate = Formal(
         name="MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq_inner",
         package="mathlib4",
@@ -73,4 +73,4 @@ def test_a_lean_type_is_shown_whole_unless_leansearch_cut_it():
         url=cut.source.url,
         match=FormalMatch.candidate,
     )
-    assert says_so in render_formal([candidate], [])
+    assert f"{cut_by}see the docs]\n" in render_formal([candidate], [])  # no card to verify
