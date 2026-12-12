@@ -1,0 +1,356 @@
+"""Benchmark: how often each upstream puts the right theorem among its first k results.
+
+It answers #18: would 3 results per upstream instead of 5 lose right answers? Each
+benchmark query (bench/*.jsonl) goes to TheoremSearch and LeanSearch once per limit
+(3, 5 and 10 by default), live. Every limit is asked separately, so a rate at k is
+what an agent with `limit=k` would see, whether or not an upstream's first 3 are its
+first 3 of 5. find_formal asks LeanSearch the same way, so its rates are LeanSearch's.
+
+Whether a result is right is judged per result, in a sheet (judgments.csv):
+
+- LeanSearch: by name, against the entry's `expected.lean`. 'y' or 'n' is filled in
+  with by=auto. A name equal to an expected one up to a namespace (Mathlib renamed
+  `Basis` to `Module.Basis`) gets '?', for a person to decide.
+- TheoremSearch: left blank. A person compares the paper's statement with the
+  entry's `expected.statement` and writes y or n.
+
+A person who fills in or changes a verdict writes their name in `by`. On a new run,
+verdicts by=auto are worked out again (the expected names may have changed); every
+other verdict is kept.
+
+A run folder holds: entries.jsonl (the entries as run), results.jsonl (what each
+upstream returned at each limit), cache.sqlite3 (the answers, so a rerun within a
+week asks nothing again), judgments.csv, and report.md.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import csv
+import json
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from .adapters import LEANSEARCH, THEOREMSEARCH, Adapter, Query, run_adapter
+from .cache import Cache
+from .http import Transport
+from .schema import SourceRecord, SourceType, UpstreamState
+
+UPSTREAMS = (THEOREMSEARCH, LEANSEARCH)  # what search_theorems asks
+LIMITS = (3, 5, 10)
+DOMAINS = ("analysis", "linear_algebra")
+SHEET = "judgments.csv"
+COLUMNS = ["entry", "upstream", "result", "best_rank", "hit", "by", "note", "query", "expected", "found"]
+AUTO = "auto"
+
+
+# --- entries -------------------------------------------------------------------
+
+
+def load_entries(bench_dir: Path, drafts: bool) -> tuple[list[dict[str, Any]], int]:
+    """The entries to run, and how many were left out because nobody has checked them.
+
+    Drafts are for trying the pipeline: their results say nothing yet.
+    """
+    folder = bench_dir / "drafts" if drafts else bench_dir
+    entries = []
+    for domain in DOMAINS:
+        path = folder / f"{domain}.jsonl"
+        if path.exists():
+            text = path.read_text(encoding="utf-8")
+            entries += [json.loads(line) for line in text.splitlines() if line.strip()]
+    if drafts:
+        return entries, 0
+    checked = [e for e in entries if e.get("checked_by")]
+    return checked, len(entries) - len(checked)
+
+
+# --- asking the upstreams --------------------------------------------------------
+
+
+def _where(record: SourceRecord) -> str:
+    s = record.source
+    if s.type == SourceType.lean:
+        return record.upstream_id or s.id
+    parts = [f"arXiv:{s.id}{s.version or ''}" if s.type == SourceType.arxiv else f"{s.type}:{s.id}"]
+    parts += [p for p in (s.label, s.title) if p]
+    return " · ".join(parts)
+
+
+def _result(record: SourceRecord) -> dict[str, Any]:
+    return {
+        "id": record.upstream_id or record.source.id,
+        "where": _where(record),
+        "statement": record.statement_latex,
+    }
+
+
+async def collect(
+    entries: Sequence[dict[str, Any]],
+    transport: Transport,
+    cache: Cache | None,
+    limits: Sequence[int] = LIMITS,
+    upstreams: Sequence[Adapter] = UPSTREAMS,
+    progress: Any = None,
+) -> list[dict[str, Any]]:
+    """One record per (entry, upstream, limit): the upstream's state and its results, in order."""
+    runs = []
+    for n, entry in enumerate(entries, 1):
+        for limit in limits:
+            query = Query(text=entry["query"], limit=limit)
+            answers = await asyncio.gather(*(run_adapter(a, query, transport, cache) for a in upstreams))
+            for adapter, answer in zip(upstreams, answers, strict=True):
+                status = answer.status
+                runs.append(
+                    {
+                        "entry": entry["id"],
+                        "upstream": adapter.name,
+                        "limit": limit,
+                        "state": str(status.state),
+                        "detail": status.detail,
+                        "cached_at": status.cached_at.isoformat() if status.cached_at else None,
+                        "results": [_result(r) for r in answer.records],
+                    }
+                )
+        if progress is not None:
+            print(f"[{n}/{len(entries)}] {entry['id']}", file=progress)
+    return runs
+
+
+# --- judging ---------------------------------------------------------------------
+
+
+def lean_verdict(name: str, expected: Sequence[str]) -> tuple[str, str]:
+    """('y' | 'n' | '?', note) for a Lean name against the names that count."""
+    if name in expected:
+        return "y", ""
+    for want in expected:
+        if want.endswith("." + name) or name.endswith("." + want):
+            return "?", f"same as {want} up to a namespace: renamed since, or another declaration"
+    return "n", ""
+
+
+def _key(row: dict[str, str]) -> tuple[str, str, str]:
+    return row["entry"], row["upstream"], row["result"]
+
+
+def judgment_rows(
+    entries: Sequence[dict[str, Any]], runs: Sequence[dict[str, Any]], kept: Sequence[dict[str, str]] = ()
+) -> list[dict[str, str]]:
+    """One row per distinct result of each entry and upstream, at the best rank it reached.
+
+    Verdicts in `kept` (the sheet of an earlier run) stay, except those by=auto.
+    """
+    by_id = {e["id"]: e for e in entries}
+    old = {_key(row): row for row in kept}
+    rows: dict[tuple[str, str, str], dict[str, str]] = {}
+    for run in runs:
+        entry = by_id[run["entry"]]
+        for rank, found in enumerate(run["results"], 1):
+            key = (run["entry"], run["upstream"], found["id"])
+            if key in rows:
+                rows[key]["best_rank"] = str(min(int(rows[key]["best_rank"]), rank))
+                continue
+            lean = run["upstream"] == LEANSEARCH.name
+            expected = entry["expected"]
+            row = {
+                "entry": key[0],
+                "upstream": key[1],
+                "result": key[2],
+                "best_rank": str(rank),
+                "hit": "",
+                "by": "",
+                "note": "",
+                "query": entry["query"],
+                "expected": " | ".join(expected["lean"]) if lean else expected["statement"],
+                "found": found["where"] if lean else f"{found['where']}\n{found['statement']}",
+            }
+            if lean:
+                row["hit"], row["note"] = lean_verdict(found["id"], expected["lean"])
+                row["by"] = AUTO
+            previous = old.get(key)
+            if previous is not None and previous.get("hit") and previous.get("by") != AUTO:
+                row.update(hit=previous["hit"], by=previous["by"], note=previous.get("note", ""))
+            rows[key] = row
+    return sorted(rows.values(), key=lambda r: (r["entry"], r["upstream"], int(r["best_rank"])))
+
+
+def read_sheet(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write_sheet(path: Path, rows: Sequence[dict[str, str]]) -> None:
+    # utf-8-sig so that Excel opens it as UTF-8
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+# --- the report ------------------------------------------------------------------
+
+
+@dataclass
+class Outcome:
+    """One entry, one upstream, one limit."""
+
+    state: str  # 'hit', 'miss', 'pending' (some result not judged yet) or 'failed'
+    first_hit: int | None = None  # rank
+
+
+def outcome(run: dict[str, Any], verdicts: dict[tuple[str, str, str], str]) -> Outcome:
+    if run["state"] != str(UpstreamState.ok) and not run["results"]:
+        return Outcome("failed")
+    marks = [verdicts.get((run["entry"], run["upstream"], r["id"]), "") for r in run["results"]]
+    if "y" in marks:
+        return Outcome("hit", marks.index("y") + 1)
+    if any(m not in ("y", "n") for m in marks):
+        return Outcome("pending")
+    return Outcome("miss")
+
+
+def _prefix_mismatches(runs: Sequence[dict[str, Any]]) -> list[str]:
+    """Entries where a smaller limit did not return the first results of a larger one."""
+    lists: dict[tuple[str, str], dict[int, list[str]]] = {}
+    for run in runs:
+        if run["state"] == str(UpstreamState.ok):
+            lists.setdefault((run["entry"], run["upstream"]), {})[run["limit"]] = [r["id"] for r in run["results"]]
+    out = []
+    for (entry, upstream), by_limit in sorted(lists.items()):
+        limits = sorted(by_limit)
+        for small, large in zip(limits, limits[1:]):
+            if by_limit[large][: len(by_limit[small])] != by_limit[small]:
+                out.append(f"{entry} · {upstream}：limit {small} 的结果不是 limit {large} 的前 {small} 条")
+    return out
+
+
+def report(
+    entries: Sequence[dict[str, Any]],
+    runs: Sequence[dict[str, Any]],
+    rows: Sequence[dict[str, str]],
+    drafts: bool,
+    ran_at: str,
+) -> str:
+    verdicts = {_key(r): r["hit"].strip().lower() for r in rows}
+    limits = sorted({run["limit"] for run in runs})
+    upstreams = [a.name for a in UPSTREAMS if any(run["upstream"] == a.name for run in runs)]
+    at = {(run["entry"], run["upstream"], run["limit"]): outcome(run, verdicts) for run in runs}
+    ids = [e["id"] for e in entries]
+
+    out = ["# 基准评测：正确的定理排在每家上游的前几条", ""]
+    if drafts:
+        out += ["**用的是 `bench/drafts/` 里没有核对过的草稿：结果只用来调通流程，不能当结论。**", ""]
+    pending = sum(1 for r in rows if r["hit"].strip().lower() not in ("y", "n"))
+    out += [
+        f"- 跑于 {ran_at}，{len(entries)} 条查询，每家上游按 limit = {', '.join(map(str, limits))} 各问一次。",
+        "- find_formal 用同样的查询问 LeanSearch，它的数字就是 LeanSearch 这一行。",
+        f"- 判定表 `{SHEET}` 里还有 {pending} 个结果没判（`hit` 为空或 `?`）。没判完的条目不算进命中率。",
+        "",
+        "| 上游 | limit | 命中 | 没命中 | 没判完 | 上游失败 | 命中率（已判完的） |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for upstream in upstreams:
+        for limit in limits:
+            states = [at[(i, upstream, limit)].state for i in ids if (i, upstream, limit) in at]
+            hit, miss = states.count("hit"), states.count("miss")
+            rate = f"{hit / (hit + miss):.0%}" if hit + miss else "—"
+            out.append(
+                f"| {upstream} | {limit} | {hit} | {miss} | {states.count('pending')} | "
+                f"{states.count('failed')} | {rate} |"
+            )
+    out.append("")
+
+    if 3 in limits and 5 in limits:
+        out += ["## limit 从 5 降到 3 会丢掉的", ""]
+        lost = [
+            f"- {i} · {upstream}：limit 5 时排第 {at[(i, upstream, 5)].first_hit}"
+            for upstream in upstreams
+            for i in ids
+            if (i, upstream, 5) in at and at[(i, upstream, 5)].state == "hit"
+            and (i, upstream, 3) in at and at[(i, upstream, 3)].state == "miss"
+        ]
+        out += (lost or ["- 没有（只算已判完的条目）"]) + [""]
+
+    top = limits[-1]
+    out += [f"## limit {top} 时第一个正确结果的排名", ""]
+    out += ["| 条目 | " + " | ".join(upstreams) + " |", "|---" * (len(upstreams) + 1) + "|"]
+    names = {"hit": None, "miss": "没有", "pending": "没判完", "failed": "上游失败"}
+    for i in ids:
+        cells = []
+        for upstream in upstreams:
+            o = at.get((i, upstream, top))
+            cells.append("—" if o is None else str(o.first_hit) if o.state == "hit" else names[o.state])
+        out.append(f"| {i} | " + " | ".join(cells) + " |")
+    out.append("")
+
+    mismatches = _prefix_mismatches(runs)
+    out += [
+        "## 小 limit 的结果是不是大 limit 的前几条",
+        "",
+        "每个 limit 都单独问过，命中率不依赖这一点；这里只记录上游的排序稳不稳。",
+        "",
+    ]
+    out += [f"- {m}" for m in mismatches] or ["- 全部一致"]
+    failed = [run for run in runs if run["state"] != str(UpstreamState.ok)]
+    if failed:
+        out += ["", "## 上游失败或降级", ""]
+        out += [
+            f"- {r['entry']} · {r['upstream']} · limit {r['limit']}：{r['state']}"
+            + (f"（{r['detail']}）" if r["detail"] else "")
+            + ("，用了缓存里的旧结果" if r["results"] else "")
+            for r in failed
+        ]
+    return "\n".join(out) + "\n"
+
+
+# --- the two commands ------------------------------------------------------------
+
+
+def _write_jsonl(path: Path, items: Sequence[dict[str, Any]]) -> None:
+    path.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in items), encoding="utf-8")
+
+
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def run(
+    entries: Sequence[dict[str, Any]],
+    out: Path,
+    transport: Transport,
+    drafts: bool,
+    limits: Sequence[int] = LIMITS,
+    progress: Any = sys.stderr,
+) -> str:
+    """Ask the upstreams, write the run folder, and return the report."""
+    out.mkdir(parents=True, exist_ok=True)
+    cache = Cache(out / "cache.sqlite3")
+    runs = asyncio.run(collect(entries, transport, cache, limits, progress=progress))
+    ran_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    meta = {"ran_at": ran_at, "drafts": drafts, "limits": list(limits)}
+    (out / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_jsonl(out / "entries.jsonl", entries)
+    _write_jsonl(out / "results.jsonl", runs)
+    rows = judgment_rows(entries, runs, read_sheet(out / SHEET))
+    write_sheet(out / SHEET, rows)
+    text = report(entries, runs, rows, drafts, ran_at)
+    (out / "report.md").write_text(text, encoding="utf-8")
+    return text
+
+
+def rereport(out: Path) -> str:
+    """Report again from a run folder, after people have filled in judgments.csv."""
+    meta = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    entries = _read_jsonl(out / "entries.jsonl")
+    runs = _read_jsonl(out / "results.jsonl")
+    rows = read_sheet(out / SHEET)
+    text = report(entries, runs, rows, meta["drafts"], meta["ran_at"])
+    (out / "report.md").write_text(text, encoding="utf-8")
+    return text

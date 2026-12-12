@@ -1,5 +1,6 @@
 """Command line: search by hand, check a card's source, record fixtures, list upstreams,
-export the schema, inspect the local cache, and maintain the catalog of AI-produced results."""
+run the benchmark, export the schema, inspect the local cache, and maintain the catalog
+of AI-produced results."""
 
 from __future__ import annotations
 
@@ -7,8 +8,10 @@ import argparse
 import asyncio
 import json
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
+from . import bench
 from .adapters import ADAPTERS, THEOREM_UPSTREAMS, Query, run_adapter
 from .adapters.base import DAY
 from .cache import CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
@@ -130,6 +133,32 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_bench_run(args: argparse.Namespace) -> int:
+    entries, unchecked = bench.load_entries(Path(args.dir), args.drafts)
+    if args.only:
+        wanted = set(args.only.split(","))
+        entries = [e for e in entries if e["id"] in wanted]
+    if unchecked:
+        print(f"left out {unchecked} entries with no checked_by", file=sys.stderr)
+    if not entries:
+        where = Path(args.dir) / ("drafts" if args.drafts else "")
+        print(f"no entries to run in {where}" + ("" if args.drafts else " (--drafts runs the drafts)"),
+              file=sys.stderr)
+        return 1
+    limits = [int(n) for n in args.limits.split(",")]
+    stamp = datetime.now(UTC).strftime("%Y-%m-%d")
+    out = Path(args.out) if args.out else Path(args.dir) / "runs" / (stamp + ("-drafts" if args.drafts else ""))
+    print(bench.run(entries, out, LiveTransport(), args.drafts, limits))
+    print(f"wrote {out}; judge the blank rows of {out / bench.SHEET}, then run `mathcite bench report {out}`",
+          file=sys.stderr)
+    return 0
+
+
+def _cmd_bench_report(args: argparse.Namespace) -> int:
+    print(bench.rereport(Path(args.folder)))
+    return 0
+
+
 def _cmd_cache(args: argparse.Namespace) -> int:
     cache = Cache.default()
     if cache is None:
@@ -203,6 +232,19 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("card_id", help="a card id from an earlier search")
     p.add_argument("--record", metavar="SCENARIO", help="also save the source's answer as a test fixture")
     p.set_defaults(run=_cmd_verify)
+
+    p = sub.add_parser("bench", help="benchmark: how often the right theorem is in each upstream's first k results")
+    bench_sub = p.add_subparsers(dest="bench_command", required=True)
+    b = bench_sub.add_parser("run", help="ask the upstreams live for every benchmark query; write a run folder")
+    b.add_argument("--dir", default="bench", help="the benchmark folder (default: bench)")
+    b.add_argument("--drafts", action="store_true", help="run the unchecked drafts, to try the pipeline")
+    b.add_argument("--out", help="run folder (default: <dir>/runs/<date>, with -drafts for drafts)")
+    b.add_argument("--limits", default=",".join(map(str, bench.LIMITS)), help="comma-separated, default 3,5,10")
+    b.add_argument("--only", help="comma-separated entry ids")
+    b.set_defaults(run=_cmd_bench_run)
+    b = bench_sub.add_parser("report", help="report again from a run folder after judging its sheet")
+    b.add_argument("folder", help="the run folder")
+    b.set_defaults(run=_cmd_bench_report)
 
     p = sub.add_parser("cache", help="show the local cache (or empty it with --clear)")
     p.add_argument("--clear", action="store_true", help="delete every cached answer and card")
