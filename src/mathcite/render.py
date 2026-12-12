@@ -1,8 +1,9 @@
-"""Compact Markdown for agents: a few lines per card, the full JSON on request (get_card)."""
+"""Compact Markdown for agents: a few lines per card, the JSON on request (get_card)."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 from .schema import (
     Answer,
@@ -123,6 +124,28 @@ def render_card(number: int, card: Card) -> str:
     return "\n".join(lines)
 
 
+FORMAL_BRIEF = 5  # Lean declarations get_card lists by default
+
+
+def card_json(card: Card, full: bool = False) -> dict[str, Any]:
+    """A card as JSON. Unless `full`, `formal` lists at most FORMAL_BRIEF declarations,
+    without their type signatures, and `formal_total` says how many there are.
+
+    AI-produced results can name a dozen Lean declarations, each with a long signature:
+    most of a card's size, and rarely what the agent opened the card for.
+    """
+    if full:
+        return card.model_dump(mode="json")
+    total = len(card.formal)
+    brief = card.model_copy(
+        update={
+            "formal": card.formal[:FORMAL_BRIEF],
+            "formal_total": total if total > FORMAL_BRIEF else None,
+        }
+    )
+    return brief.model_dump(mode="json", exclude={"formal": {"__all__": {"type_signature"}}})
+
+
 def _when(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
@@ -167,7 +190,7 @@ def render_search(result: SearchResult) -> str:
     out.append("---")
     out.append(render_upstreams(result.upstreams))
     if result.cards:
-        out.append("Full card JSON: get_card(card_id).")
+        out.append("Card JSON: get_card(card_id).")
     return "\n\n".join(out)
 
 

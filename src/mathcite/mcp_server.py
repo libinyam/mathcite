@@ -21,7 +21,7 @@ from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport, Transport
 from .pipeline import find_formal as _find_formal
 from .pipeline import search
-from .render import render_card, render_formal, render_search
+from .render import FORMAL_BRIEF, card_json, render_card, render_formal, render_search
 from .schema import Card
 from .verify import verify_source as _verify_source
 
@@ -31,7 +31,7 @@ INSTRUCTIONS = (
     "been verified. A card is a lead to check, not a citation, until verified says otherwise: "
     "verify_source checks an arXiv card's statement and number against the paper, and a Lean "
     "card's type against the current Mathlib docs. Hypotheses, and whether a paper's statement "
-    "matches a Lean one, are not checked yet. Cards are short; get_card gives the full JSON. Answers may "
+    "matches a Lean one, are not checked yet. Cards are short; get_card gives a card as JSON. Answers may "
     "come from a local cache: the 'upstreams' line says when, and when an upstream failed and "
     "older cached results are shown instead."
 )
@@ -92,16 +92,19 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         title="Get card",
         annotations=LOCAL_ONLY,
         description=(
-            "Full JSON of one card returned earlier by search_theorems, search_forums or "
+            "JSON of one card returned earlier by search_theorems, search_forums or "
             "search_ai_results, in this session or an earlier one: provenance of every field, "
             "license and attribution text, verification status, forum answers in full, and for "
-            "AI-produced results the producer, pinned commit and what backs the claim. Cards are "
+            "AI-produced results the producer, pinned commit and what backs the claim. By default "
+            f"`formal` lists at most the first {FORMAL_BRIEF} Lean declarations, without their type "
+            "signatures, and formal_total says how many there are when it lists fewer; full=true "
+            "lists all of them with their signatures. Cards are "
             f"kept in a local cache for {CARD_MAX_AGE.days} days; an older or unknown id needs a "
             "new search."
         )
     )
-    def get_card(card_id: str) -> dict[str, Any]:
-        return lookup(card_id).model_dump(mode="json")
+    def get_card(card_id: str, full: bool = False) -> dict[str, Any]:
+        return card_json(lookup(card_id), full)
 
     @server.tool(
         title="Verify source",

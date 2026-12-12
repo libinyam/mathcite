@@ -793,6 +793,19 @@
       "title": "Formal",
       "type": "array"
     },
+    "formal_total": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set when `formal` lists only some of the card's Lean declarations, as get_card does by default: how many there are in all. Null when `formal` is the full list.",
+      "title": "Formal Total"
+    },
     "also_in": {
       "items": {
         "$ref": "#/$defs/AlsoIn"

@@ -15,11 +15,12 @@ import jsonschema
 from mcp import Client
 from mcp.types import CallToolResult
 
-from mathcite.adapters import HEXAGON, LEANSEARCH, THEOREMSEARCH
+from mathcite.adapters import AI_RESULTS, HEXAGON, LEANSEARCH, THEOREMSEARCH, Query
 from mathcite.adapters.stackexchange.adapter import MATHOVERFLOW
 from mathcite.cache import Cache
 from mathcite.http import Fixture, ReplayTransport
 from mathcite.mcp_server import INSTRUCTIONS, build_server
+from mathcite.pipeline import search
 from mathcite.testing import load_fixture
 
 ROOT = Path(__file__).parents[1]
@@ -31,7 +32,7 @@ CARD_ID = "arxiv:2509.14676v1#thm-2.4"  # in TheoremSearch's happy fixture; its 
 # and agents' habits, so it has to be deliberate.
 TOOLS = {
     "search_theorems": ({"query", "limit"}, ["query"]),
-    "get_card": ({"card_id"}, ["card_id"]),
+    "get_card": ({"card_id", "full"}, ["card_id"]),
     "verify_source": ({"card_id"}, ["card_id"]),
     "find_formal": ({"statement", "limit"}, ["statement"]),
     "search_forums": ({"query", "site", "tags", "accepted_only", "limit"}, ["query"]),
@@ -147,7 +148,7 @@ def test_search_theorems_returns_cards_and_the_upstreams_line():
     assert f"`{CARD_ID}`" in out
     assert "upstreams: theoremsearch ok (3 results" in out
     assert "leansearch ok (3 results" in out
-    assert out.endswith("Full card JSON: get_card(card_id).")
+    assert out.endswith("Card JSON: get_card(card_id).")
 
 
 def test_a_failing_upstream_is_reported_in_the_answer_not_as_an_error():
@@ -184,6 +185,7 @@ def test_get_card_returns_a_card_in_the_published_format():
     card = result.structured_content
     assert card["card_id"] == CARD_ID
     jsonschema.validate(card, CARD_SCHEMA)
+    assert card["formal_total"] is None  # nothing left out
     assert json.loads(text(result)) == card  # clients without structured content get the same JSON
 
 
@@ -290,3 +292,46 @@ def test_get_card_opens_a_card_from_an_earlier_session_through_the_cache(tmp_pat
 
     assert not result.is_error
     assert result.structured_content["card_id"] == CARD_ID
+
+
+# --- get_card's short and full forms --------------------------------------------
+
+# An AI result in the packaged catalog with 15 Lean declarations, most of its size.
+AI_CARD_ID = "preprint:openai-math/From-partial-permutation-information-to-Fourier-bounds-September-26-2026"
+
+
+def cache_with_the_ai_card(tmp_path: Path) -> Cache:
+    """A cache holding AI_CARD_ID, found in the packaged catalog (no network)."""
+    query = Query(text="partial permutation information Fourier bounds", limit=1)
+    result = asyncio.run(search([AI_RESULTS], query, ReplayTransport({})))
+    assert [card.card_id for card in result.cards] == [AI_CARD_ID]
+    cache = Cache(tmp_path / "cache.sqlite3")
+    cache.put_cards(result.cards)
+    return cache
+
+
+def test_get_card_lists_five_lean_names_without_signatures_by_default(tmp_path):
+    result = session(ReplayTransport({}), cache_with_the_ai_card(tmp_path))(
+        call("get_card", card_id=AI_CARD_ID)
+    )
+
+    assert not result.is_error
+    card = result.structured_content
+    jsonschema.validate(card, CARD_SCHEMA)
+    assert len(card["formal"]) == 5
+    assert card["formal_total"] == 15
+    assert all("type_signature" not in f for f in card["formal"])
+    assert all(f["name"] and f["url"] and f["match_evidence"] for f in card["formal"])
+
+
+def test_get_card_with_full_lists_every_lean_name_with_its_signature(tmp_path):
+    result = session(ReplayTransport({}), cache_with_the_ai_card(tmp_path))(
+        call("get_card", card_id=AI_CARD_ID, full=True)
+    )
+
+    assert not result.is_error
+    card = result.structured_content
+    jsonschema.validate(card, CARD_SCHEMA)
+    assert len(card["formal"]) == 15
+    assert card["formal_total"] is None
+    assert all(f["type_signature"] for f in card["formal"])
