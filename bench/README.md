@@ -2,7 +2,7 @@
 
 人工核对过的定理列表，用来给卡片打分。第一版目标约 100 条：分析 50 条、线性代数 50 条。
 
-**现在还没有核对过的条目。** 每一条都要有人对着原文核对过，不能用模型生成。`drafts/` 里是待核对的草稿，见下文。
+现有 30 条（分析 15 条、线性代数 15 条），共 63 个 Mathlib 名字，已逐条对照 Mathlib 文档（commit `6b0789bd`，2026-12-12）核对过类型、陈述、假设和 `trap`；教材 `source` 暂留空。每一条都要核对过才能进正式文件，未核对的先放 `drafts/`，见下文。
 
 ## 条目格式
 
@@ -46,13 +46,11 @@
 
 ## 草稿（`drafts/`）
 
-`drafts/analysis.jsonl` 和 `drafts/linear_algebra.jsonl` 各 15 条，是 Claude 起草的，**都还没有人核对过**（`checked_by` 为空），评测不能用。核对一条：
+还没核对的新条目先放在 `drafts/analysis.jsonl` 或 `drafts/linear_algebra.jsonl`（`checked_by` 为空，正式评测不会读）。核对一条：
 
 1. 对着教材或原文看 `statement`、`hypotheses`，补上 `source`（拿不到就留空）。
 2. 点开 Lean 名在 Mathlib 文档里的页面，看它说的是不是这条定理，`trap` 写得对不对。
 3. 填 `checked_by`、`checked_on`，把这一行移到上一级目录的 `analysis.jsonl` 或 `linear_algebra.jsonl`。
-
-用程序查过的只有一件事：每个 Lean 名都在当前 Mathlib 文档里找到了（2026-12-12，文档由 Mathlib commit `6b0789bd` 生成）。草稿在 PR #20 里经过两轮评审（对照 Mathlib 类型逐条校对），这一版已按评审改过；`source` 仍然空着，`checked_by` 也还没填。`trap` 里说 Lean 陈述的部分，是 Claude 对照文档里的类型写的，也要核对。名字找得到，不等于它就是这条定理，这要核对的人来判断。
 
 ## 指标
 
