@@ -33,4 +33,24 @@
 
 ## 指标
 
-见 [docs/design.md](../docs/design.md#卡片质量评测)：召回@5、出处准确率、假设完整率、Lean 对应准确率、核验诚实度。评测脚本还没写。
+见 [docs/design.md](../docs/design.md#卡片质量评测)：召回@5、出处准确率、假设完整率、Lean 对应准确率、核验诚实度。现在能测的是召回，见下一节。
+
+## 跑评测
+
+`mathcite bench run` 把每条查询联网发给 TheoremSearch 和 LeanSearch，也就是 `search_theorems` 问的那两家；`find_formal` 用同样的查询问 LeanSearch，所以它的数字就是 LeanSearch 那一行。limit 分别取 3、5、10，各问一次，结果写进一个运行目录（默认是 `bench/runs/<日期>`，这个目录不进 git）。每个 limit 都单独问，所以 limit 为 k 时的命中率，就是 agent 用 `limit=k` 时实际看到的。
+
+- 只跑填了 `checked_by` 的条目。`--drafts` 跑 `drafts/` 里的草稿，只用来调通流程。
+- `--only an-001,la-002` 只跑这几条。
+- 运行目录里有缓存，一周内重跑不会再联网。
+
+判定写在运行目录的 `judgments.csv` 里，一行是一条结果（同一条结果在几个 limit 里出现，只算一行）：
+
+- **LeanSearch 的结果按名字自动判**：在 `expected.lean` 里就是 `y`，否则是 `n`，`by` 列写 `auto`。名字只差一个命名空间的判 `?`，留给人看：Mathlib 把 `Basis` 改成了 `Module.Basis`，LeanSearch 的索引可能还是旧名。
+- **TheoremSearch 的结果留空**：对照 `expected` 列（条目的参考陈述）和 `found` 列（论文和它的那条陈述），填 `y` 或 `n`。
+- **人填了或改了判定，就在 `by` 写上自己的名字。** 再跑 `bench run` 时，`by` 是 `auto` 的会重新判，其余的保留。
+
+判完以后，`mathcite bench report <运行目录>` 重新生成 `report.md`：每家上游在各个 limit 下的命中率、limit 从 5 降到 3 会丢掉哪几条、limit 10 时第一个正确结果排第几。没判完的条目不算进命中率。
+
+- 每条按排名从上往下判，判到第一个 `y` 就可以停，后面的不影响报告里的任何数字。
+- 排名写成“≤ r”，是因为它前面还有没判的结果，第一个正确结果可能更靠前。
+- 报告会列出按名字判为 `n`、但排在第一个命中之前的 Lean 结果。名单只收了 `expected.lean` 里的名字，同一条定理的另一种写法（比如更一般的版本）会被判成 `n`，这几条值得人再看一眼。
