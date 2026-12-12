@@ -92,5 +92,7 @@ ADAPTER = Adapter(
         "The response does not say which Mathlib version was indexed, so formal.version stays empty.",
         "The informal name and description are model-written by LeanSearch, not taken from Mathlib.",
         "Results are reranked: their order is not the order of `distance`. Keep the order given.",
+        "`type` is cut at 500 characters and then ends in '...'. `signature` is not a substitute: "
+        "it leaves out hypotheses declared earlier in the file with `variable`.",
     ),
 )
