@@ -59,33 +59,38 @@ def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
 
 
 def _source(paper: dict[str, Any], name: str | None) -> Source:
-    common = {
-        "url": paper.get("link"),
-        "authors": paper.get("authors") or [],
-        "year": paper.get("year"),
-    }
+    url: str | None = paper.get("link")
+    authors: list[str] = paper.get("authors") or []
+    year: int | None = paper.get("year")
     origin = paper.get("source")
     if origin == "arXiv":
-        match = _ARXIV_ID.match(paper["paper_id"])
+        raw_id = str(paper["paper_id"])
+        match = _ARXIV_ID.match(raw_id)
         return Source(
             type=SourceType.arxiv,
-            id=match["id"],
-            version=match["version"],
+            id=match["id"] if match else raw_id,
+            version=match["version"] if match else None,
             label=name,
             title=paper.get("title"),
-            **common,
+            url=url,
+            authors=authors,
+            year=year,
         )
     if origin == "ProofWiki":
         # paper_id is "proofwiki" for every page; the page itself is in the link.
-        page = (paper.get("link") or "").rpartition("/wiki/")[2] or (name or "").replace(" ", "_")
-        return Source(type=SourceType.wiki, id=f"proofwiki/{page}", title="ProofWiki", **common)
+        page = (url or "").rpartition("/wiki/")[2] or (name or "").replace(" ", "_")
+        return Source(
+            type=SourceType.wiki, id=f"proofwiki/{page}", title="ProofWiki", url=url, authors=authors, year=year
+        )
     # Stacks Project hits have not been seen live yet: keep the upstream's naming.
     return Source(
         type=SourceType.wiki,
         id=f"{origin}/{paper.get('paper_id')}",
         label=name,
         title=paper.get("title"),
-        **common,
+        url=url,
+        authors=authors,
+        year=year,
     )
 
 

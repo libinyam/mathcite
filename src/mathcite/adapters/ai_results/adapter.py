@@ -32,8 +32,11 @@ PRODUCER_LINK = (
 )
 _WORD = re.compile(r"[a-z0-9]+")
 _STOP = frozenset(
-    "a an and are as at be by every for from has have in is it its of on or that the then "
-    "there this to with which we our any all each no not if".split()
+    [
+        "a", "an", "and", "are", "as", "at", "be", "by", "every", "for", "from", "has", "have",
+        "in", "is", "it", "its", "of", "on", "or", "that", "the", "then", "there", "this", "to",
+        "with", "which", "we", "our", "any", "all", "each", "no", "not", "if",
+    ]
 )
 
 
@@ -128,7 +131,10 @@ def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
 
 ADAPTER = Adapter(
     name=NAME,
-    summary="AI-produced results published by OpenAI, Anthropic and Google, read from their repositories at pinned commits.",
+    summary=(
+        "AI-produced results published by OpenAI, Anthropic and Google, "
+        "read from their repositories at pinned commits."
+    ),
     description=(
         "Searches results that AI systems produced and their makers published on GitHub: "
         "openai/math (manuscripts, many with Lean proofs), anthropics/formal-math (Lean "

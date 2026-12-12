@@ -25,14 +25,17 @@ _MATH_TOKEN = re.compile(r"\\[A-Za-z]+\*?|\\.|\S")
 
 # Tokens that change only spacing, sizing or grouping.
 _LOOK_ONLY = frozenset(
-    r"""
-    \displaystyle \textstyle \scriptstyle \scriptscriptstyle \left \right \middle
-    \big \Big \bigg \Bigg \bigl \bigr \Bigl \Bigr \biggl \biggr \Biggl \Biggr \bigm \Bigm
-    \, \; \: \! \quad \qquad \nonumber \notag \limits \nolimits \allowbreak \mathstrut
-    \strut \hfill \nobreak \relax \ignorespaces
-    { } & \\ ~
-    """.split()
-) | {"\\ "}
+    [
+        r"\displaystyle", r"\textstyle", r"\scriptstyle", r"\scriptscriptstyle",
+        r"\left", r"\right", r"\middle",
+        r"\big", r"\Big", r"\bigg", r"\Bigg", r"\bigl", r"\bigr", r"\Bigl", r"\Bigr",
+        r"\biggl", r"\biggr", r"\Biggl", r"\Biggr", r"\bigm", r"\Bigm",
+        r"\,", r"\;", r"\:", r"\!", r"\quad", r"\qquad",
+        r"\nonumber", r"\notag", r"\limits", r"\nolimits", r"\allowbreak",
+        r"\mathstrut", r"\strut", r"\hfill", r"\nobreak", r"\relax", r"\ignorespaces",
+        "{", "}", "&", r"\\", "~", r"\ ",
+    ]
+)
 
 # Different spellings of the same symbol.
 _SAME = {

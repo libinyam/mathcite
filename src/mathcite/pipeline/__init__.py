@@ -29,6 +29,8 @@ async def search(
     if cache is not None:
         checks = {k: v for k, v in cache.get_checks(cards).items() if still_holds(v[1])}
         cards = [with_source_check(c, *checks[c.card_id]) if c.card_id in checks else c for c in cards]
+        if cards:
+            cache.put_cards(cards)
     return SearchResult(
         query=query.text,
         cards=cards,

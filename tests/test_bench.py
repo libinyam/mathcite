@@ -1,7 +1,7 @@
 """The benchmark runner: judging, keeping people's verdicts, and the report. No network."""
 
 import json
-from pathlib import Path
+from typing import Any
 
 from mathcite import bench, cli
 from mathcite.adapters import LEANSEARCH, THEOREMSEARCH
@@ -10,7 +10,7 @@ from mathcite.testing import load_fixture
 
 QUERY = load_fixture(THEOREMSEARCH, "happy").query["text"]  # LeanSearch's happy fixture asks the same, limit 3
 
-ENTRY = {
+ENTRY: dict[str, Any] = {
     "id": "an-001",
     "domain": "analysis",
     "query": QUERY,

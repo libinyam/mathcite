@@ -203,4 +203,5 @@ def test_default_path_follows_the_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("MATHCITE_CACHE", str(tmp_path / "here.sqlite3"))
     assert default_path() == tmp_path / "here.sqlite3"
     monkeypatch.delenv("MATHCITE_CACHE")
-    assert default_path().name == "cache.sqlite3"
+    path = default_path()
+    assert path is not None and path.name == "cache.sqlite3"

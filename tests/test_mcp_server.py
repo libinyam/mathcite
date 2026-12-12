@@ -7,6 +7,7 @@ written.
 
 import asyncio
 import json
+import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -278,6 +279,21 @@ def test_search_ai_results_reads_the_packaged_catalog_and_hexagon():
     assert "upstreams: ai_results ok (" in out
     assert "hexagon ok (" in out
     assert "ai_results ok (0 results" not in out  # the catalog shipped with the package has a match
+
+
+def test_search_ai_results_with_formal_only_drops_paper_only_hexagon_hits():
+    fixture = load_fixture(HEXAGON, "happy")  # its recorded work is claim_status 'paper'
+    transport = ReplayTransport({HEXAGON.name: fixture})
+
+    result = session(transport)(
+        call("search_ai_results", query=fixture.query["text"], limit=3, formal_only=True)
+    )
+
+    assert not result.is_error
+    out = text(result)
+    assert "backed by: paper" not in out
+    # Not "0 results" alone: this work's author links Lean proofs, but only in free text.
+    assert re.search(r"hexagon ok \(0 results, [\d.]+ s; 1 more not marked as formally proven\)", out)
 
 
 # --- across sessions -----------------------------------------------------------

@@ -24,7 +24,6 @@ KB; fixtures keep only the card's declaration.
 
 from __future__ import annotations
 
-import html as html_text
 import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -36,23 +35,11 @@ from ..adapters.base import RateLimit
 from ..http import HttpRequest, Transport
 from ..schema import Card, Source, Status
 from .lean_types import Token, binder_group, compare, telescope, tokens
-from .outcome import Outcome
+from .outcome import VOID_TAGS, HTMLOffsetParser, Outcome, SourceEndpoint
 
 METHOD = "mathlib-docs"
 DOCS = "https://leanprover-community.github.io/mathlib4_docs/"
-
-
-@dataclass(frozen=True)
-class Endpoint:
-    """What the transport needs to call the docs: name (also the fixture key), pace, timeout."""
-
-    name: str = "mathlib-docs"
-    timeout_s: float = 30.0
-    rate_limit: RateLimit = RateLimit(min_interval_s=1.0)  # static pages on GitHub Pages; no stated limit
-    auth: None = None
-
-
-ENDPOINT = Endpoint()
+ENDPOINT = SourceEndpoint("mathlib-docs", RateLimit(min_interval_s=1.0))  # static pages on GitHub Pages
 
 
 def declaration_name(source: Source) -> str | None:
@@ -77,7 +64,6 @@ class Declaration:
     source_url: str | None = None  # the declaration's lines on GitHub, at the commit the docs were built from
 
 
-_VOID = frozenset("area base br col embed hr img input link meta source track wbr".split())
 _PARTS = {"decl_kind": "kind", "decl_args": "args", "decl_type": "type"}  # the parts of a header that are read
 
 
@@ -97,7 +83,7 @@ class _DeclarationParser(HTMLParser):
         self._link: tuple[int, str] | None = None  # start in _text, full name
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in _VOID:
+        if tag in VOID_TAGS:
             return
         a = dict(attrs)
         classes = set((a.get("class") or "").split())
@@ -107,9 +93,12 @@ class _DeclarationParser(HTMLParser):
                 self._depth = 1
             return
         self._depth += 1
+        found = self.found
+        if found is None:
+            return
         href = a.get("href") or ""
-        if tag == "a" and self.found.source_url is None and href.startswith("https://github.com/"):
-            self.found.source_url = href
+        if tag == "a" and found.source_url is None and href.startswith("https://github.com/"):
+            found.source_url = href
         if tag == "div" and "decl_header" in classes:
             self._header_depth = self._depth
         if self._header_depth is None or self._part is not None:
@@ -122,7 +111,7 @@ class _DeclarationParser(HTMLParser):
             self._text, self._links = "", []
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in _VOID or self._depth == 0:
+        if tag in VOID_TAGS or self._depth == 0:
             return
         if tag == "a" and self._link is not None:
             start, full = self._link
@@ -142,6 +131,8 @@ class _DeclarationParser(HTMLParser):
 
     def _end_part(self) -> None:
         found = self.found
+        if found is None:
+            return
         if self._part == "kind":
             found.kind = " ".join(self._text.split())
         elif self._part == "args" and self._text.strip() != ":":
@@ -166,48 +157,104 @@ class FieldOf:
     shown: str  # as the docs print it, e.g. 'principal (S : Ideal R) : Submodule.IsPrincipal S'
 
 
-_DECL_START = re.compile(r'<div class="decl" id="([^"]+)">')
-_TAG = re.compile(r"<[^>]+>")
+class _LayoutParser(HTMLOffsetParser):
+    """Locates one declaration div (or the one owning a structure field) and any matching field's text."""
 
+    def __init__(self, raw: str, name: str) -> None:
+        super().__init__(raw)
+        self._name = name
+        self.decl_span: tuple[int, int] | None = None
+        self.field_owner: str | None = None
+        self.field_text: str | None = None
+        self._current_decl: str | None = None
+        self._decl_start = 0
+        self._div_depth = 0
+        self._keep_decl = False
+        self._in_field = False
+        self._li_depth = 0
+        self._parts: list[str] = []
 
-def _field_start(html: str, name: str) -> int:
-    return html.find(f'<li id="{html_text.escape(name, quote=False)}" class="structure_field">')
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in VOID_TAGS:
+            return
+        a = dict(attrs)
+        classes = set((a.get("class") or "").split())
+        if tag == "div":
+            if self._div_depth > 0:
+                self._div_depth += 1
+            elif "decl" in classes:
+                self._current_decl = a.get("id")
+                self._decl_start = self._tag_start()
+                self._div_depth = 1
+                self._keep_decl = self._current_decl == self._name and self.decl_span is None
+        if self._in_field and tag == "li":
+            self._li_depth += 1
+        elif (
+            not self._in_field
+            and self.field_text is None
+            and tag == "li"
+            and "structure_field" in classes
+            and a.get("id") == self._name
+        ):
+            self._in_field = True
+            self._li_depth = 1
+            self._parts = []
+            self.field_owner = self._current_decl
+            if self._div_depth > 0 and self.decl_span is None:
+                self._keep_decl = True
 
+    def handle_endtag(self, tag: str) -> None:
+        if tag in VOID_TAGS:
+            return
+        if self._in_field and (tag == "li" or (tag == "ul" and self._li_depth == 1)):
+            self._li_depth -= 1
+            if self._li_depth <= 0:
+                self._in_field = False
+                self.field_text = " ".join("".join(self._parts).split())
+        if tag == "div" and self._div_depth > 0:
+            self._div_depth -= 1
+            if self._div_depth == 0:
+                if self._in_field:
+                    self._in_field = False
+                    self.field_text = " ".join("".join(self._parts).split())
+                if self._keep_decl and self.decl_span is None:
+                    self.decl_span = (self._decl_start, self._tag_end())
+                self._current_decl = None
+                self._keep_decl = False
 
-def _owner_start(html: str, field_start: int) -> re.Match[str] | None:
-    """The declaration a field is listed under: the last one to start before it."""
-    owners = list(_DECL_START.finditer(html, 0, field_start))
-    return owners[-1] if owners else None
+    def handle_data(self, data: str) -> None:
+        if self._in_field:
+            self._parts.append(data)
+
+    def close(self) -> None:
+        super().close()
+        if self._in_field:
+            self._in_field = False
+            self.field_text = " ".join("".join(self._parts).split())
+        if self._keep_decl and self.decl_span is None:
+            self.decl_span = (self._decl_start, len(self._raw))
+            self._keep_decl = False
 
 
 def find_field(html: str, name: str) -> FieldOf | None:
-    start = _field_start(html, name)
-    owner = _owner_start(html, start) if start >= 0 else None
-    structure = find_declaration(html, html_text.unescape(owner.group(1))) if owner else None
-    if structure is None:
+    layout = _LayoutParser(html, name)
+    layout.feed(html)
+    layout.close()
+    if layout.field_owner is None or layout.field_text is None:
         return None
-    item = html[start : html.find("</li>", start)]
-    return FieldOf(structure, " ".join(html_text.unescape(_TAG.sub("", item)).split()))
-
-
-_DIV = re.compile(r"<div\b|</div>")
+    structure = find_declaration(html, layout.field_owner)
+    return FieldOf(structure, layout.field_text) if structure is not None else None
 
 
 def trim(html: str, name: str) -> str:
     """The page cut down to the one declaration the check reads (for a field, its structure),
     for a fixture."""
-    start = html.find(f'<div class="decl" id="{name}">')
-    if start < 0 and (field_start := _field_start(html, name)) >= 0:
-        owner = _owner_start(html, field_start)
-        start = owner.start() if owner else -1
-    if start < 0:
+    layout = _LayoutParser(html, name)
+    layout.feed(html)
+    layout.close()
+    if layout.decl_span is None:
         return "<html><body></body></html>\n"
-    depth, end = 0, len(html)
-    for tag in _DIV.finditer(html, start):
-        depth += -1 if tag.group().startswith("</") else 1
-        if depth == 0:
-            end = tag.end()
-            break
+    start, end = layout.decl_span
     return f"<html><body>\n{html[start:end]}\n</body></html>\n"
 
 
@@ -223,6 +270,8 @@ def judge(card: Card, html: str, url: str) -> Outcome:
     """Compare the card with its declaration on the docs page at `url`."""
     name = declaration_name(card.source)
     module = card.source.title
+    if not name or not module:
+        return Outcome(Status.unverified, "the card names no declaration and module to look up", lasting=False)
     declaration = find_declaration(html, name)
     if declaration is None and (field_of := find_field(html, name)) is not None:
         owner = field_of.structure

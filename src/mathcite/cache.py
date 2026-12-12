@@ -95,7 +95,8 @@ def request_key(request: HttpRequest) -> str:
 
 
 def _statement_key(card: Card) -> str:
-    return hashlib.sha256(card.statement_latex.encode("utf-8")).hexdigest()[:16]
+    normalized = " ".join(card.statement_latex.split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
 
 
 def _stamp(moment: datetime) -> str:
@@ -280,7 +281,7 @@ class Cache:
             checks = conn.execute("SELECT COUNT(*) FROM checks").fetchone()[0]
             return {"responses": per_upstream, "cards": cards, "checks": checks}
 
-        out = self._run("read", work, {"responses": {}, "cards": 0, "checks": 0})
+        out: dict[str, Any] = self._run("read", work, {"responses": {}, "cards": 0, "checks": 0})
         out["path"] = str(self.path)
         out["bytes"] = sum(
             p.stat().st_size for p in self.path.parent.glob(self.path.name + "*") if p.is_file()

@@ -8,9 +8,17 @@ from mathcite.schema import Source
 
 PINNED = [
     (Source(type="arxiv", id="1703.00771", version="v2", label="Theorem 1.1"), "…", "arxiv:1703.00771v2#thm-1.1"),
-    (Source(type="arxiv", id="math/0501001", version="v1", label="Lemma 2.3 (b)"), "…", "arxiv:math/0501001v1#lem-2.3-b"),
+    (
+        Source(type="arxiv", id="math/0501001", version="v1", label="Lemma 2.3 (b)"),
+        "…",
+        "arxiv:math/0501001v1#lem-2.3-b",
+    ),
     (Source(type="textbook", id="rudin-pma-3e", label="Theorem 9.23"), "…", "textbook:rudin-pma-3e#thm-9.23"),
-    (Source(type="lean", id="mathlib4/ContractingWith.fixedPoint_unique"), "…", "lean:mathlib4/ContractingWith.fixedPoint_unique"),
+    (
+        Source(type="lean", id="mathlib4/ContractingWith.fixedPoint_unique"),
+        "…",
+        "lean:mathlib4/ContractingWith.fixedPoint_unique",
+    ),
     (Source(type="forum", id="mathoverflow/89670"), "…", "forum:mathoverflow/89670"),
     (
         Source(type="wiki", id="proofwiki/Banach_Fixed-Point_Theorem"),

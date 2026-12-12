@@ -20,6 +20,7 @@ def test_happy_maps_numbered_paper_theorems():
     assert first.statement_latex.startswith("\\cite{Ciesielski-2007}")  # copied as written
     assert first.statement_text == "A contraction on a complete metric space has a unique fixed point."
     assert first.license.spdx is None  # not reported, so not guessed
+    assert first.license.attribution is not None
     assert "arXiv:1703.00771v2" in first.license.attribution
 
 

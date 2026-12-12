@@ -14,8 +14,7 @@ from mathcite.pipeline.merge import build_cards
 from mathcite.render import render_card
 from mathcite.schema import Card, Status
 from mathcite.testing import load_fixture, replay
-from mathcite.verify import METHOD_MATHLIB, for_fixture, verify_source
-from mathcite.verify import mathlib_docs
+from mathcite.verify import METHOD_MATHLIB, for_fixture, mathlib_docs, verify_source
 from mathcite.verify.lean_types import compare, telescope, tokens
 
 FIXTURES = Path(__file__).parents[1] / "src" / "mathcite" / "verify" / "fixtures"
@@ -28,8 +27,9 @@ EXTRA = {
     "Nat.exists_infinite_primes": ("Mathlib.Data.Nat.Prime.Infinite", "∀ (n : ℕ), ∃ p, n ≤ p ∧ Nat.Prime p"),
     "intermediate_value_Icc": (
         "Mathlib.Topology.Order.IntermediateValue",
-        "∀ {α : Type u} [inst : ConditionallyCompleteLinearOrder α] [inst_1 : TopologicalSpace α] [OrderTopology α]\n"
-        "  [DenselyOrdered α] {δ : Type u_1} [inst_4 : LinearOrder δ] [inst_5 : TopologicalSpace δ] [OrderClosedTopology δ]\n"
+        "∀ {α : Type u} [inst : ConditionallyCompleteLinearOrder α] [inst_1 : TopologicalSpace α]"
+        " [OrderTopology α]\n  [DenselyOrdered α] {δ : Type u_1} [inst_4 : LinearOrder δ]"
+        " [inst_5 : TopologicalSpace δ] [OrderClosedTopology δ]\n"
         "  {a b : α}, a ≤ b → ∀ {f : α → δ}, ContinuousOn f (Set.Icc a b) → Set.Icc (f a) (f b) ⊆ f '' Set.Icc a b",
     ),
     "MonoidHom.ker": (
@@ -205,7 +205,9 @@ def test_a_missing_hypothesis_is_reported_where_it_is_missing():
 
 
 def test_an_extra_binder_at_the_end_is_reported_as_a_count():
-    card = with_type(lean_card("ContractingWith.fixedPoint"), "[CompleteSpace α] → α", "[CompleteSpace α] → (n : ℕ) → α")
+    card = with_type(
+        lean_card("ContractingWith.fixedPoint"), "[CompleteSpace α] → α", "[CompleteSpace α] → (n : ℕ) → α"
+    )
     checked, _ = check(card, "mathlib-definition")
 
     assert "the docs have 7 binders and the card 8; the first extra one, in the card: `(n : ℕ)`" in (
@@ -217,7 +219,7 @@ def test_an_extra_binder_at_the_end_is_reported_as_a_count():
 
 
 def test_a_declaration_missing_from_its_module_page_is_not_found():
-    card, outcome = check(lean_card("ContractingWith.fixedPoint_unique"), "synthetic-mathlib-missing")
+    card, _ = check(lean_card("ContractingWith.fixedPoint_unique"), "synthetic-mathlib-missing")
 
     assert card.verification.source == Status.unverified
     assert card.verification.source_check.evidence == (
@@ -268,7 +270,9 @@ def test_what_is_set_aside_is_shown_as_the_docs_print_it():
     card = telescope(tokens("∀ {β : Type u_1} {f : β → ℝ}, ∃ x, f x = 0"))
     docs = telescope(tokens("∀ {β : Type u_2} {f : β → ℝ}, ∃ (x : β), f x = 0"))
 
-    assert compare(card, docs).set_aside == ("types the docs write on bound variables and the card leaves out (`(x : β)`)",)
+    assert compare(card, docs).set_aside == (
+        "types the docs write on bound variables and the card leaves out (`(x : β)`)",
+    )
 
 
 def test_a_name_used_later_keeps_its_place():
@@ -282,7 +286,7 @@ def test_a_name_used_later_keeps_its_place():
 def test_a_fixture_keeps_only_the_declaration():
     html = (
         '<html><body><div class="decl" id="A.b"><div class="theorem">B</div></div>'
-        '<div class="decl" id="A.c"><div class="theorem">C</div></div></body></html>'
+        '<div id="A.c" class="decl extra"><div class="theorem">C</div></div></body></html>'
     )
     card = lean_card("ContractingWith.fixedPoint").model_copy(
         update={"source": lean_card("ContractingWith.fixedPoint").source.model_copy(update={"id": "mathlib4/A.c"})}
@@ -291,8 +295,22 @@ def test_a_fixture_keeps_only_the_declaration():
     endpoint, body = for_fixture(card, html)
 
     assert endpoint == "mathlib-docs"
-    assert body == '<html><body>\n<div class="decl" id="A.c"><div class="theorem">C</div></div>\n</body></html>\n'
+    assert body == '<html><body>\n<div id="A.c" class="decl extra"><div class="theorem">C</div></div>\n</body></html>\n'
     assert mathlib_docs.find_declaration(body, "A.c") is not None
+
+
+def test_find_field_handles_unclosed_li_and_reordered_attributes():
+    html = (
+        '<html><body><div id="Foo" class="decl"><div class="decl_header">'
+        '<span class="decl_kind">structure</span><div class="decl_type">Type</div></div>'
+        '<ul><li class="structure_field" id="Foo.bar">bar : Nat</ul>'
+        '<div class="decl" id="Other">trailing</div></div></body></html>'
+    )
+    field = mathlib_docs.find_field(html, "Foo.bar")
+
+    assert field is not None
+    assert field.structure.name == "Foo"
+    assert field.shown == "bar : Nat"
 
 
 # --- kept for later searches ------------------------------------------------------
@@ -326,4 +344,5 @@ def test_a_kept_check_of_mathlib_holds_for_a_week(tmp_path, days_ago, shown):
 def test_live_mathlib_docs_still_read():
     card, _ = asyncio.run(verify_source(lean_card("ContractingWith.fixedPoint_unique"), LiveTransport()))
 
+    assert card.verification.source_check is not None
     assert card.verification.source == Status.passed, card.verification.source_check.evidence
