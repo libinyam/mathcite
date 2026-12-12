@@ -45,6 +45,7 @@
 | `source` | 对象 | 主出处：`type`（arxiv / journal / textbook / lean / wiki / forum / notes）、`id`（不含版本）、`version`、`label`（原文编号，如 Theorem 3.2）、`title`（所在论文、书、Lean 模块或帖子的标题）、`page`、`url`、`doi`、`authors`、`year` | 必有 |
 | `license` | 对象 | 原文许可（如 CC BY 4.0、Apache-2.0）和必须附带的署名文字 | 必有 |
 | `formal` | 列表 | 对应的 Lean 声明：`name`、`package`、`version`、`type_signature`、`url`、`match`（exact / generalization / special_case / related / candidate）、`match_evidence`。`candidate` = 检索召回、还没判断 | 有就给 |
+| `formal_total` | 整数 | `formal` 只列了一部分时（`get_card` 默认就是这样）的总条数；列全时为空 | 可选 |
 | `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本）：`card_id`、`source`、`upstream`、`relation`（same = 按硬标识合并 / possibly_same = 只是相似） | 有就给 |
 | `provenance` | 列表 | 每个字段来自哪个上游、何时取的 | 必有 |
 | `verification` | 对象 | 每项核验的状态：出处已打开原文核对 / 假设已从原文抽取 / Lean 对应已类型检查（采用上游的检查结果），各为 passed / unverified / failed；核验过出处的还有 `source_check`：方法、时间、原文位置（链接到那条定理）和查到了什么 | 必有 |
@@ -109,7 +110,7 @@ flowchart TD
 | 工具 | 输入 | 返回 |
 | --- | --- | --- |
 | `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数 | 3 到 10 张压缩卡片，按相关度排 |
-| `get_card` | `card_id` | 完整卡片 JSON |
+| `get_card` | `card_id`，可选 `full` | 卡片 JSON。默认 `formal` 最多列前 5 项、不带类型签名，列不全时 `formal_total` 写总数；`full=true` 全列并带签名（#17：一张 AI 卡从约 5100 降到约 1800 tokens） |
 | `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2 |
 | `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号；Lean 卡片到当前 Mathlib 文档里找声明、核对类型。结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
 | `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题、最多两个答案（先放被采纳的，再按票数）、链接、作者署名；每个答案原文照录，单独署名和许可。提到的定理链到定理卡片（还没做） |

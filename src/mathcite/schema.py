@@ -294,6 +294,11 @@ class Card(_Model):
     source: Source
     license: License
     formal: list[Formal] = Field(default_factory=list)
+    formal_total: int | None = Field(
+        None,
+        description="Set when `formal` lists only some of the card's Lean declarations, as "
+        "get_card does by default: how many there are in all. Null when `formal` is the full list.",
+    )
     also_in: list[AlsoIn] = Field(default_factory=list)
     provenance: list[Provenance]
     verification: Verification = Field(default_factory=Verification)
