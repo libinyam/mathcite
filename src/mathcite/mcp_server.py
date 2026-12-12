@@ -194,8 +194,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "'paper' (a manuscript only) or 'claim'. That label is the producer's own word: mathcite "
             "does not build the proofs itself. These results are recent and mostly unrefereed: present "
             "them as claims with their producer, never as established theorems. `formal_only` keeps "
-            "Lean-backed results. Use short key phrases ('Hirsch conjecture', 'zeta zeros'). For "
-            "established results use search_theorems."
+            "results marked as Lean-backed; Hexagon's search marks none. Use short key phrases "
+            "('Hirsch conjecture', 'zeta zeros'). For established results use search_theorems."
         )
     )
     async def search_ai_results(query: str, limit: int = 5, formal_only: bool = False) -> str:

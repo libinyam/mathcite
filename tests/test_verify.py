@@ -260,6 +260,15 @@ def test_html_side_reads_number_words_and_formulas():
     assert block.content.formulas == ("X", "d(x,y)")
 
 
+@pytest.mark.parametrize("odd", ["\u2028", "\x0c", "\x85"])
+def test_trim_finds_the_block_after_a_character_only_python_calls_a_line_break(odd):
+    block = '<div class="ltx_theorem">statement</div>'
+
+    assert trim(f"<p>one{odd}two</p>\n<p>three</p>\n{block}\n<p>proof</p>") == (
+        f"<html><head></head><body>\n{block}\n</body></html>\n"
+    )
+
+
 def test_trim_keeps_title_and_theorem_blocks_only():
     html = (
         "<html><head><title>T</title><script>x</script></head><body><p>intro</p>"

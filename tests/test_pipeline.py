@@ -47,6 +47,14 @@ def test_one_upstream_failing_does_not_sink_the_others():
     assert "leansearch timeout" in render_search(result)
 
 
+def test_formal_only_leaves_papers_and_mathlib_alone():
+    fixtures = {a.name: load_fixture(a, "happy") for a in (THEOREMSEARCH, LEANSEARCH)}
+    query = QUERY.model_copy(update={"formal_only": True})
+    result = asyncio.run(search([THEOREMSEARCH, LEANSEARCH], query, ReplayTransport(fixtures)))
+
+    assert [s.results for s in result.upstreams] == [3, 3]
+
+
 def test_forum_card_carries_answers_with_their_attribution():
     fixture = load_fixture(MATHOVERFLOW, "happy")
     result = asyncio.run(
