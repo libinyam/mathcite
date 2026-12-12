@@ -2,7 +2,7 @@
 
 人工核对过的定理列表，用来给卡片打分。第一版目标约 100 条：分析 50 条、线性代数 50 条。
 
-**现在还没有条目。** 每一条都要有人对着原文核对过，不能用模型生成。
+**现在还没有核对过的条目。** 每一条都要有人对着原文核对过，不能用模型生成。`drafts/` 里是待核对的草稿，见下文。
 
 ## 条目格式
 
@@ -15,9 +15,10 @@
   "query": "a linear map between spaces of the same finite dimension is injective iff surjective",
   "query_type": "natural",
   "expected": {
+    "statement": "A linear map between finite-dimensional spaces of the same dimension is injective iff it is surjective.",
     "source": {"type": "textbook", "id": "...", "label": "Theorem ..."},
     "hypotheses": ["...", "..."],
-    "lean": "LinearMap.injective_iff_surjective_of_finrank_eq_finrank"
+    "lean": ["LinearMap.injective_iff_surjective_of_finrank_eq_finrank"]
   },
   "trap": "Mathlib's version is stated for division rings, more general than most textbooks",
   "checked_by": "your-github-name",
@@ -28,8 +29,20 @@
 上面这条只演示格式，出处和 Lean 名都没有核对过。
 
 - `query_type`：`natural`（自然语言）、`latex`（公式）或 `lean`（Lean 目标）。
+- `expected.statement`：一句参考陈述。评测时拿它判断论文、论坛这类没有 Lean 名的结果算不算命中。
 - `expected.hypotheses`：完整的假设列表，包括藏在全局约定里的。
+- `expected.lean`：算作命中的 Mathlib 名字，列表里任何一个出现都算。Mathlib 常把一条定理拆成几条（比如存在和唯一），或者分别给矩阵版和线性映射版。
 - `trap`：这条容易出错的地方，比如漏掉的假设、Mathlib 版本更一般、同名定理有多个版本。可以不写。
+
+## 草稿（`drafts/`）
+
+`drafts/analysis.jsonl` 和 `drafts/linear_algebra.jsonl` 各 15 条，是 Claude 起草的，**都还没有人核对过**（`checked_by` 为空），评测不能用。核对一条：
+
+1. 对着教材或原文看 `statement`、`hypotheses`，补上 `source`（拿不到就留空）。
+2. 点开 Lean 名在 Mathlib 文档里的页面，看它说的是不是这条定理，`trap` 写得对不对。
+3. 填 `checked_by`、`checked_on`，把这一行移到上一级目录的 `analysis.jsonl` 或 `linear_algebra.jsonl`。
+
+用程序查过的只有一件事：每个 Lean 名都在当前 Mathlib 文档里找到了（2026-12-11，文档由 Mathlib commit `af91b106` 生成）。`trap` 里说 Lean 陈述的部分，是 Claude 对照文档里的类型写的，也要核对。名字找得到，不等于它就是这条定理，这要核对的人来判断。
 
 ## 指标
 
