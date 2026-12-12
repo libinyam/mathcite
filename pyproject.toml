@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "jsonschema>=4.20"]
+dev = ["pytest>=8", "jsonschema>=4.20", "ruff>=0.15", "ty>=1.0"]
 
 [project.scripts]
 mathcite = "mathcite.cli:main"
@@ -32,3 +32,15 @@ addopts = "--import-mode=importlib"
 markers = [
     "live: calls the real upstream service; skipped unless MATHCITE_LIVE=1",
 ]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ASYNC"]
+# Lean types and mathematical prose legitimately use Greek letters, ℕ/ℝ and en-dashes.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ty.src]
+include = ["src", "tests", "scripts"]

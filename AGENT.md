@@ -18,7 +18,7 @@ src/mathcite/
   verify/                出处核验：arXiv HTML 里找编号、比陈述（compare.py 做规范化）；Mathlib 文档里找声明、比类型（mathlib_docs.py 读页面，lean_types.py 做规范化）；fixtures/ 里论文只放 CC 许可的、裁到定理块，Mathlib 页面裁到一个声明
   render.py              给 agent 的压缩 Markdown
   mcp_server.py, cli.py
-tests/                   跨模块的测试：card_id 固定值、schema 一致、管线、MCP 协议层（test_mcp_server.py）
+tests/                   跨模块的测试：架构不变量（test_architecture.py）、card_id 固定值、schema 一致、管线、MCP 协议层（test_mcp_server.py）
 scripts/smoke_wheel.py   打包冒烟：在干净环境里装 wheel，经 MCP stdio 调服务
 bench/                   基准集
 ```
@@ -26,7 +26,9 @@ bench/                   基准集
 ## 命令
 
 ```bash
-python -m pytest                                    # 回放 fixture，不联网；CI 跑这个
+python -m ruff check                                # 代码规范检查；CI 跑这个
+python -m ty check                                  # 静态类型检查；CI 跑这个
+python -m pytest                                    # 回放 fixture + 架构不变量，不联网；CI 跑这个
 python -m pip wheel --no-deps -w dist .        # 打包冒烟分三步，CI 的 package 任务照此跑：打 wheel，
 python -m venv /tmp/smoke && /tmp/smoke/bin/pip install dist/mathcite-*.whl   # 装进干净环境，
 /tmp/smoke/bin/python -I scripts/smoke_wheel.py   # 经 MCP stdio 检查（Windows 上路径是 Scripts\python.exe）
@@ -61,6 +63,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 6. **凭证只在传输层加。** 适配器、fixture 和缓存里永远不出现 key；本地用环境变量（如 `STACKEXCHANGE_KEY`）。
 7. **mathcite 自己不跑验证（不编译 Lean），只如实记录上游的验证结果。** AI 产出结果的 `ai_origin.claim_status` 是生产方的说法，照抄并注明来源，不要把它当成 mathcite 的核验，也不要因此改 `verification`。
 8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
+9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖；远程适配器里不做任何文件、网络、数据库或环境变量访问（`tests/test_architecture.py` 会自动检查）。
 
 ## 新增一个上游
 
@@ -69,7 +72,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 3. 用 `record` 录一个真实的 `happy` fixture，保持结果少（`--limit 2` 或 3）。
 4. 再写一个出错场景。真实错误录不到时，手写一个，文件名加 `synthetic-` 前缀，`"synthetic": true`，请求部分从 happy 复制。
 5. 写 `test_adapter.py`：回放 happy 检查关键字段；回放出错场景检查状态；再加一个 `@pytest.mark.live` 的实时测试。
-6. `python -m pytest` 全部通过（不联网），再开 PR。
+6. `python -m ruff check`、`python -m ty check`、`python -m pytest` 全部通过（不联网），再开 PR。
 
 ## `description` 怎么写
 
