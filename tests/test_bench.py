@@ -130,10 +130,18 @@ def test_the_report_names_what_limit_3_would_lose():
         run("e2", "leansearch", 5, ["x", "right", "y", "z", "w"]),  # a different order at 5
         run("e1", "theoremsearch", 3, [], state="timeout"),
         run("e1", "theoremsearch", 5, ["p"]),
+        run("e2", "theoremsearch", 3, ["q", "r", "s"]),
+        run("e2", "theoremsearch", 5, ["q", "r", "s", "t", "u"]),
     ]
-    verdicts = {"right": "y", "p": ""}
+    verdicts = {"right": "y", "p": "", "q": "", "r": "y"}  # a person said r; p and q are not judged yet
     rows = [
-        {"entry": r["entry"], "upstream": r["upstream"], "result": x["id"], "hit": verdicts.get(x["id"], "n")}
+        {
+            "entry": r["entry"],
+            "upstream": r["upstream"],
+            "result": x["id"],
+            "hit": verdicts.get(x["id"], "n"),
+            "by": "auto" if r["upstream"] == "leansearch" else "tester",
+        }
         for r in runs
         for x in r["results"]
     ]
@@ -143,7 +151,15 @@ def test_the_report_names_what_limit_3_would_lose():
     assert "没有核对过的草稿" in text
     assert "| leansearch | 3 | 1 | 1 | 0 | 0 | 50% |" in text
     assert "| leansearch | 5 | 2 | 0 | 0 | 0 | 100% |" in text
-    assert "| theoremsearch | 3 | 0 | 0 | 0 | 1 | — |" in text
+    assert "| theoremsearch | 3 | 1 | 0 | 0 | 1 | 100% |" in text  # e1 failed, e2 hit
     assert "- e1 · leansearch：limit 5 时排第 4" in text
     assert "- e2 · leansearch：limit 3 的结果不是 limit 5 的前 3 条" in text
     assert "e1 · theoremsearch · limit 3：timeout" in text
+    # q, above the first hit r, is not judged yet: the first hit may be q.
+    assert "| e2 | ≤ 2 | 2 |" in text
+    # Results judged 'n' by name above the first hit, for a person to look at again.
+    second_looks = text.split("排在第一个命中之前的")[1].split("##")[0]
+    assert "- e1 · leansearch 第 3 条：`c`" in second_looks
+    assert "- e2 · leansearch 第 1 条：`x`" in second_looks
+    assert "`d`" not in second_looks  # below the first hit: it changes nothing
+    assert "theoremsearch" not in second_looks  # judged by a person, not by name

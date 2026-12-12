@@ -203,6 +203,11 @@ class Outcome:
 
     state: str  # 'hit', 'miss', 'pending' (some result not judged yet) or 'failed'
     first_hit: int | None = None  # rank
+    unsure: bool = False  # a result ranked before the first hit is not judged yet: it may be one
+
+    @property
+    def rank(self) -> str:
+        return f"≤ {self.first_hit}" if self.unsure else str(self.first_hit)
 
 
 def outcome(run: dict[str, Any], verdicts: dict[tuple[str, str, str], str]) -> Outcome:
@@ -210,10 +215,30 @@ def outcome(run: dict[str, Any], verdicts: dict[tuple[str, str, str], str]) -> O
         return Outcome("failed")
     marks = [verdicts.get((run["entry"], run["upstream"], r["id"]), "") for r in run["results"]]
     if "y" in marks:
-        return Outcome("hit", marks.index("y") + 1)
+        first = marks.index("y")
+        return Outcome("hit", first + 1, unsure=any(m != "n" for m in marks[:first]))
     if any(m not in ("y", "n") for m in marks):
         return Outcome("pending")
     return Outcome("miss")
+
+
+def _auto_misses_before_hit(
+    runs: Sequence[dict[str, Any]], rows: Sequence[dict[str, str]], limit: int
+) -> list[str]:
+    """Results judged 'n' by name that rank before an entry's first hit (or anywhere, when
+    there is none): another name for the same theorem would move the hit up."""
+    by_key = {_key(r): r for r in rows}
+    out = []
+    for run in runs:
+        if run["limit"] != limit:
+            continue
+        for rank, found in enumerate(run["results"], 1):
+            row = by_key.get((run["entry"], run["upstream"], found["id"]))
+            if row is None or row["hit"].strip().lower() == "y":
+                break
+            if row["by"] == AUTO and row["hit"] == "n":
+                out.append(f"- {run['entry']} · {run['upstream']} 第 {rank} 条：`{found['id']}`")
+    return out
 
 
 def _prefix_mismatches(runs: Sequence[dict[str, Any]]) -> list[str]:
@@ -251,7 +276,8 @@ def report(
     out += [
         f"- 跑于 {ran_at}，{len(entries)} 条查询，每家上游按 limit = {', '.join(map(str, limits))} 各问一次。",
         "- find_formal 用同样的查询问 LeanSearch，它的数字就是 LeanSearch 这一行。",
-        f"- 判定表 `{SHEET}` 里还有 {pending} 个结果没判（`hit` 为空或 `?`）。没判完的条目不算进命中率。",
+        f"- 判定表 `{SHEET}` 里还有 {pending} 个结果没判（`hit` 为空或 `?`）。没判完的条目不算进命中率。"
+        "每条按排名从上往下判，判到第一个 y 就可以停：后面的不影响这里的任何数字。",
         "",
         "| 上游 | limit | 命中 | 没命中 | 没判完 | 上游失败 | 命中率（已判完的） |",
         "|---|---|---|---|---|---|---|",
@@ -270,7 +296,7 @@ def report(
     if 3 in limits and 5 in limits:
         out += ["## limit 从 5 降到 3 会丢掉的", ""]
         lost = [
-            f"- {i} · {upstream}：limit 5 时排第 {at[(i, upstream, 5)].first_hit}"
+            f"- {i} · {upstream}：limit 5 时排第 {at[(i, upstream, 5)].rank}"
             for upstream in upstreams
             for i in ids
             if (i, upstream, 5) in at and at[(i, upstream, 5)].state == "hit"
@@ -286,8 +312,20 @@ def report(
         cells = []
         for upstream in upstreams:
             o = at.get((i, upstream, top))
-            cells.append("—" if o is None else str(o.first_hit) if o.state == "hit" else names[o.state])
+            cells.append("—" if o is None else o.rank if o.state == "hit" else names[o.state])
         out.append(f"| {i} | " + " | ".join(cells) + " |")
+    out += ["", "“≤ r”：排在它前面的结果还有没判的，第一个正确结果可能更靠前。", ""]
+
+    second_looks = _auto_misses_before_hit(runs, rows, top)
+    out += [
+        "## 按名字判为 n、但排在第一个命中之前的",
+        "",
+        "Lean 结果是按 `expected.lean` 里的名字自动判的。下面这些不在名单里，却排在第一个命中前面"
+        "（没命中的条目则是全部）：如果其中有同一条定理的另一种写法，第一个命中就该提前，"
+        "命中率也会变。请人看一眼，改判时在 `by` 写上名字。",
+        "",
+    ]
+    out += second_looks or ["- 没有"]
     out.append("")
 
     mismatches = _prefix_mismatches(runs)
