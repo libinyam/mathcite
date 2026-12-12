@@ -30,8 +30,8 @@
 
 - `query_type`：`natural`（自然语言）、`latex`（公式）或 `lean`（Lean 目标）。
 - `expected.statement`：一句参考陈述。评测时拿它判断论文、论坛这类没有 Lean 名的结果算不算命中。
-- `expected.hypotheses`：完整的假设列表，包括藏在全局约定里的。
-- `expected.lean`：算作命中的 Mathlib 名字，列表里任何一个出现都算。Mathlib 常把一条定理拆成几条（比如存在和唯一），或者分别给矩阵版和线性映射版。
+- `expected.hypotheses`：完整的假设列表，包括藏在全局约定里的（比如“实值函数”“在 ℝⁿ 里”）。口径：写 `statement` 需要的教材层面的条件，常见推广可以在括号里注明，如 “over a field (or a division ring)”；Mathlib 特有的推广（类型类、半范数空间等）写进 `trap`。
+- `expected.lean`：算作命中的 Mathlib 名字，列表里任何一个出现都算。Mathlib 常把一条定理拆成几条（比如存在和唯一），或者分别给矩阵版和线性映射版。条件更强的退化推论不放进来，写在 `trap` 里（比如洛必达法则要求 `g'(a) ≠ 0` 的整邻域版）。
 - `trap`：这条容易出错的地方，比如漏掉的假设、Mathlib 版本更一般、同名定理有多个版本。可以不写。
 
 ## 草稿（`drafts/`）
@@ -42,7 +42,7 @@
 2. 点开 Lean 名在 Mathlib 文档里的页面，看它说的是不是这条定理，`trap` 写得对不对。
 3. 填 `checked_by`、`checked_on`，把这一行移到上一级目录的 `analysis.jsonl` 或 `linear_algebra.jsonl`。
 
-用程序查过的只有一件事：每个 Lean 名都在当前 Mathlib 文档里找到了（2026-12-11，文档由 Mathlib commit `af91b106` 生成）。`trap` 里说 Lean 陈述的部分，是 Claude 对照文档里的类型写的，也要核对。名字找得到，不等于它就是这条定理，这要核对的人来判断。
+用程序查过的只有一件事：每个 Lean 名都在当前 Mathlib 文档里找到了（2026-12-11、12-12，文档由 Mathlib commit `af91b106` 生成）。第一版草稿在 PR #20 里经过一轮评审（对照 Mathlib 类型逐条校对），这一版已按评审改过；`source` 仍然空着，`checked_by` 也还没填。`trap` 里说 Lean 陈述的部分，是 Claude 对照文档里的类型写的，也要核对。名字找得到，不等于它就是这条定理，这要核对的人来判断。
 
 ## 指标
 
