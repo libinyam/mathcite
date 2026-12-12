@@ -21,7 +21,7 @@ ENTRY = {
         "hypotheses": [],
         "lean": ["ContractingWith.fixedPoint_unique", "ContractingWith.fixedPoint_isFixedPt"],
     },
-    "trap": None,
+    "trap": "Nonemptiness is easy to leave out.",
     "checked_by": "someone",
     "checked_on": "2026-12-12",
 }
@@ -72,6 +72,10 @@ def test_a_run_judges_lean_results_and_leaves_papers_to_a_person(tmp_path):
     ]
     assert len(papers) == 3 and all(r["hit"] == "" for r in papers)
     assert all(r["expected"] == ENTRY["expected"]["statement"] for r in papers)
+    # What the person needs to judge is on the row: the entry's exclusions, and the
+    # upstream's paraphrase, which an agent sees on the card too.
+    assert all(r["trap"] == ENTRY["trap"] for r in rows)
+    assert papers[0]["in_words"] == "A contraction on a complete metric space has a unique fixed point."
     assert "| leansearch | 3 | 1 | 0 | 0 | 0 | 100% |" in text
     assert "| theoremsearch | 3 | 0 | 0 | 1 | 0 | — |" in text  # waiting for a person
     for name in ("run.json", "entries.jsonl", "results.jsonl", "report.md", "cache.sqlite3"):
@@ -159,7 +163,60 @@ def test_the_report_names_what_limit_3_would_lose():
     assert "| e2 | ≤ 2 | 2 |" in text
     # Results judged 'n' by name above the first hit, for a person to look at again.
     second_looks = text.split("排在第一个命中之前的")[1].split("##")[0]
-    assert "- e1 · leansearch 第 3 条：`c`" in second_looks
-    assert "- e2 · leansearch 第 1 条：`x`" in second_looks
+    assert "- e1 · leansearch `c`：limit 3、5 第 3 条" in second_looks
+    assert "- e2 · leansearch `x`：limit 5 第 1 条" in second_looks  # at limit 3 it is below the hit
     assert "`d`" not in second_looks  # below the first hit: it changes nothing
     assert "theoremsearch" not in second_looks  # judged by a person, not by name
+
+
+def judged(runs, marks, by="tester"):
+    """The sheet of these runs with a person's marks; results not in `marks` are still blank."""
+    rows = bench.judgment_rows([ENTRY], runs)
+    for row in rows:
+        if row["result"] in marks:
+            row.update(hit=marks[row["result"]], by=by)
+    return rows
+
+
+def section(text, title):
+    return text.split(f"## {title}")[1].split("\n## ")[0]
+
+
+def test_the_report_lists_what_is_left_when_limits_order_results_differently():
+    # `right` is new at limit 5, above z. Judging down the sheet and stopping at `right`
+    # leaves z blank, and whether limit 3 misses depends on z.
+    runs = [
+        run("an-001", "theoremsearch", 3, ["x", "y", "z"]),
+        run("an-001", "theoremsearch", 5, ["x", "right", "y", "z", "w"]),
+    ]
+    stopped = {"x": "n", "y": "n", "right": "y"}
+
+    text = bench.report([ENTRY], runs, judged(runs, stopped), drafts=False, ran_at="now")
+    assert "还有 1 个结果要判" in text
+    assert "- an-001 · theoremsearch `z`：limit 3 第 3 条" in section(text, "还要判的")
+    assert "`w`" not in text  # below the hit at every limit: it changes nothing
+    lost = section(text, "limit 从 5 降到 3 会丢掉的")
+    assert "还有 1 处没判完" in lost and "没有" not in lost
+
+    text = bench.report([ENTRY], runs, judged(runs, {**stopped, "z": "n"}), drafts=False, ran_at="now")
+    assert "还要判的" not in text
+    assert "- an-001 · theoremsearch：limit 5 时排第 2" in section(text, "limit 从 5 降到 3 会丢掉的")
+
+
+def test_the_report_lists_names_left_for_a_person():
+    entry = {**ENTRY, "expected": {**ENTRY["expected"], "lean": ["Module.Basis.ofVectorSpace", "right"]}}
+    runs = [run("an-001", "leansearch", 5, ["other", "Basis.ofVectorSpace", "right"])]
+
+    text = bench.report([entry], runs, bench.judgment_rows([entry], runs), drafts=False, ran_at="now")
+
+    assert "- an-001 · leansearch `Basis.ofVectorSpace`：limit 5 第 2 条" in section(text, "还要判的")
+    assert "`other`" not in section(text, "还要判的")  # judged by name: in the second-look list instead
+    assert "| an-001 | ≤ 3 |" in text
+
+
+def test_a_query_nobody_has_judged_is_one_line():
+    runs = [run("an-001", "theoremsearch", 5, ["a", "b", "c"])]
+
+    text = bench.report([ENTRY], runs, judged(runs, {}), drafts=False, ran_at="now")
+
+    assert "- an-001 · theoremsearch：3 条都还没判" in section(text, "还要判的")

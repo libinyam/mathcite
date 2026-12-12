@@ -18,6 +18,10 @@ A person who fills in or changes a verdict writes their name in `by`. On a new r
 verdicts by=auto are worked out again (the expected names may have changed); every
 other verdict is kept.
 
+Nobody has to judge every row: what ranks below a right answer changes no number. But
+an upstream can order its results differently at each limit, so "below" has to hold at
+every limit. The report works that out and lists the rows still to judge.
+
 A run folder holds: entries.jsonl (the entries as run), results.jsonl (what each
 upstream returned at each limit), cache.sqlite3 (the answers, so a rerun within a
 week asks nothing again), judgments.csv, and report.md.
@@ -44,7 +48,10 @@ UPSTREAMS = (THEOREMSEARCH, LEANSEARCH)  # what search_theorems asks
 LIMITS = (3, 5, 10)
 DOMAINS = ("analysis", "linear_algebra")
 SHEET = "judgments.csv"
-COLUMNS = ["entry", "upstream", "result", "best_rank", "hit", "by", "note", "query", "expected", "found"]
+COLUMNS = [
+    "entry", "upstream", "result", "best_rank", "hit", "by", "note",
+    "query", "expected", "trap", "found", "in_words",
+]
 AUTO = "auto"
 
 
@@ -86,6 +93,7 @@ def _result(record: SourceRecord) -> dict[str, Any]:
         "id": record.upstream_id or record.source.id,
         "where": _where(record),
         "statement": record.statement_latex,
+        "in_words": record.statement_text,  # the upstream's own paraphrase; agents see it on the card
     }
 
 
@@ -167,7 +175,9 @@ def judgment_rows(
                 "note": "",
                 "query": entry["query"],
                 "expected": " | ".join(expected["lean"]) if lean else expected["statement"],
+                "trap": entry.get("trap") or "",
                 "found": found["where"] if lean else f"{found['where']}\n{found['statement']}",
+                "in_words": found.get("in_words") or "",
             }
             if lean:
                 row["hit"], row["note"] = lean_verdict(found["id"], expected["lean"])
@@ -222,23 +232,54 @@ def outcome(run: dict[str, Any], verdicts: dict[tuple[str, str, str], str]) -> O
     return Outcome("miss")
 
 
-def _auto_misses_before_hit(
-    runs: Sequence[dict[str, Any]], rows: Sequence[dict[str, str]], limit: int
-) -> list[str]:
-    """Results judged 'n' by name that rank before an entry's first hit (or anywhere, when
-    there is none): another name for the same theorem would move the hit up."""
-    by_key = {_key(r): r for r in rows}
-    out = []
-    for run in runs:
-        if run["limit"] != limit:
-            continue
+def _before_first_hit(
+    runs: Sequence[dict[str, Any]], verdicts: dict[tuple[str, str, str], str]
+) -> dict[tuple[str, str, str], dict[int, list[int]]]:
+    """The results that rank before their entry's first hit (or anywhere, when there is none)
+    at some limit, with where: {rank: [limits]}. Only these can change a number in the report."""
+    out: dict[tuple[str, str, str], dict[int, list[int]]] = {}
+    for run in sorted(runs, key=lambda r: r["limit"]):
         for rank, found in enumerate(run["results"], 1):
-            row = by_key.get((run["entry"], run["upstream"], found["id"]))
-            if row is None or row["hit"].strip().lower() == "y":
+            key = (run["entry"], run["upstream"], found["id"])
+            if verdicts.get(key) == "y":
                 break
-            if row["by"] == AUTO and row["hit"] == "n":
-                out.append(f"- {run['entry']} · {run['upstream']} 第 {rank} 条：`{found['id']}`")
+            out.setdefault(key, {}).setdefault(rank, []).append(run["limit"])
     return out
+
+
+def _places(ranks: dict[int, list[int]]) -> str:
+    return "，".join(f"limit {'、'.join(map(str, limits))} 第 {rank} 条" for rank, limits in ranks.items())
+
+
+def _still_to_judge(
+    before: dict[tuple[str, str, str], dict[int, list[int]]], verdicts: dict[tuple[str, str, str], str]
+) -> list[str]:
+    """The unjudged results that can still change a number, or a count where none is judged yet."""
+    started = {key[:2] for key, mark in verdicts.items() if mark in ("y", "n")}
+    untouched: dict[tuple[str, str], int] = {}
+    out = []
+    for key, ranks in sorted(before.items(), key=lambda item: item[0][:2]):
+        if verdicts.get(key) in ("y", "n"):
+            continue
+        entry, upstream, result = key
+        if key[:2] in started:
+            out.append(f"- {entry} · {upstream} `{result}`：{_places(ranks)}")
+        else:
+            untouched[key[:2]] = untouched.get(key[:2], 0) + 1
+    out += [f"- {entry} · {upstream}：{n} 条都还没判" for (entry, upstream), n in untouched.items()]
+    return out
+
+
+def _auto_misses_before_hit(
+    before: dict[tuple[str, str, str], dict[int, list[int]]], rows: Sequence[dict[str, str]]
+) -> list[str]:
+    """Those judged 'n' by name: another name for the same theorem would move the hit up."""
+    by_key = {_key(r): r for r in rows}
+    return [
+        f"- {key[0]} · {key[1]} `{key[2]}`：{_places(ranks)}"
+        for key, ranks in sorted(before.items(), key=lambda item: item[0][:2])
+        if key in by_key and by_key[key]["by"] == AUTO and by_key[key]["hit"] == "n"
+    ]
 
 
 def _prefix_mismatches(runs: Sequence[dict[str, Any]]) -> list[str]:
@@ -272,12 +313,14 @@ def report(
     out = ["# 基准评测：正确的定理排在每家上游的前几条", ""]
     if drafts:
         out += ["**用的是 `bench/drafts/` 里没有核对过的草稿：结果只用来调通流程，不能当结论。**", ""]
-    pending = sum(1 for r in rows if r["hit"].strip().lower() not in ("y", "n"))
+    before = _before_first_hit(runs, verdicts)
+    pending = sum(1 for key in before if verdicts.get(key) not in ("y", "n"))
     out += [
         f"- 跑于 {ran_at}，{len(entries)} 条查询，每家上游按 limit = {', '.join(map(str, limits))} 各问一次。",
         "- find_formal 用同样的查询问 LeanSearch，它的数字就是 LeanSearch 这一行。",
-        f"- 判定表 `{SHEET}` 里还有 {pending} 个结果没判（`hit` 为空或 `?`）。没判完的条目不算进命中率。"
-        "每条按排名从上往下判，判到第一个 y 就可以停：后面的不影响这里的任何数字。",
+        f"- 判定表 `{SHEET}` 里还有 {pending} 个结果要判，见“还要判的”。没判完的条目不算进命中率。"
+        if pending
+        else f"- 判定表 `{SHEET}` 里会影响数字的结果都判完了。",
         "",
         "| 上游 | limit | 命中 | 没命中 | 没判完 | 上游失败 | 命中率（已判完的） |",
         "|---|---|---|---|---|---|---|",
@@ -293,6 +336,17 @@ def report(
             )
     out.append("")
 
+    if pending:
+        out += [
+            "## 还要判的",
+            "",
+            "判定表里 `hit` 是空的或 `?`，并且在某一档 limit 里排在第一个 y 之前（没有 y 的则是全部）。"
+            "同一条查询从上往下判，判出一个 y 就可以先停，重新生成报告；"
+            "上游在不同 limit 下的顺序可能不同，如果还有别的要判，会继续列在这里。",
+            "",
+        ]
+        out += _still_to_judge(before, verdicts) + [""]
+
     if 3 in limits and 5 in limits:
         out += ["## limit 从 5 降到 3 会丢掉的", ""]
         lost = [
@@ -302,7 +356,17 @@ def report(
             if (i, upstream, 5) in at and at[(i, upstream, 5)].state == "hit"
             and (i, upstream, 3) in at and at[(i, upstream, 3)].state == "miss"
         ]
-        out += (lost or ["- 没有（只算已判完的条目）"]) + [""]
+        undecided = sum(
+            1
+            for upstream in upstreams
+            for i in ids
+            if (i, upstream, 5) in at and at[(i, upstream, 5)].state in ("hit", "pending")
+            and (i, upstream, 3) in at and at[(i, upstream, 3)].state in ("miss", "pending")
+            and "pending" in (at[(i, upstream, 3)].state, at[(i, upstream, 5)].state)
+        )
+        if undecided:
+            lost.append(f"- 还有 {undecided} 处没判完，也可能会丢，见“还要判的”")
+        out += (lost or ["- 没有"]) + [""]
 
     top = limits[-1]
     out += [f"## limit {top} 时第一个正确结果的排名", ""]
@@ -316,7 +380,7 @@ def report(
         out.append(f"| {i} | " + " | ".join(cells) + " |")
     out += ["", "“≤ r”：排在它前面的结果还有没判的，第一个正确结果可能更靠前。", ""]
 
-    second_looks = _auto_misses_before_hit(runs, rows, top)
+    second_looks = _auto_misses_before_hit(before, rows)
     out += [
         "## 按名字判为 n、但排在第一个命中之前的",
         "",

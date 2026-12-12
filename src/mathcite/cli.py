@@ -149,7 +149,8 @@ def _cmd_bench_run(args: argparse.Namespace) -> int:
     stamp = datetime.now(UTC).strftime("%Y-%m-%d")
     out = Path(args.out) if args.out else Path(args.dir) / "runs" / (stamp + ("-drafts" if args.drafts else ""))
     print(bench.run(entries, out, LiveTransport(), args.drafts, limits))
-    print(f"wrote {out}; judge the blank rows of {out / bench.SHEET}, then run `mathcite bench report {out}`",
+    print(f"wrote {out}; judge the blank rows of {out / bench.SHEET} (down to the first y of each query), "
+          f"then run `mathcite bench report {out}`: it lists any row that still has to be judged",
           file=sys.stderr)
     return 0
 
