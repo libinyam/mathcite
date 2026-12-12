@@ -155,11 +155,10 @@ def _read(adapter: Adapter, response: HttpResponse) -> _Outcome:
 
 
 def _filter_records(records: list[SourceRecord], query: Query) -> list[SourceRecord]:
-    if query.formal_only:
-        return [
-            r for r in records if r.ai_origin is not None and r.ai_origin.claim_status == ClaimStatus.formal
-        ]
-    return records
+    """`formal_only` is about AI-produced results; papers and Mathlib are not filtered by it."""
+    if not query.formal_only:
+        return records
+    return [r for r in records if r.ai_origin is None or r.ai_origin.claim_status == ClaimStatus.formal]
 
 
 async def run_adapter(
@@ -175,13 +174,19 @@ async def run_adapter(
     started = time.perf_counter()
 
     def done(outcome: _Outcome, cached_at: datetime | None = None) -> AdapterResult:
-        records = _filter_records(outcome.records or [], query)
+        found = outcome.records or []
+        records = _filter_records(found, query)
+        detail = outcome.detail
+        if len(records) < len(found):
+            # Not marked is not the same as not proven: Hexagon's search results leave the mark out.
+            left_out = f"{len(found) - len(records)} more not marked as formally proven"
+            detail = f"{detail}; {left_out}" if detail else left_out
         status = UpstreamStatus(
             upstream=adapter.name,
             state=outcome.state,
             results=len(records),
             latency_ms=round((time.perf_counter() - started) * 1000),
-            detail=outcome.detail,
+            detail=detail,
             quota_remaining=outcome.quota,
             cached_at=cached_at,
         )

@@ -162,7 +162,7 @@ def render_upstreams(statuses: list[UpstreamStatus]) -> str:
                 text += f", cached {_when(s.cached_at)}"
             elif s.latency_ms is not None:
                 text += f", {s.latency_ms / 1000:.1f} s"
-            text += ")"
+            text += f"; {s.detail})" if s.detail else ")"
         else:
             text = f"{s.upstream} {s.state}" + (f" ({s.detail})" if s.detail else "")
             if s.cached_at is not None:

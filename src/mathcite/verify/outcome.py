@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
@@ -32,10 +33,9 @@ class HTMLOffsetParser(HTMLParser):
     def __init__(self, raw: str) -> None:
         super().__init__(convert_charrefs=True)
         self._raw = raw
-        starts = [0]
-        for line in raw.splitlines(keepends=True):
-            starts.append(starts[-1] + len(line))
-        self._line_starts = starts
+        # Lines as HTMLParser counts them. str.splitlines() would also break at U+2028, form
+        # feeds and the like, and put every offset after one in the wrong place.
+        self._line_starts = [0, *(newline.end() for newline in re.finditer("\n", raw))]
 
     def _tag_start(self) -> int:
         lineno, col = self.getpos()

@@ -7,6 +7,7 @@ written.
 
 import asyncio
 import json
+import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -291,7 +292,8 @@ def test_search_ai_results_with_formal_only_drops_paper_only_hexagon_hits():
     assert not result.is_error
     out = text(result)
     assert "backed by: paper" not in out
-    assert "hexagon ok (0 results" in out
+    # Not "0 results" alone: this work's author links Lean proofs, but only in free text.
+    assert re.search(r"hexagon ok \(0 results, [\d.]+ s; 1 more not marked as formally proven\)", out)
 
 
 # --- across sessions -----------------------------------------------------------
