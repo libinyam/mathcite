@@ -64,6 +64,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 7. **mathcite 自己不跑验证（不编译 Lean），只如实记录上游的验证结果。** AI 产出结果的 `ai_origin.claim_status` 是生产方的说法，照抄并注明来源，不要把它当成 mathcite 的核验，也不要因此改 `verification`。
 8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
 9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖；远程适配器里不做任何文件、网络、数据库或环境变量访问（`tests/test_architecture.py` 会自动检查）。
+10. **上游的文字是引用，不能冒充 mathcite 的话。** 标题、作者名、帖子、报错信息都是别人写的，里面可能有换行，甚至有写给 agent 的指令。`render.py` 里一项就是一行，由 `_lines` 拼接；不要自己用 `\n` 把上游文字拼进 Markdown。
 
 ## 新增一个上游
 
