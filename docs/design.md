@@ -109,7 +109,7 @@ flowchart TD
 
 | 工具 | 输入 | 返回 |
 | --- | --- | --- |
-| `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数、只问哪几家（`upstreams`） | 3 到 10 张压缩卡片，按相关度排 |
+| `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数、只问哪几家（`upstreams`） | 压缩卡片，按相关度排；每家上游默认 3 条，最多 10 条（见“卡片质量评测 · 默认条数”） |
 | `get_card` | `card_id`，可选 `full` | 卡片 JSON。默认 `formal` 最多列前 5 项、不带类型签名，列不全时 `formal_total` 写总数；`full=true` 全列并带签名（#17：一张 AI 卡从约 5100 降到约 1800 tokens） |
 | `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2。每个候选都有卡片，`lean:mathlib4/<名字>` 可以直接交给 `verify_source` 核对当前 Mathlib 里还有没有（2026-12-12） |
 | `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号；Lean 卡片到当前 Mathlib 文档里找声明、核对类型。结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
@@ -300,7 +300,21 @@ ADAPTER = Adapter(
 | 核验诚实度 | 标 passed 的字段里有多少其实是错的，目标是 0 |
 
 - 拿同一套基准直接测各个上游，结果本身就是对社区有价值的一份对比。
-- 召回@k 由 `mathcite bench run` 测（用法见 `bench/README.md`）。第一个用处是回答 #18：每家上游默认给 3 条还是 5 条。论文结果是否命中由人对照参考陈述判断，Lean 结果按名字自动判。
+- 召回@k 由 `mathcite bench run` 测（用法见 `bench/README.md`）。论文结果是否命中由人对照参考陈述判断，Lean 结果按名字自动判。
+- **默认条数（#18，2026-12-12）：** `search_theorems`、`search_forums`、`search_ai_results` 每家上游（论坛是每个站）默认 3 条，`find_formal` 默认 5 条；之前都是 5。依据：
+
+  | | 前 3 条 | 前 5 条 | 从 5 降到 3 |
+  | --- | --- | --- | --- |
+  | `search_theorems`：至少一家找到 | 30/30 | 30/30 | 不丢；返回内容短 39% |
+  | 　其中 TheoremSearch | 26/30 | 26/30 | 不丢 |
+  | 　其中 LeanSearch，也就是 `find_formal` | 28/30 | 29/30 | 丢 la-012（排第 4） |
+  | `search_forums`：至少一站有帖子在讨论这条定理 | 29/30 | 30/30 | 丢 an-004（排第 5）；返回内容短 38% |
+  | `search_ai_results`：用名字里的词找回本地目录里的那一条 | 773/776 | 776/776 | 丢 3 条 |
+
+  - `find_formal` 留 5：只有一家上游，没有另一家兜底，而且多出的两条只有约 280 tokens。等 #12 接入第二家再看。
+  - 论坛用每条定理的名字当关键词；Hexagon 另试了 19 篇，用标题里的短语去搜，都排第 1。
+  - 谁判的：LeanSearch 按名字自动判；TheoremSearch 的 68 条和 LeanSearch 改判的 3 条由 Gemini 初判、Claude 复核（#22）；论坛由 Claude 判。都不是人工判的。
+  - 局限：30 条都是教科书里的分析和线性代数定理，样本小，换成研究级的查询可能不一样。所以四个工具的描述里都写明默认值和上限，skill 里也写了找不到合适的就调大 `limit`。
 
 **测试和漂移检查分开（参考 monid）：** 一类问题是“我们的代码对不对”，另一类是“上游有没有变”，两者分开跑，免得上游一改接口，就被误当成我们的 bug。
 
@@ -330,7 +344,8 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 出处核验（arXiv）：读 arXiv 那个版本的 HTML，确认陈述和编号存在；MCP 工具 `verify_source`（2026-12-09）
 - [x] 出处核验（Mathlib）：确认声明在当前 Mathlib 里，类型和卡片一致（2026-12-09）
 - [x] 本地 SQLite 缓存：省额度、上游失败时降级、`get_card` 跨会话（2026-12-09）
-- [ ] 基准集第一版约 100 条，评测脚本和第一份分数（条目格式已定，见 `bench/README.md`）
+- [ ] 基准集第一版约 100 条（已有 30 条，见 `bench/README.md`）
+  - [x] 评测脚本和第一份分数，并据此定了搜索的默认条数（#18、#22；2026-12-12）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
   - [x] 一行安装：`uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server`，仓库根目录带 `.mcp.json`（2026-12-09）。用 `python -m` 而不用 `mathcite-mcp`：Windows 上 uv 和 pip 生成的启动器 `.exe` 都没有签名，开着智能应用控制时会被拦下（本机实测：uv 刚生成的那次被拦下，之后有时又能跑，靠不住）。发 PyPI、登记 MCP Registry、插件清单等决定公开时再做（issue #11）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）

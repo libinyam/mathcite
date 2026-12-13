@@ -44,6 +44,8 @@ async def find_formal(
     """Lean candidates for a statement. Retrieved by similarity, so every match is 'candidate'.
 
     The search result they come from has a card for each, which verify_source can check.
+    Five by default, more than DEFAULT_LIMIT: only one upstream answers, so a name it ranks
+    4th (Matrix.rank_transpose in the benchmark) would be lost, and its results are short.
     """
     result = await search(FORMAL_UPSTREAMS, Query(text=statement, limit=limit), transport, cache)
     candidates = []

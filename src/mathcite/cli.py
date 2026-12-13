@@ -14,7 +14,7 @@ from pathlib import Path
 
 from . import bench
 from .adapters import ADAPTERS, THEOREM_UPSTREAMS, Query, run_adapter
-from .adapters.base import DAY
+from .adapters.base import DAY, DEFAULT_LIMIT
 from .cache import CALL_MAX_AGE, CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
 from .http import Fixture, LiveTransport, RecordingTransport
 from .pipeline import search
@@ -218,7 +218,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("search", help="search upstreams and print cards")
     p.add_argument("query")
-    p.add_argument("--limit", type=int, default=5, help="results per upstream")
+    p.add_argument(
+        "--limit", type=int, default=DEFAULT_LIMIT, help="results per upstream (default: %(default)s)"
+    )
     p.add_argument("--upstream", action="append", choices=sorted(ADAPTERS), help="ask only these (repeatable)")
     p.add_argument("--json", action="store_true", help="print the full result as JSON")
     p.add_argument("--formal-only", action="store_true", help="AI-result upstreams: only Lean-backed results")

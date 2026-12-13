@@ -20,7 +20,7 @@ mathcite answers with cards: a statement, where it is stated, and what has been 
 | attribution, license, forum answers in full | `get_card` | its `card_id` |
 | what the services behind this cover, and how they are doing | `list_upstreams` | nothing |
 
-If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
+If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (results per service: 3 by default, 5 for `find_formal`, at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
 
 ## From a question to a citation
 

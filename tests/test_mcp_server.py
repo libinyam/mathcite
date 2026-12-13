@@ -128,6 +128,18 @@ def test_the_tools_are_listed_with_their_parameters():
     assert null == {"type": "null"}
 
 
+def test_the_default_number_of_results_is_the_one_described():
+    async def script(client: Client):
+        return (await client.list_tools()).tools
+
+    defaults = {}
+    for tool in session(ReplayTransport({}))(script):
+        if limit := tool.input_schema.get("properties", {}).get("limit"):
+            defaults[tool.name] = limit["default"]
+            assert f"{limit['default']} by default, at most 10" in tool.description
+    assert defaults == {"search_theorems": 3, "search_forums": 3, "search_ai_results": 3, "find_formal": 5}
+
+
 def test_every_tool_has_a_title_and_is_marked_read_only():
     tools = session(ReplayTransport({}))(lambda client: client.list_tools())
 
