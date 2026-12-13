@@ -71,7 +71,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         if card is None:
             raise ToolError(
                 f"unknown card_id {card_id!r}: not returned by a search here in the last "
-                f"{CARD_MAX_AGE.days} days; run search_theorems, search_forums or search_ai_results first"
+                f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_forums or "
+                "search_ai_results first"
             )
         return card
 
@@ -106,7 +107,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         title="Get card",
         annotations=LOCAL_ONLY,
         description=(
-            "JSON of one card returned earlier by search_theorems, search_forums or "
+            "JSON of one card returned earlier by search_theorems, find_formal, search_forums or "
             "search_ai_results, in this session or an earlier one: provenance of every field, "
             "license and attribution text, verification status, forum answers in full, and for "
             "AI-produced results the producer, pinned commit and what backs the claim. By default "
@@ -167,12 +168,15 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "Candidate Mathlib declarations for a mathematical statement, via LeanSearch. Every "
             "candidate is marked match: candidate, meaning retrieved by similarity and not judged: "
             "it may be more general, a special case, or only related. Do not present one as the "
-            "formal version of the statement without comparing the types."
+            "formal version of the statement without comparing the types. LeanSearch's index can be "
+            "older than Mathlib: to make sure a name is current, pass 'lean:mathlib4/<name>' to "
+            "verify_source."
         )
     )
     async def find_formal(statement: str, limit: int = 5) -> str:
-        candidates, statuses = await _find_formal(statement, transport, max(1, min(limit, 10)), cache)
-        return render_formal(candidates, statuses)
+        candidates, result = await _find_formal(statement, transport, max(1, min(limit, 10)), cache)
+        remember(result.cards)
+        return render_formal(candidates, result.upstreams)
 
     @server.tool(
         title="Search forums",

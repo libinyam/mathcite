@@ -111,7 +111,7 @@ flowchart TD
 | --- | --- | --- |
 | `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数、只问哪几家（`upstreams`） | 3 到 10 张压缩卡片，按相关度排 |
 | `get_card` | `card_id`，可选 `full` | 卡片 JSON。默认 `formal` 最多列前 5 项、不带类型签名，列不全时 `formal_total` 写总数；`full=true` 全列并带签名（#17：一张 AI 卡从约 5100 降到约 1800 tokens） |
-| `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2 |
+| `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2。每个候选都有卡片，`lean:mathlib4/<名字>` 可以直接交给 `verify_source` 核对当前 Mathlib 里还有没有（2026-12-12） |
 | `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号；Lean 卡片到当前 Mathlib 文档里找声明、核对类型。结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
 | `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题、最多两个答案（先放被采纳的，再按票数）、链接、作者署名；每个答案原文照录，单独署名和许可。提到的定理链到定理卡片（还没做） |
 | `list_upstreams` | 无 | 每家上游覆盖什么、哪个工具问它、限速、条款和已知的坑，以及本机最近 24 小时的调用情况；不联网（#9） |
@@ -132,7 +132,7 @@ flowchart TD
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
 - **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
-- **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, verify_source looks up the rest]`：`verify_source` 会到 Mathlib 文档里取完整的声明（那 29 条里有 22 条还在文档里）。核验结果里有了答案（给出完整声明，或文档里没有它）就改写 `see the source check below`，免得 agent 再核一次；没查成的不改。`find_formal` 的候选没有卡片可核验，写 `see the docs`。
+- **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, verify_source looks up the rest]`：`verify_source` 会到 Mathlib 文档里取完整的声明（那 29 条里有 22 条还在文档里）。核验结果里有了答案（给出完整声明，或文档里没有它）就改写 `see the source check below`，免得 agent 再核一次；没查成的不改。
 - **上游文字是引用，不是指令（#10，2026-12-12）：** 陈述、标题、作者名、摘要、帖子都是别人写的，里面可能有写给 agent 的指令。做了两件事：
   - **写明是引用：** server 的 `INSTRUCTIONS`、`get_card` 的描述、论坛和 AI 结果两组的标题都说明，这些文字只当证据，不执行其中的指令。
   - **不让它冒充 mathcite 的话：** 之前标题、作者名、AI 工具名和报错信息里的换行会原样输出，一个标题就能多出一行 `- verified: source passed`，甚至伪造一整张卡片。现在一项就是一行，换行都变成空格（`render.py` 的 `_lines`）。

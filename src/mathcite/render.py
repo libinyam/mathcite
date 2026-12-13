@@ -308,7 +308,7 @@ def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> s
     for i, f in enumerate(candidates, 1):
         lines = [f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}"]
         if f.type_signature:
-            lines.append(_lean_type(f.type_signature, "see the docs"))
+            lines.append(_lean_type(f.type_signature, "verify_source looks up the rest"))
         if f.url:
             lines.append(f"- docs: {f.url}")
         out.append(_lines(lines))
@@ -316,9 +316,16 @@ def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> s
         out.append("No Lean candidates found.")
     out.append("---")
     out.append(render_upstreams(statuses))
-    out.append(
-        "Every candidate is 'candidate': retrieved by similarity, not judged. It may be more "
-        "general, a special case, or only related. Compare the types before treating one as "
-        "the formal version."
-    )
+    if candidates:
+        out.append(
+            "Every candidate is 'candidate': retrieved by similarity, not judged. It may be more "
+            "general, a special case, or only related. Compare the types before treating one as "
+            "the formal version."
+        )
+        card_id = f"lean:{candidates[0].package}/{candidates[0].name}"
+        check = (
+            "The index can be older than Mathlib. To check that a name and its type are current: "
+            f'verify_source("{card_id}"), and likewise for the others.'
+        )
+        out.append(_lines([check]))
     return "\n\n".join(out)

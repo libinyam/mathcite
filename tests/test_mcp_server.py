@@ -210,7 +210,7 @@ def test_get_card_on_an_unknown_id_is_an_error_that_says_to_search_first():
 
     assert result.is_error
     assert f"unknown card_id '{CARD_ID}'" in text(result)
-    assert "run search_theorems, search_forums or search_ai_results first" in text(result)
+    assert "run search_theorems, find_formal, search_forums or search_ai_results first" in text(result)
 
 
 def test_get_card_returns_a_card_in_the_published_format():
@@ -289,6 +289,42 @@ def test_find_formal_marks_every_lean_name_as_a_candidate():
     out = text(result)
     assert out.count("· match: candidate") == 3
     assert "upstreams: leansearch ok (3 results" in out
+
+
+def test_find_formal_without_candidates_says_only_which_upstream_failed():
+    fixture = load_fixture(LEANSEARCH, "synthetic-timeout")
+    transport = ReplayTransport({LEANSEARCH.name: fixture})
+
+    out = text(session(transport)(call("find_formal", statement=fixture.query["text"], limit=3)))
+
+    assert out == (
+        "No Lean candidates found.\n\n---\n\nupstreams: leansearch timeout (no answer within 20 s)"
+    )
+
+
+def test_a_name_from_find_formal_can_be_verified_as_the_answer_says():
+    # An agent asked to "make sure the name is in current Mathlib" had no card to check (2026-12-12).
+    fixture = load_fixture(LEANSEARCH, "happy")
+    transport = ReplayTransport(
+        {
+            LEANSEARCH.name: fixture,
+            "mathlib-docs": Fixture.load(VERIFY_FIXTURES / "mathlib-theorem.json"),
+        }
+    )
+
+    async def script(client: Client):
+        found = await client.call_tool("find_formal", {"statement": fixture.query["text"], "limit": 3})
+        [card_id] = re.findall(r'verify_source\("([^"]+)"\)', text(found))
+        names = re.findall(r"^\*\*\[\d\] `([^`]+)`", text(found), re.MULTILINE)
+        assert card_id == f"lean:mathlib4/{names[0]}"
+        return await client.call_tool(
+            "verify_source", {"card_id": "lean:mathlib4/ContractingWith.fixedPoint_unique"}
+        )
+
+    checked = session(transport)(script)
+
+    assert not checked.is_error
+    assert "- verified: source passed" in text(checked)
 
 
 def test_search_forums_on_one_site_asks_only_that_site():
