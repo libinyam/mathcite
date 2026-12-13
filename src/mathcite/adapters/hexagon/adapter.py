@@ -139,8 +139,6 @@ ADAPTER = Adapter(
     timeout_s=20.0,
     rate_limit=RateLimit(min_interval_s=1.0),
     notes=(
-        "Fixture `happy` is a live response recorded 2026-12-09; `synthetic-shape` adds a "
-        "withdrawn work and one with `formalizations`, which that recording lacks.",
         "`q` is a LIKE pattern capped at 50 bytes; a longer query is cut to its leading words.",
         "The search list leaves out `formalizations`; only the single-work endpoint has them, so "
         "list hits read 'paper' even when the work links a Palomar or Mathlib proof.",

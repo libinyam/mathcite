@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from ..adapters import FORMAL_UPSTREAMS, Adapter, Query, run_adapter
 from ..http import Transport
-from ..schema import Formal, FormalMatch, SearchResult, UpstreamStatus
+from ..schema import Formal, FormalMatch, SearchResult
 from ..verify import still_holds, with_source_check
 from .merge import build_cards
 
@@ -40,20 +40,23 @@ async def search(
 
 async def find_formal(
     statement: str, transport: Transport, limit: int = 5, cache: Cache | None = None
-) -> tuple[list[Formal], list[UpstreamStatus]]:
-    """Lean candidates for a statement. Retrieved by similarity, so every match is 'candidate'."""
-    query = Query(text=statement, limit=limit)
-    results = await asyncio.gather(*(run_adapter(a, query, transport, cache) for a in FORMAL_UPSTREAMS))
-    candidates = [
-        Formal(
-            name=record.upstream_id or record.source.id,
-            package=record.source.id.split("/", 1)[0],
-            type_signature=record.statement_latex,
-            url=record.source.url,
-            match=FormalMatch.candidate,
-            match_evidence=f"{record.upstream} retrieval, rank {rank}; not judged",
+) -> tuple[list[Formal], SearchResult]:
+    """Lean candidates for a statement. Retrieved by similarity, so every match is 'candidate'.
+
+    The search result they come from has a card for each, which verify_source can check.
+    """
+    result = await search(FORMAL_UPSTREAMS, Query(text=statement, limit=limit), transport, cache)
+    candidates = []
+    for rank, card in enumerate(result.cards, 1):
+        package, _, name = card.source.id.partition("/")
+        candidates.append(
+            Formal(
+                name=name,
+                package=package,
+                type_signature=card.statement_latex,
+                url=card.source.url,
+                match=FormalMatch.candidate,
+                match_evidence=f"{card.provenance[0].upstream} retrieval, rank {rank}; not judged",
+            )
         )
-        for result in results
-        for rank, record in enumerate(result.records, 1)
-    ]
-    return candidates, [result.status for result in results]
+    return candidates, result

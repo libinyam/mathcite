@@ -15,10 +15,10 @@ from pathlib import Path
 from . import bench
 from .adapters import ADAPTERS, THEOREM_UPSTREAMS, Query, run_adapter
 from .adapters.base import DAY
-from .cache import CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
+from .cache import CALL_MAX_AGE, CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
 from .http import Fixture, LiveTransport, RecordingTransport
 from .pipeline import search
-from .render import render_card, render_search, render_upstreams
+from .render import render_card, render_search, render_upstream_list, render_upstreams
 from .schema import SCHEMA_VERSION, card_json_schema
 
 DEFAULT_SCHEMA_PATH = Path("schema") / f"{SCHEMA_VERSION.replace('/', '-')}.json"
@@ -87,13 +87,12 @@ def _cmd_ingest_ai_results(args: argparse.Namespace) -> int:
 
 
 def _cmd_upstreams(args: argparse.Namespace) -> int:
+    if args.verbose:
+        cache = Cache.default()
+        print(render_upstream_list(None if cache is None else {name: cache.get_calls(name) for name in ADAPTERS}))
+        return 0
     for adapter in ADAPTERS.values():
         print(f"{adapter.name:15} {adapter.summary}")
-        if args.verbose:
-            print(f"{'':15} docs: {adapter.docs_url}")
-            print(f"{'':15} terms: {adapter.terms}")
-            for note in adapter.notes:
-                print(f"{'':15} note: {note}")
     return 0
 
 
@@ -182,6 +181,7 @@ def _cmd_cache(args: argparse.Namespace) -> int:
     print(f"size:      {stats['bytes'] / 1024:.0f} KiB")
     print(f"cards:     {stats['cards']} (kept {CARD_MAX_AGE.days} days)")
     print(f"checks:    {stats['checks']} source checks (kept {CARD_MAX_AGE.days} days)")
+    print(f"calls:     {stats['calls']} upstream calls, for how they went (kept {CALL_MAX_AGE.days} day)")
     print(f"responses: {sum(stats['responses'].values())} (kept {RESPONSE_MAX_AGE.days} days as a fallback)")
     for name, count in stats["responses"].items():
         ttl = ADAPTERS[name].cache_ttl_s / DAY if name in ADAPTERS else None
@@ -234,7 +234,10 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(run=_cmd_record)
 
     p = sub.add_parser("upstreams", help="list upstream adapters")
-    p.add_argument("-v", "--verbose", action="store_true")
+    p.add_argument(
+        "-v", "--verbose", action="store_true",
+        help="with coverage, limits, terms, notes and how calls went lately, as list_upstreams gives them to agents",
+    )
     p.set_defaults(run=_cmd_upstreams)
 
     p = sub.add_parser("verify", help="check a card against its source (arXiv HTML, Mathlib docs)")

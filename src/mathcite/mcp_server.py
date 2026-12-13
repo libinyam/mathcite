@@ -16,12 +16,19 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from .adapters import AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .adapters import ADAPTERS, AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
 from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport, Transport
 from .pipeline import find_formal as _find_formal
 from .pipeline import search
-from .render import FORMAL_BRIEF, card_json, render_card, render_formal, render_search
+from .render import (
+    FORMAL_BRIEF,
+    card_json,
+    render_card,
+    render_formal,
+    render_search,
+    render_upstream_list,
+)
 from .schema import Card
 from .verify import verify_source as _verify_source
 
@@ -64,7 +71,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         if card is None:
             raise ToolError(
                 f"unknown card_id {card_id!r}: not returned by a search here in the last "
-                f"{CARD_MAX_AGE.days} days; run search_theorems, search_forums or search_ai_results first"
+                f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_forums or "
+                "search_ai_results first"
             )
         return card
 
@@ -76,15 +84,22 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "Find theorems by meaning. Searches theorem statements in arXiv papers (TheoremSearch) "
             "and Mathlib declarations (LeanSearch) in parallel and returns short cards: statement, "
             "source with theorem number, and verification status. Phrase the query as the statement "
-            "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). Paper cards are "
+            "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). `upstreams` asks "
+            "only the ones named: ['leansearch'] when only Mathlib matters, which is faster, or "
+            "['theoremsearch'] for papers alone. Paper cards are "
             "not linked to Lean names yet: call find_formal with a statement for Lean candidates. "
             "Before citing a card, call verify_source on it. For questions and discussions use "
             "search_forums."
         )
     )
-    async def search_theorems(query: str, limit: int = 5) -> str:
+    async def search_theorems(
+        query: str,
+        limit: int = 5,
+        upstreams: list[Literal["theoremsearch", "leansearch"]] | None = None,
+    ) -> str:
+        adapters = [a for a in THEOREM_UPSTREAMS if not upstreams or a.name in upstreams]
         q = Query(text=query, limit=max(1, min(limit, 10)))
-        result = await search(THEOREM_UPSTREAMS, q, transport, cache)
+        result = await search(adapters, q, transport, cache)
         remember(result.cards)
         return render_search(result)
 
@@ -92,7 +107,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         title="Get card",
         annotations=LOCAL_ONLY,
         description=(
-            "JSON of one card returned earlier by search_theorems, search_forums or "
+            "JSON of one card returned earlier by search_theorems, find_formal, search_forums or "
             "search_ai_results, in this session or an earlier one: provenance of every field, "
             "license and attribution text, verification status, forum answers in full, and for "
             "AI-produced results the producer, pinned commit and what backs the claim. By default "
@@ -153,12 +168,15 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "Candidate Mathlib declarations for a mathematical statement, via LeanSearch. Every "
             "candidate is marked match: candidate, meaning retrieved by similarity and not judged: "
             "it may be more general, a special case, or only related. Do not present one as the "
-            "formal version of the statement without comparing the types."
+            "formal version of the statement without comparing the types. LeanSearch's index can be "
+            "older than Mathlib: to make sure a name is current, pass 'lean:mathlib4/<name>' to "
+            "verify_source."
         )
     )
     async def find_formal(statement: str, limit: int = 5) -> str:
-        candidates, statuses = await _find_formal(statement, transport, max(1, min(limit, 10)), cache)
-        return render_formal(candidates, statuses)
+        candidates, result = await _find_formal(statement, transport, max(1, min(limit, 10)), cache)
+        remember(result.cards)
+        return render_formal(candidates, result.upstreams)
 
     @server.tool(
         title="Search forums",
@@ -209,6 +227,22 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         result = await search(AI_RESULT_UPSTREAMS, q, transport, cache)
         remember(result.cards)
         return render_search(result)
+
+    @server.tool(
+        title="List upstreams",
+        annotations=LOCAL_ONLY,
+        structured_output=False,
+        description=(
+            "The services behind the search tools: what each covers, which tool asks it, its limits, "
+            "terms and known quirks, and how calls to it from this machine went in the last 24 hours "
+            "(how many were answered, and how long they took). It calls none of them. Use it to see whether a "
+            "kind of source is covered at all, or whether a service that just failed keeps failing; "
+            "search_theorems can then leave that one out with `upstreams`. It finds no theorems: use "
+            "the search tools for that."
+        )
+    )
+    def list_upstreams() -> str:
+        return render_upstream_list(None if cache is None else {name: cache.get_calls(name) for name in ADAPTERS})
 
     return server
 

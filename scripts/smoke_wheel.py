@@ -30,7 +30,10 @@ from mcp import Client, StdioServerParameters
 
 import mathcite
 
-TOOLS = {"search_theorems", "get_card", "verify_source", "find_formal", "search_forums", "search_ai_results"}
+TOOLS = {
+    "search_theorems", "get_card", "verify_source", "find_formal", "search_forums", "search_ai_results",
+    "list_upstreams",
+}
 
 
 def check(ok: bool, what: str) -> None:
@@ -80,7 +83,7 @@ async def check_server() -> None:
     async with Client(server, read_timeout_seconds=60) as client:
         tools = {tool.name for tool in (await client.list_tools()).tools}
         diff = f": differs in {sorted(tools ^ TOOLS)}" if tools != TOOLS else ""
-        check(tools == TOOLS, f"the server lists the six tools over stdio{diff}")
+        check(tools == TOOLS, f"the server lists its {len(TOOLS)} tools over stdio{diff}")
 
         result = await client.call_tool("search_ai_results", {"query": "Hirsch conjecture", "limit": 3})
         out = "\n".join(block.text for block in result.content if block.type == "text")

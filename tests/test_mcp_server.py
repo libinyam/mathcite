@@ -16,7 +16,16 @@ import jsonschema
 from mcp import Client
 from mcp.types import CallToolResult
 
-from mathcite.adapters import AI_RESULTS, HEXAGON, LEANSEARCH, THEOREMSEARCH, Query
+from mathcite.adapters import (
+    ADAPTERS,
+    AI_RESULTS,
+    HEXAGON,
+    LEANSEARCH,
+    THEOREM_UPSTREAMS,
+    THEOREMSEARCH,
+    UPSTREAMS_BY_TOOL,
+    Query,
+)
 from mathcite.adapters.stackexchange.adapter import MATHOVERFLOW
 from mathcite.cache import Cache
 from mathcite.http import Fixture, ReplayTransport
@@ -32,12 +41,13 @@ CARD_ID = "arxiv:2509.14676v1#thm-2.4"  # in TheoremSearch's happy fixture; its 
 # What agents rely on: tool names and parameters. A change here breaks clients
 # and agents' habits, so it has to be deliberate.
 TOOLS = {
-    "search_theorems": ({"query", "limit"}, ["query"]),
+    "search_theorems": ({"query", "limit", "upstreams"}, ["query"]),
     "get_card": ({"card_id", "full"}, ["card_id"]),
     "verify_source": ({"card_id"}, ["card_id"]),
     "find_formal": ({"statement", "limit"}, ["statement"]),
     "search_forums": ({"query", "site", "tags", "accepted_only", "limit"}, ["query"]),
     "search_ai_results": ({"query", "limit", "formal_only"}, ["query"]),
+    "list_upstreams": (set(), []),
 }
 
 # How clients show each tool, and whether it asks services on the internet. All
@@ -49,6 +59,7 @@ TITLES = {
     "find_formal": ("Find Lean candidates", True),
     "search_forums": ("Search forums", True),
     "search_ai_results": ("Search AI results", True),
+    "list_upstreams": ("List upstreams", False),
 }
 
 
@@ -92,7 +103,7 @@ def search_theorems(client: Client) -> Awaitable[CallToolResult]:
 # --- the listing ---------------------------------------------------------------
 
 
-def test_the_six_tools_are_listed_with_their_parameters():
+def test_the_tools_are_listed_with_their_parameters():
     async def script(client: Client):
         return client.instructions, (await client.list_tools()).tools
 
@@ -111,6 +122,10 @@ def test_the_six_tools_are_listed_with_their_parameters():
         assert tool.description and len(tool.description) > 100, tool.name
     [forums] = [t for t in tools if t.name == "search_forums"]
     assert forums.input_schema["properties"]["site"]["enum"] == ["both", "mathoverflow", "math.stackexchange"]
+    [theorems] = [t for t in tools if t.name == "search_theorems"]
+    names, null = theorems.input_schema["properties"]["upstreams"]["anyOf"]
+    assert names["items"]["enum"] == [a.name for a in THEOREM_UPSTREAMS]
+    assert null == {"type": "null"}
 
 
 def test_every_tool_has_a_title_and_is_marked_read_only():
@@ -155,6 +170,26 @@ def test_search_theorems_returns_cards_and_the_upstreams_line():
     assert out.endswith("Card JSON: get_card(card_id).")
 
 
+def test_search_theorems_asks_only_the_upstreams_named():
+    # Nothing to replay for TheoremSearch, so asking it would fail the test.
+    transport = ReplayTransport({LEANSEARCH.name: load_fixture(LEANSEARCH, "happy")})
+    result = session(transport)(
+        call("search_theorems", query=THEOREM_QUERY, limit=3, upstreams=["leansearch"])
+    )
+
+    assert not result.is_error
+    assert text(result).startswith("### Lean / Mathlib")
+    [line] = [line for line in text(result).splitlines() if line.startswith("upstreams: ")]
+    assert line.startswith("upstreams: leansearch ok (3 results") and " · " not in line
+
+
+def test_search_theorems_with_an_unknown_upstream_is_an_error_that_lists_the_known_ones():
+    result = session(ReplayTransport({}))(call("search_theorems", query=THEOREM_QUERY, upstreams=["arxiv"]))
+
+    assert result.is_error
+    assert "'theoremsearch' or 'leansearch'" in text(result)
+
+
 def test_a_failing_upstream_is_reported_in_the_answer_not_as_an_error():
     transport = ReplayTransport(
         {
@@ -175,7 +210,7 @@ def test_get_card_on_an_unknown_id_is_an_error_that_says_to_search_first():
 
     assert result.is_error
     assert f"unknown card_id '{CARD_ID}'" in text(result)
-    assert "run search_theorems, search_forums or search_ai_results first" in text(result)
+    assert "run search_theorems, find_formal, search_forums or search_ai_results first" in text(result)
 
 
 def test_get_card_returns_a_card_in_the_published_format():
@@ -256,6 +291,42 @@ def test_find_formal_marks_every_lean_name_as_a_candidate():
     assert "upstreams: leansearch ok (3 results" in out
 
 
+def test_find_formal_without_candidates_says_only_which_upstream_failed():
+    fixture = load_fixture(LEANSEARCH, "synthetic-timeout")
+    transport = ReplayTransport({LEANSEARCH.name: fixture})
+
+    out = text(session(transport)(call("find_formal", statement=fixture.query["text"], limit=3)))
+
+    assert out == (
+        "No Lean candidates found.\n\n---\n\nupstreams: leansearch timeout (no answer within 20 s)"
+    )
+
+
+def test_a_name_from_find_formal_can_be_verified_as_the_answer_says():
+    # An agent asked to "make sure the name is in current Mathlib" had no card to check (2026-12-12).
+    fixture = load_fixture(LEANSEARCH, "happy")
+    transport = ReplayTransport(
+        {
+            LEANSEARCH.name: fixture,
+            "mathlib-docs": Fixture.load(VERIFY_FIXTURES / "mathlib-theorem.json"),
+        }
+    )
+
+    async def script(client: Client):
+        found = await client.call_tool("find_formal", {"statement": fixture.query["text"], "limit": 3})
+        [card_id] = re.findall(r'verify_source\("([^"]+)"\)', text(found))
+        names = re.findall(r"^\*\*\[\d\] `([^`]+)`", text(found), re.MULTILINE)
+        assert card_id == f"lean:mathlib4/{names[0]}"
+        return await client.call_tool(
+            "verify_source", {"card_id": "lean:mathlib4/ContractingWith.fixedPoint_unique"}
+        )
+
+    checked = session(transport)(script)
+
+    assert not checked.is_error
+    assert "- verified: source passed" in text(checked)
+
+
 def test_search_forums_on_one_site_asks_only_that_site():
     fixture = load_fixture(MATHOVERFLOW, "happy")
     transport = ReplayTransport({MATHOVERFLOW.name: fixture})
@@ -298,6 +369,51 @@ def test_search_ai_results_with_formal_only_drops_paper_only_hexagon_hits():
     assert "backed by: paper" not in out
     # Not "0 results" alone: this work's author links Lean proofs, but only in free text.
     assert re.search(r"hexagon ok \(0 results, [\d.]+ s; 1 more not marked as formally proven\)", out)
+
+
+# --- list_upstreams --------------------------------------------------------------
+
+
+def test_list_upstreams_says_what_each_covers_and_which_tool_asks_it():
+    result = session(ReplayTransport({}))(call("list_upstreams"))
+
+    assert not result.is_error
+    out = text(result)
+    assert set(UPSTREAMS_BY_TOOL) <= set(TOOLS)
+    for adapter in ADAPTERS.values():
+        tools = [tool for tool, asked in UPSTREAMS_BY_TOOL.items() if adapter in asked]
+        assert tools, f"no tool asks {adapter.name}"
+        assert f"**{adapter.name}** · asked by {', '.join(tools)} · covers " in out
+        assert adapter.summary in out and adapter.terms in out
+    assert "No upstream covers these source types: journal, textbook, notes." in out
+    # No cache in this session, so nothing remembers how calls went, and it says so.
+    assert "lately is not known: the cache that remembers them is off" in out
+    assert "calls answered" not in out
+
+
+def test_list_upstreams_says_how_calls_went_lately(tmp_path):
+    transport = ReplayTransport(
+        {
+            THEOREMSEARCH.name: load_fixture(THEOREMSEARCH, "synthetic-rate-limited"),
+            LEANSEARCH.name: load_fixture(LEANSEARCH, "happy"),
+        }
+    )
+
+    async def script(client: Client):
+        await search_theorems(client)
+        return await client.call_tool("list_upstreams", {})
+
+    out = text(session(transport, Cache(tmp_path / "cache.sqlite3"))(script))
+    lately = {
+        block.split("**")[1]: next(line for line in block.splitlines() if line.startswith("- lately: "))
+        for block in out.split("\n\n")
+        if block.startswith("**")
+    }
+
+    assert lately["leansearch"].startswith("- lately: 1 of 1 calls answered in the last 24 hours, typically in ")
+    assert re.search(r"0 of 1 calls answered .*; the last one, .* UTC, ended in rate_limited$", lately["theoremsearch"])
+    assert lately["mathoverflow"] == "- lately: not known: this machine has not called it in the last 24 hours"
+    assert lately["ai_results"] == "- lately: always there; it reads a file in the package"
 
 
 # --- across sessions -----------------------------------------------------------

@@ -18,18 +18,19 @@ mathcite answers with cards: a statement, where it is stated, and what has been 
 | what AI systems have recently claimed | `search_ai_results` | a short name or phrase, such as "Hirsch conjecture" |
 | a card checked against its source | `verify_source` | its `card_id` |
 | attribution, license, forum answers in full | `get_card` | its `card_id` |
+| what the services behind this cover, and how they are doing | `list_upstreams` | nothing |
 
-If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete. Finding nothing never shows that a result is new or false.
+If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
 
 ## From a question to a citation
 
 1. Search, and read the whole statement of each candidate. `[incomplete: …]` marks a cut and says where the rest is.
 2. Compare its hypotheses with the ones you need, one by one. mathcite does not check them, and a condition set elsewhere in the paper ("all rings are commutative") is not on the card.
-3. Run `verify_source` on the cards you will cite, and only on those: arXiv asks for 15 seconds between requests. It needs a card, so for a name from `find_formal` run `search_theorems` with that name first.
+3. Run `verify_source` on the cards you will cite, and only on those: arXiv asks for 15 seconds between requests. For a name from `find_formal`, the `card_id` is `lean:mathlib4/<name>`.
 4. Read the `source check` line (next section) and cite what it supports.
 5. Give what the card gives: authors, title, arXiv id with its version, theorem number, link; for Mathlib, the full name and the link. A field the card leaves empty is one mathcite does not know, such as the license of an arXiv paper. Look it up or say it is unknown; do not fill it from memory.
 
-`find_formal` marks every name `candidate`: similar, not judged. Compare the types before you call one the formal version of a statement.
+`find_formal` marks every name `candidate`: similar, not judged. Compare the types before you call one the formal version of a statement. The index behind it can be older than Mathlib, so only a passed check shows that a name is current.
 
 ## What a source check tells you
 
