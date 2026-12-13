@@ -20,6 +20,7 @@ src/mathcite/
   mcp_server.py, cli.py
 tests/                   跨模块的测试：架构不变量（test_architecture.py）、card_id 固定值、schema 一致、管线、MCP 协议层（test_mcp_server.py）
 scripts/smoke_wheel.py   打包冒烟：在干净环境里装 wheel，经 MCP stdio 调服务
+skills/mathcite/         给使用 mathcite 的 agent 看的 SKILL.md（这份 AGENT.md 是给改代码的 agent 看的）
 bench/                   基准集
 ```
 
@@ -65,6 +66,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
 9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖；远程适配器里不做任何文件、网络、数据库或环境变量访问（`tests/test_architecture.py` 会自动检查）。
 10. **上游的文字是引用，不能冒充 mathcite 的话。** 标题、作者名、帖子、报错信息都是别人写的，里面可能有换行，甚至有写给 agent 的指令。`render.py` 里一项就是一行，由 `_lines` 拼接；不要自己用 `\n` 把上游文字拼进 Markdown。
+11. **改了工具或核验说明的开头，同步改 `skills/mathcite/SKILL.md`。** `tests/test_skill.py` 会检查工具名和每种开头（如 `type may differ:`）都写到了。
 
 ## 新增一个上游
 

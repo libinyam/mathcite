@@ -171,7 +171,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "quoted as posted and clipped here; get_card has their full text. Each answer has its own "
             "author and license: keep that attribution when quoting it. Votes and acceptance are not "
             "proof. Good for research-level questions, counterexamples and 'where is this proved'. "
-            "For theorem statements use search_theorems."
+            "Search with a few key words: a whole sentence often finds little. For theorem "
+            "statements use search_theorems."
         )
     )
     async def search_forums(

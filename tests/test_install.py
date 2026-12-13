@@ -1,4 +1,4 @@
-"""The ways to start the server that the README and .mcp.json give agree with each other.
+"""The ways to start the server that the README, .mcp.json and the skill give agree with each other.
 
 That the command itself works is checked by hand (uvx from GitHub, cold and warm, 2026-12-09)
 and, for the installed package started as `python -m mathcite.mcp_server`, by
@@ -23,10 +23,13 @@ def test_mcp_json_starts_the_server_through_uvx():
     assert [servers["mathcite"]["command"], *servers["mathcite"]["args"]] == UVX
 
 
-def test_the_readme_gives_the_same_command():
+def test_the_readme_and_the_skill_give_the_same_command():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    skill = (ROOT / "skills" / "mathcite" / "SKILL.md").read_text(encoding="utf-8")
 
-    assert f"claude mcp add --scope user mathcite -- {shlex.join(UVX)}" in readme
+    for text in (readme, skill):
+        assert f"claude mcp add --scope user mathcite -- {shlex.join(UVX)}\n" in text
+        assert f"codex mcp add mathcite -- {shlex.join(UVX)}\n" in text
     # The CLI and the warm-up line use the same source.
     assert f"{shlex.join(UVX[:4])} -m mathcite search" in readme
     assert f"{shlex.join(UVX[:4])} -m mathcite upstreams" in readme

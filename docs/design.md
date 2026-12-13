@@ -121,6 +121,12 @@ flowchart TD
 
 工具描述按 monid 的写法：写清这个工具做什么、不做什么、不合适时改用哪个。agent 选工具全看这段文字。
 
+完整的用法另写成一份 skill：`skills/mathcite/SKILL.md`（#10，2026-12-12），讲先搜、再核验、最后引用的顺序，每种核验结果该怎么办，以及论坛和 AI 结果怎么署名。
+
+- **工具描述没有因此缩短。** 原计划把核验结果的说明挪进 skill，省下每次对话的上下文。按 Claude Code 的文档，它现在开场只加载工具名和 server 的 `INSTRUCTIONS`，描述用到时才加载，省不了多少；而且实测两次真实对话，有一次 agent 没加载 skill，全靠工具描述做对了。
+- **位置：** 仓库根目录的 `skills/` 是插件的标准位置，以后加插件清单（#11）就能和 server 一起装上。在那之前要手动复制。
+- **以后可以让 server 自己带上 skill：** MCP 有了 Skills 扩展，Claude Code 从 2.1.331 起支持（公测）。Python SDK 的实现 2026-10-11 才合进 main，最新的正式版 2.3.0 里没有，等它发版再接。
+
 **几处关键做法**
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
@@ -390,6 +396,7 @@ mathcite/
     cli.py                   # search / record / upstreams / export-schema / ingest-ai-results
   schema/theorem-card-v0.1.json
   tests/                     # card_id 钉死、schema 一致、管线
+  skills/mathcite/SKILL.md   # 给使用 mathcite 的 agent
   bench/                     # 基准集和评测脚本
   .github/workflows/         # ci.yml（回放）、drift.yml（每周实时）
   docs/design.md             # 本文档
