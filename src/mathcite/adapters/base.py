@@ -29,13 +29,14 @@ if TYPE_CHECKING:
 
 DAY = 24 * 3600.0
 LAST_CALLS = 5  # how far back to look when an upstream fails
+DEFAULT_LIMIT = 3  # results per upstream; what 3 instead of 5 loses is in docs/design.md (默认条数)
 
 
 class Query(BaseModel):
     """What the pipeline asks every upstream. Adapters ignore the parts they cannot use."""
 
     text: str
-    limit: int = Field(5, ge=1, le=20)
+    limit: int = Field(DEFAULT_LIMIT, ge=1, le=20)
     tags: list[str] = Field(default_factory=list)
     accepted_only: bool = False
     formal_only: bool = False  # AI-result sources: only results the producer backs with Lean

@@ -17,6 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from .adapters import ADAPTERS, AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .adapters.base import DEFAULT_LIMIT
 from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport, Transport
 from .pipeline import find_formal as _find_formal
@@ -84,9 +85,10 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "Find theorems by meaning. Searches theorem statements in arXiv papers (TheoremSearch) "
             "and Mathlib declarations (LeanSearch) in parallel and returns short cards: statement, "
             "source with theorem number, and verification status. Phrase the query as the statement "
-            "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). `upstreams` asks "
-            "only the ones named: ['leansearch'] when only Mathlib matters, which is faster, or "
-            "['theoremsearch'] for papers alone. Paper cards are "
+            "you are looking for, in words or LaTeX. `limit` is the number of results per upstream: 3 "
+            "by default, at most 10; raise it when nothing fits. `upstreams` asks only the ones named: "
+            "['leansearch'] when only Mathlib matters, which is faster, or ['theoremsearch'] for papers "
+            "alone. Paper cards are "
             "not linked to Lean names yet: call find_formal with a statement for Lean candidates. "
             "Before citing a card, call verify_source on it. For questions and discussions use "
             "search_forums."
@@ -94,7 +96,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
     )
     async def search_theorems(
         query: str,
-        limit: int = 5,
+        limit: int = DEFAULT_LIMIT,
         upstreams: list[Literal["theoremsearch", "leansearch"]] | None = None,
     ) -> str:
         adapters = [a for a in THEOREM_UPSTREAMS if not upstreams or a.name in upstreams]
@@ -170,7 +172,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "it may be more general, a special case, or only related. Do not present one as the "
             "formal version of the statement without comparing the types. LeanSearch's index can be "
             "older than Mathlib: to make sure a name is current, pass 'lean:mathlib4/<name>' to "
-            "verify_source."
+            "verify_source. `limit` is the number of candidates: 5 by default, at most 10."
         )
     )
     async def find_formal(statement: str, limit: int = 5) -> str:
@@ -189,7 +191,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "quoted as posted and clipped here; get_card has their full text. Each answer has its own "
             "author and license: keep that attribution when quoting it. Votes and acceptance are not "
             "proof. Good for research-level questions, counterexamples and 'where is this proved'. "
-            "Search with a few key words: a whole sentence often finds little. For theorem "
+            "Search with a few key words: a whole sentence often finds little. `limit` is the number "
+            "of questions per site: 3 by default, at most 10; raise it when nothing fits. For theorem "
             "statements use search_theorems."
         )
     )
@@ -198,7 +201,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         site: Literal["both", "mathoverflow", "math.stackexchange"] = "both",
         tags: list[str] | None = None,
         accepted_only: bool = False,
-        limit: int = 5,
+        limit: int = DEFAULT_LIMIT,
     ) -> str:
         adapters = list(FORUM_UPSTREAMS.values()) if site == "both" else [FORUM_UPSTREAMS[site]]
         q = Query(text=query, limit=max(1, min(limit, 10)), tags=tags or [], accepted_only=accepted_only)
@@ -219,10 +222,13 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "does not build the proofs itself. These results are recent and mostly unrefereed: present "
             "them as claims with their producer, never as established theorems. `formal_only` keeps "
             "results marked as Lean-backed; Hexagon's search marks none. Use short key phrases "
-            "('Hirsch conjecture', 'zeta zeros'). For established results use search_theorems."
+            "('Hirsch conjecture', 'zeta zeros'). `limit` is the number of results per upstream: 3 by "
+            "default, at most 10. For established results use search_theorems."
         )
     )
-    async def search_ai_results(query: str, limit: int = 5, formal_only: bool = False) -> str:
+    async def search_ai_results(
+        query: str, limit: int = DEFAULT_LIMIT, formal_only: bool = False
+    ) -> str:
         q = Query(text=query, limit=max(1, min(limit, 10)), formal_only=formal_only)
         result = await search(AI_RESULT_UPSTREAMS, q, transport, cache)
         remember(result.cards)
