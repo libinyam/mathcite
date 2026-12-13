@@ -35,11 +35,14 @@ def test_the_frontmatter_follows_the_agent_skills_format():
         assert ": " not in value and " #" not in value
 
 
-def test_the_skill_names_every_tool_and_no_other():
-    tools = {tool.name for tool in asyncio.run(build_server(ReplayTransport({}), None).list_tools())}
-    named = set(re.findall(r"`((?:search|find|get|verify)_[a-z_]+)`", TEXT))
+def test_the_skill_names_every_tool_and_none_that_does_not_exist():
+    tools = asyncio.run(build_server(ReplayTransport({}), None).list_tools())
+    names = {tool.name for tool in tools}
+    parameters = {parameter for tool in tools for parameter in tool.input_schema["properties"]}
+    mentioned = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", TEXT))  # `search_theorems`, `card_id`
 
-    assert named == tools
+    assert names - mentioned == set()
+    assert mentioned - names - parameters == set()
 
 
 def findings() -> set[str]:
