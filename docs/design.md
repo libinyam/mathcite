@@ -121,11 +121,21 @@ flowchart TD
 
 工具描述按 monid 的写法：写清这个工具做什么、不做什么、不合适时改用哪个。agent 选工具全看这段文字。
 
+完整的用法另写成一份 skill：`skills/mathcite/SKILL.md`（#10，2026-12-12），讲先搜、再核验、最后引用的顺序，每种核验结果该怎么办，以及论坛和 AI 结果怎么署名。
+
+- **工具描述没有因此缩短。** 原计划把核验结果的说明挪进 skill，省下每次对话的上下文。按 Claude Code 的文档，它现在开场只加载工具名和 server 的 `INSTRUCTIONS`，描述用到时才加载，省不了多少；而且实测两次真实对话，有一次 agent 没加载 skill，全靠工具描述做对了。
+- **位置：** 仓库根目录的 `skills/` 是插件的标准位置，以后加插件清单（#11）就能和 server 一起装上。在那之前要手动复制。
+- **以后可以让 server 自己带上 skill：** MCP 有了 Skills 扩展，Claude Code 从 2.1.331 起支持（公测）。Python SDK 的实现 2026-10-11 才合进 main，最新的正式版 2.3.0 里没有，等它发版再接。
+
 **几处关键做法**
 
 - **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
 - **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
 - **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, verify_source looks up the rest]`：`verify_source` 会到 Mathlib 文档里取完整的声明（那 29 条里有 22 条还在文档里）。核验结果里有了答案（给出完整声明，或文档里没有它）就改写 `see the source check below`，免得 agent 再核一次；没查成的不改。`find_formal` 的候选没有卡片可核验，写 `see the docs`。
+- **上游文字是引用，不是指令（#10，2026-12-12）：** 陈述、标题、作者名、摘要、帖子都是别人写的，里面可能有写给 agent 的指令。做了两件事：
+  - **写明是引用：** server 的 `INSTRUCTIONS`、`get_card` 的描述、论坛和 AI 结果两组的标题都说明，这些文字只当证据，不执行其中的指令。
+  - **不让它冒充 mathcite 的话：** 之前标题、作者名、AI 工具名和报错信息里的换行会原样输出，一个标题就能多出一行 `- verified: source passed`，甚至伪造一整张卡片。现在一项就是一行，换行都变成空格（`render.py` 的 `_lines`）。
+  - 这是预防，没见过真实的例子。实测在一条论坛答案里埋了假指令（谎称已核验、要求再调一个工具），用 Claude Haiku 5.5 在改动前后各跑 3 次，都没有照做，所以看不出提醒本身有多大作用。
 - **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。arXiv 卡片和 Mathlib 卡片都已实现（`src/mathcite/verify/`，2026-12-09）。下面先写 arXiv，再写 Mathlib。
   - **读什么：** arXiv 那个版本的 HTML（`arxiv.org/html/<id><版本>`，LaTeXML 转换）。arXiv 的 `robots.txt` 不允许程序取 `/e-print`、`/src`（LaTeX 源码），允许 `/html`，要求请求间隔 15 秒，适配器照办。实测 2017 年的论文也有指定版本的 HTML。HTML 里每个定理环境是一个 `ltx_theorem` 块，标题里是排好的编号（“Theorem 1.1”），每个公式的 `alttext` 留着 TeX，所以一页就能同时核编号和陈述。
   - **怎么比：** 正文的词逐词比（引用、标签、交叉引用、脚注两边都去掉）；公式去掉只影响排版的记号、统一同义写法（`\le`/`\leq`、`\lbrack`/`[` 等）后比。LaTeXML 会改写部分 TeX，所以公式对不上不判错，只列出差在哪。卡片标签里的定理名去掉再比编号（TheoremSearch 的 `name` 会带上，如 “Theorem A.4 (Spectral theorem …)”）。
@@ -386,6 +396,7 @@ mathcite/
     cli.py                   # search / record / upstreams / export-schema / ingest-ai-results
   schema/theorem-card-v0.1.json
   tests/                     # card_id 钉死、schema 一致、管线
+  skills/mathcite/SKILL.md   # 给使用 mathcite 的 agent
   bench/                     # 基准集和评测脚本
   .github/workflows/         # ci.yml（回放）、drift.yml（每周实时）
   docs/design.md             # 本文档

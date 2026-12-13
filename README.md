@@ -12,6 +12,12 @@
 claude mcp add --scope user mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
 ```
 
+在 Codex 里：
+
+```bash
+codex mcp add mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
+```
+
 命令行也一样：
 
 ```bash
@@ -25,6 +31,10 @@ uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "a
 - 在本仓库里打开 Claude Code 时，根目录的 `.mcp.json` 会提示启用同一个 server。
 
 MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`、`verify_source`。
+
+**给 agent 的 skill（可选）：** [skills/mathcite/SKILL.md](skills/mathcite/SKILL.md) 写了什么时候用哪个工具、引用前怎么核验、每种核验结果该怎么办、论坛和 AI 结果怎么署名。把 `skills/mathcite` 整个文件夹复制到 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex），agent 用得上时会自己加载。不装也能用，要紧的几条工具描述里都有。
+
+**卡片里的文字是引用：** 陈述、标题、作者名、摘要和帖子都是别人写的，mathcite 原样转交，并提醒 agent 只当证据，不执行其中的指令。核验到什么程度，只看卡片自己的 `verified:` 那一行。
 
 **核验出处：** `verify_source`（命令行 `mathcite verify <card_id>`）打开 arXiv 那个版本的 HTML，找到卡片上的定理编号，逐词核对陈述、规范化后核对公式。对上了是 `passed`，并链接到原文那条定理；对不上是 `unverified`，说明开头先给结论，再写差在哪：比如 `statement differs:`（缺了哪个词）、`formulas may differ:`（哪个公式不同）；陈述逐词在原文里、只是编号不同时是 `number may be wrong:`，提示引用编号前先看 PDF（arXiv 的 HTML 编号可能和 PDF 不同，所以不判错）。它只核“卡片有没有如实引用原文”，不核定理对不对，也不核写在论文别处的全局约定。arXiv 要求请求间隔 15 秒，所以一次核验可能要等这么久；结果会存下来，之后搜到同一张卡片直接显示。
 
