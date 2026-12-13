@@ -16,7 +16,7 @@ import jsonschema
 from mcp import Client
 from mcp.types import CallToolResult
 
-from mathcite.adapters import AI_RESULTS, HEXAGON, LEANSEARCH, THEOREMSEARCH, Query
+from mathcite.adapters import AI_RESULTS, HEXAGON, LEANSEARCH, THEOREM_UPSTREAMS, THEOREMSEARCH, Query
 from mathcite.adapters.stackexchange.adapter import MATHOVERFLOW
 from mathcite.cache import Cache
 from mathcite.http import Fixture, ReplayTransport
@@ -32,7 +32,7 @@ CARD_ID = "arxiv:2509.14676v1#thm-2.4"  # in TheoremSearch's happy fixture; its 
 # What agents rely on: tool names and parameters. A change here breaks clients
 # and agents' habits, so it has to be deliberate.
 TOOLS = {
-    "search_theorems": ({"query", "limit"}, ["query"]),
+    "search_theorems": ({"query", "limit", "upstreams"}, ["query"]),
     "get_card": ({"card_id", "full"}, ["card_id"]),
     "verify_source": ({"card_id"}, ["card_id"]),
     "find_formal": ({"statement", "limit"}, ["statement"]),
@@ -111,6 +111,10 @@ def test_the_six_tools_are_listed_with_their_parameters():
         assert tool.description and len(tool.description) > 100, tool.name
     [forums] = [t for t in tools if t.name == "search_forums"]
     assert forums.input_schema["properties"]["site"]["enum"] == ["both", "mathoverflow", "math.stackexchange"]
+    [theorems] = [t for t in tools if t.name == "search_theorems"]
+    names, null = theorems.input_schema["properties"]["upstreams"]["anyOf"]
+    assert names["items"]["enum"] == [a.name for a in THEOREM_UPSTREAMS]
+    assert null == {"type": "null"}
 
 
 def test_every_tool_has_a_title_and_is_marked_read_only():
@@ -153,6 +157,26 @@ def test_search_theorems_returns_cards_and_the_upstreams_line():
     assert "upstreams: theoremsearch ok (3 results" in out
     assert "leansearch ok (3 results" in out
     assert out.endswith("Card JSON: get_card(card_id).")
+
+
+def test_search_theorems_asks_only_the_upstreams_named():
+    # Nothing to replay for TheoremSearch, so asking it would fail the test.
+    transport = ReplayTransport({LEANSEARCH.name: load_fixture(LEANSEARCH, "happy")})
+    result = session(transport)(
+        call("search_theorems", query=THEOREM_QUERY, limit=3, upstreams=["leansearch"])
+    )
+
+    assert not result.is_error
+    assert text(result).startswith("### Lean / Mathlib")
+    [line] = [line for line in text(result).splitlines() if line.startswith("upstreams: ")]
+    assert line.startswith("upstreams: leansearch ok (3 results") and " · " not in line
+
+
+def test_search_theorems_with_an_unknown_upstream_is_an_error_that_lists_the_known_ones():
+    result = session(ReplayTransport({}))(call("search_theorems", query=THEOREM_QUERY, upstreams=["arxiv"]))
+
+    assert result.is_error
+    assert "'theoremsearch' or 'leansearch'" in text(result)
 
 
 def test_a_failing_upstream_is_reported_in_the_answer_not_as_an_error():

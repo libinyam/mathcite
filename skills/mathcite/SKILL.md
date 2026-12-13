@@ -25,7 +25,7 @@ If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (at mo
 
 1. Search, and read the whole statement of each candidate. `[incomplete: …]` marks a cut and says where the rest is.
 2. Compare its hypotheses with the ones you need, one by one. mathcite does not check them, and a condition set elsewhere in the paper ("all rings are commutative") is not on the card.
-3. Run `verify_source` on the cards you will cite, and only on those: arXiv asks for 15 seconds between requests. It needs a card, so for a name from `find_formal` run `search_theorems` with that name first.
+3. Run `verify_source` on the cards you will cite, and only on those: arXiv asks for 15 seconds between requests. It needs a card, so for a name from `find_formal` first run `search_theorems` with that name and `upstreams` set to `["leansearch"]`.
 4. Read the `source check` line (next section) and cite what it supports.
 5. Give what the card gives: authors, title, arXiv id with its version, theorem number, link; for Mathlib, the full name and the link. A field the card leaves empty is one mathcite does not know, such as the license of an arXiv paper. Look it up or say it is unknown; do not fill it from memory.
 

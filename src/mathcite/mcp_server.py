@@ -76,15 +76,22 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "Find theorems by meaning. Searches theorem statements in arXiv papers (TheoremSearch) "
             "and Mathlib declarations (LeanSearch) in parallel and returns short cards: statement, "
             "source with theorem number, and verification status. Phrase the query as the statement "
-            "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). Paper cards are "
+            "you are looking for, in words or LaTeX. `limit` is per upstream (1-10). `upstreams` asks "
+            "only the ones named: ['leansearch'] when only Mathlib matters, which is faster, or "
+            "['theoremsearch'] for papers alone. Paper cards are "
             "not linked to Lean names yet: call find_formal with a statement for Lean candidates. "
             "Before citing a card, call verify_source on it. For questions and discussions use "
             "search_forums."
         )
     )
-    async def search_theorems(query: str, limit: int = 5) -> str:
+    async def search_theorems(
+        query: str,
+        limit: int = 5,
+        upstreams: list[Literal["theoremsearch", "leansearch"]] | None = None,
+    ) -> str:
+        adapters = [a for a in THEOREM_UPSTREAMS if not upstreams or a.name in upstreams]
         q = Query(text=query, limit=max(1, min(limit, 10)))
-        result = await search(THEOREM_UPSTREAMS, q, transport, cache)
+        result = await search(adapters, q, transport, cache)
         remember(result.cards)
         return render_search(result)
 
