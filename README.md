@@ -30,7 +30,7 @@ uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "a
 - **为什么写 `python -m`：** 包里也有 `mathcite-mcp` 命令，但在 Windows 上它是一个没有签名的 `.exe`，开着“智能应用控制”时会被拦下（本机实测 os error 4551）。`python -m` 用的是有签名的 Python，各平台都能用。
 - 在本仓库里打开 Claude Code 时，根目录的 `.mcp.json` 会提示启用同一个 server。
 
-MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`、`verify_source`。
+MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、`search_ai_results`、`verify_source`、`list_upstreams`。
 
 **给 agent 的 skill（可选）：** [skills/mathcite/SKILL.md](skills/mathcite/SKILL.md) 写了什么时候用哪个工具、引用前怎么核验、每种核验结果该怎么办、论坛和 AI 结果怎么署名。把 `skills/mathcite` 整个文件夹复制到 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex），agent 用得上时会自己加载。不装也能用，要紧的几条工具描述里都有。
 
@@ -41,6 +41,8 @@ MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_forums`、
 Lean 卡片的 `verify_source` 打开 Mathlib 文档里那个模块的页面，找到声明，把卡片上的类型和文档里的逐个参数比（只是写法不同的地方，比如名字、`∀` 和参数写在冒号前，会先规范化；放过的打印差别写进说明）。找到且类型相同是 `passed`，链接到生成文档的那个 commit 的源码；类型不同是 `type may differ:`，写出第一处不同，引用时以文档为准；`not compared:` 是没有比（卡片的类型被 LeanSearch 截断了，或者它是结构的字段），后面给出文档里的写法，引用它；`not found:` 说明这个名字在当前 Mathlib 里找不到了（改名、挪走或删了）。文档跟着 Mathlib 更新，所以这类结果只保留 7 天。
 
 **缓存：** 上游的响应和卡片存在本地 SQLite 里（Windows 是 `%LOCALAPPDATA%\mathcite\cache.sqlite3`，Linux 是 `~/.cache/mathcite/`，macOS 是 `~/Library/Caches/mathcite/`）。同一个查询在有效期内（论文和 Mathlib 7 天，其余 1 天）直接用缓存；上游挂掉时退回到 30 天内的旧结果，并写明是哪天取的；`get_card` 能打开 180 天内搜到过的卡片。`mathcite cache` 看占用，`mathcite cache --clear` 清空，`--no-cache` 单次不用；设 `MATHCITE_CACHE=off` 关掉，或设成一个文件路径换位置。
+
+**上游情况：** `list_upstreams`（命令行 `mathcite upstreams -v`）列出每家上游覆盖什么、限速、条款和已知的坑，以及本机最近 24 小时的调用情况：答上几次、通常多久、最慢多久。某家连续失败时，搜索结果末尾的 `upstreams:` 一行会写明最近几次里失败了几次；`search_theorems` 可以用 `upstreams` 参数只问其中一家，比如只查 Mathlib 时不用等 TheoremSearch。
 
 `search_ai_results` 搜 AI 做出的新结果，和已有定理分开列。每张卡片写明生产方、固定的 commit，以及支撑程度：`formal`（生产方公开了 Lean 证明）、`paper`（只有论文）或 `claim`。这是生产方自己的说法：mathcite 不自己编译 Lean，只记录上游的验证。详见 [docs/design.md](docs/design.md#ai-产出的结果)。
 

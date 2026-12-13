@@ -11,7 +11,7 @@ src/mathcite/
   schema.py              卡片格式（唯一定义处），导出到 schema/theorem-card-v0.1.json
   ids.py                 card_id 和硬标识去重键
   http.py                请求/响应、三种传输：live、recording、replay
-  cache.py               本地 SQLite 缓存：上游响应和卡片
+  cache.py               本地 SQLite 缓存：上游响应、卡片和最近一天的调用记录
   adapters/base.py       适配器约定 + 通用执行函数 run_adapter（缓存也在这里接入）
   adapters/<name>/       每个上游一个目录：adapter.py、fixtures/、test_adapter.py
   pipeline/              并发查询、合并成卡片
@@ -48,7 +48,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 
 - `build_request(query) -> HttpRequest`：不做 IO。
 - `to_records(body, fetched_at) -> list[SourceRecord]`：不做 IO，只读解析好的响应。
-- 声明部分：`summary`（一行）、`description`、`docs_url`、`covers`、`terms`、`timeout_s`、`rate_limit`、`auth`、`notes`、`cache_ttl_s`（缓存多久内不再问上游，默认 1 天；上游内容变得慢、查一次又贵的可以调长）。
+- 声明部分：`summary`（一行）、`description`、`docs_url`、`covers`、`terms`、`timeout_s`、`rate_limit`、`auth`、`notes`、`cache_ttl_s`（缓存多久内不再问上游，默认 1 天；上游内容变得慢、查一次又贵的可以调长）。其中 `summary`、`covers`、`terms`、`rate_limit`、`notes`、`docs_url` 会经 `list_upstreams` 原样给 agent 看，所以只和开发有关的事（比如 fixture 怎么录的）写进模块的 docstring，不写进 `notes`。
 
 限速、凭证、超时、缓存，以及把失败转成 `UpstreamStatus`，都由 `run_adapter` 和 `http.py` 统一处理，适配器里不要写这些。测试和 `record` 不经过缓存。
 
@@ -71,7 +71,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 ## 新增一个上游
 
 1. 复制 `adapters/theoremsearch/` 为 `adapters/<name>/`，改写 `adapter.py`。
-2. 在 `adapters/__init__.py` 的 `ADAPTERS` 里注册。
+2. 在 `adapters/__init__.py` 的 `ADAPTERS` 里注册，并加进问它的那个工具（`THEOREM_UPSTREAMS` 等；`search_theorems` 的 `upstreams` 参数列着名字，也要加）。
 3. 用 `record` 录一个真实的 `happy` fixture，保持结果少（`--limit 2` 或 3）。
 4. 再写一个出错场景。真实错误录不到时，手写一个，文件名加 `synthetic-` 前缀，`"synthetic": true`，请求部分从 happy 复制。
 5. 写 `test_adapter.py`：回放 happy 检查关键字段；回放出错场景检查状态；再加一个 `@pytest.mark.live` 的实时测试。

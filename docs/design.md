@@ -109,11 +109,12 @@ flowchart TD
 
 | 工具 | 输入 | 返回 |
 | --- | --- | --- |
-| `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数 | 3 到 10 张压缩卡片，按相关度排 |
+| `search_theorems` | 自然语言或 LaTeX，可选领域、来源类型、条数、只问哪几家（`upstreams`） | 3 到 10 张压缩卡片，按相关度排 |
 | `get_card` | `card_id`，可选 `full` | 卡片 JSON。默认 `formal` 最多列前 5 项、不带类型签名，列不全时 `formal_total` 写总数；`full=true` 全列并带签名（#17：一张 AI 卡从约 5100 降到约 1800 tokens） |
 | `find_formal` | 一段陈述 | 候选 Lean 声明；MVP 一律标 `candidate`，判断对应程度放到 v0.2 |
 | `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号；Lean 卡片到当前 Mathlib 文档里找声明、核对类型。结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
 | `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题、最多两个答案（先放被采纳的，再按票数）、链接、作者署名；每个答案原文照录，单独署名和许可。提到的定理链到定理卡片（还没做） |
+| `list_upstreams` | 无 | 每家上游覆盖什么、哪个工具问它、限速、条款和已知的坑，以及本机最近 24 小时的调用情况；不联网（#9） |
 | `search_lean` | Lean 类型或表达式模式 | 直接转给 Loogle 的结果，包成卡片 |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
 
@@ -163,6 +164,7 @@ flowchart TD
   - 有效期内直接用缓存，不问上游：默认 1 天，TheoremSearch 和 LeanSearch 7 天（索引变得慢，TheoremSearch 一次要约 10 秒）。实测同一个查询从 11 秒降到 0.4 秒。
   - 过了有效期的响应再留 30 天，只作降级：上游超时、限流或报错时，拿它顶上，状态里照实写上游的故障，并写明这批结果是哪天取的（`UpstreamStatus.cached_at`）。卡片的 `provenance` 时间始终是上游当初给出的时间，不是读缓存的时间。
   - 卡片按 `card_id` 存 180 天，`get_card` 能打开之前会话里出现过的卡片。
+  - 另记每次真正发出去的请求：上游、结果、耗时、剩余额度，只留 1 天（#9，2026-12-12）。用缓存答的和本地来源不算。用在两处：`list_upstreams` 显示最近 24 小时答上几次、通常多久、最慢多久；上游又一次失败时，`upstreams:` 那一行写明 “3 of its last 5 calls failed”，agent 就知道重试多半没用，可以用 `upstreams` 参数先跳过它。不报 p95：一台机器一天只有几次到几十次调用，p95 基本就是最慢的那次。关掉缓存就没有这份记录，工具会照实说不知道。
   - 缓存坏了、打不开、写不进，都只当没命中，记一条警告，搜索照常进行。缓存里没有凭证：键由请求生成，key 只在传输层发送时才加上。
   - 位置按系统（Windows 是 `%LOCALAPPDATA%\mathcite\cache.sqlite3`，Linux 是 `~/.cache/mathcite/`，macOS 是 `~/Library/Caches/mathcite/`）；`MATHCITE_CACHE` 可以换路径，设成 `off` 就关掉。`mathcite cache` 看占用，`mathcite cache --clear` 清空，`mathcite search --no-cache` 单次不用缓存。
 
@@ -302,7 +304,7 @@ ADAPTER = Adapter(
 
 **测试和漂移检查分开（参考 monid）：** 一类问题是“我们的代码对不对”，另一类是“上游有没有变”，两者分开跑，免得上游一改接口，就被误当成我们的 bug。
 
-- **CI（`ci.yml`，每次提交）：** 只回放 fixture，不联网、不要 key。另外检查两件事：`card_id` 的生成结果和 `tests/test_ids.py` 里钉死的值一致（有人引用过的 id 不能变）；导出的 JSON Schema 和 `schema.py` 一致。MCP 协议层也在这里测（`tests/test_mcp_server.py`）：用 SDK 的进程内客户端真开一个 MCP 会话，配回放 transport，检查六个工具的名字、参数和描述，以及每个工具的返回和出错方式。另有一个 `package` 任务：打 wheel、装进干净环境，经 MCP stdio 起服务（`scripts/smoke_wheel.py`），确认 `catalog.json` 在包里、fixture 和测试不在，整个过程不联网。
+- **CI（`ci.yml`，每次提交）：** 只回放 fixture，不联网、不要 key。另外检查两件事：`card_id` 的生成结果和 `tests/test_ids.py` 里钉死的值一致（有人引用过的 id 不能变）；导出的 JSON Schema 和 `schema.py` 一致。MCP 协议层也在这里测（`tests/test_mcp_server.py`）：用 SDK 的进程内客户端真开一个 MCP 会话，配回放 transport，检查每个工具的名字、参数和描述，以及每个工具的返回和出错方式。另有一个 `package` 任务：打 wheel、装进干净环境，经 MCP stdio 起服务（`scripts/smoke_wheel.py`），确认 `catalog.json` 在包里、fixture 和测试不在，整个过程不联网。
 - **漂移检查（`drift.yml`，每周一次，也可手动触发）：** 带 `@pytest.mark.live` 的测试实际调用每家上游，检查返回还能解析成卡片。失败说明上游变了：重新录 fixture，再改适配器。
 - **评测同理：** 用 fixture 跑出可比的分数；用实时上游跑的分数单独报告。
 
@@ -333,6 +335,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
   - [x] 一行安装：`uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server`，仓库根目录带 `.mcp.json`（2026-12-09）。用 `python -m` 而不用 `mathcite-mcp`：Windows 上 uv 和 pip 生成的启动器 `.exe` 都没有签名，开着智能应用控制时会被拦下（本机实测：uv 刚生成的那次被拦下，之后有时又能跑，靠不住）。发 PyPI、登记 MCP Registry、插件清单等决定公开时再做（issue #11）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）
 - [x] 在本机录 Hexagon 的真实 fixture（2026-12-09）
+- [x] 给 agent 的 skill，上游文字标明是引用（#10）；`list_upstreams` 和只问部分上游（#9；2026-12-12）
 
 **v0.2：更全、更准**
 

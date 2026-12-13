@@ -5,9 +5,9 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
-from mathcite.adapters import MATHOVERFLOW, THEOREMSEARCH, Query, run_adapter
-from mathcite.cache import CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache, default_path
-from mathcite.http import HttpResponse
+from mathcite.adapters import AI_RESULTS, MATHOVERFLOW, THEOREMSEARCH, Query, run_adapter
+from mathcite.cache import CALL_MAX_AGE, CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache, default_path
+from mathcite.http import HttpResponse, MissingCredential
 from mathcite.pipeline.merge import build_cards
 from mathcite.render import render_upstreams
 from mathcite.schema import UpstreamState
@@ -184,6 +184,71 @@ def test_a_cache_in_another_format_is_rebuilt(tmp_path, clock):
     upstream = Stub()
     assert run(cache, upstream).status.cached_at == T0
     assert upstream.calls == 0
+
+
+# --- how calls went --------------------------------------------------------------
+
+
+def states(cache, adapter=THEOREMSEARCH) -> list[str]:
+    return [call.state.value for call in cache.get_calls(adapter.name)]
+
+
+def test_only_requests_that_were_sent_count_as_calls(cache, clock):
+    run(cache, Stub(ok()))
+    run(cache, Stub())  # answered from the cache
+    run(cache, Stub(), adapter=AI_RESULTS, query=Query(text="zeta zeros"))  # a local file
+    assert states(cache) == ["ok"]
+    assert states(cache, AI_RESULTS) == []
+
+    unsent = run(cache, Stub(MissingCredential("set THE_KEY to use it")), query=Query(text="not in the cache"))
+    assert unsent.status.state == UpstreamState.error
+    assert states(cache) == ["ok"]
+
+    clock.now = T0 + TTL + timedelta(minutes=1)
+    fell_back = run(cache, Stub(httpx.ReadTimeout("slow")))
+    assert fell_back.records  # shown from the cache, but the call itself failed
+    assert states(cache) == ["timeout"]  # the first call is more than a day old by now
+
+
+def test_calls_are_forgotten_after_a_day(cache, clock, tmp_path):
+    run(cache, Stub(httpx.ReadTimeout("slow")))
+    clock.now = T0 + CALL_MAX_AGE + timedelta(minutes=1)
+
+    assert states(cache) == []
+    assert Cache(tmp_path / "cache.sqlite3", now=clock).stats()["calls"] == 0  # and deleted on the next start
+
+
+def test_a_repeated_failure_says_how_often_the_last_calls_failed(cache):
+    down = httpx.ConnectError("down")
+    first, second = run(cache, Stub(down)), run(cache, Stub(down))
+    assert "calls failed" not in first.status.detail  # nothing to add to the failure itself
+    assert second.status.detail.endswith("; 2 of its last 2 calls failed")
+
+    answered = run(cache, Stub(ok()))
+    assert answered.status.detail is None
+    other = Query(text="something not in the cache")
+    for _ in range(3):
+        last = run(cache, Stub(down), query=other)
+    assert "(ConnectError: down; 4 of its last 5 calls failed)" in render_upstreams([last.status])
+
+
+def test_without_a_cache_a_failure_is_reported_as_before():
+    down = httpx.ConnectError("down")
+    run(None, Stub(down))
+    assert run(None, Stub(down)).status.detail == "ConnectError: down"
+
+
+def test_a_cache_from_before_calls_were_kept_still_works(tmp_path, clock):
+    path = tmp_path / "cache.sqlite3"
+    old = Cache(path, now=clock)
+    run(old, Stub(ok()))
+    with sqlite3.connect(path) as conn:
+        conn.execute("DROP TABLE calls")
+    conn.close()
+
+    cache = Cache(path, now=clock)
+    assert run(cache, Stub()).status.cached_at == T0  # the cached answers are kept
+    assert states(cache) == []
 
 
 def test_cache_never_holds_a_credential(cache, monkeypatch):

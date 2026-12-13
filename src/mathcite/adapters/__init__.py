@@ -19,6 +19,12 @@ FORMAL_UPSTREAMS = (LEANSEARCH,)
 FORUM_UPSTREAMS = {"mathoverflow": MATHOVERFLOW, "math.stackexchange": MATH_SE}
 # New results produced by AI systems, kept apart from established ones.
 AI_RESULT_UPSTREAMS = (AI_RESULTS, HEXAGON)
+UPSTREAMS_BY_TOOL: dict[str, tuple[Adapter, ...]] = {
+    "search_theorems": THEOREM_UPSTREAMS,
+    "find_formal": FORMAL_UPSTREAMS,
+    "search_forums": tuple(FORUM_UPSTREAMS.values()),
+    "search_ai_results": AI_RESULT_UPSTREAMS,
+}
 
 __all__ = [
     "ADAPTERS",
@@ -26,6 +32,7 @@ __all__ = [
     "FORMAL_UPSTREAMS",
     "FORUM_UPSTREAMS",
     "THEOREM_UPSTREAMS",
+    "UPSTREAMS_BY_TOOL",
     "Adapter",
     "AdapterResult",
     "Query",

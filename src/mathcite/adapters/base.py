@@ -25,9 +25,10 @@ from ..http import HttpRequest, HttpResponse, MissingCredential, Transport
 from ..schema import ClaimStatus, SourceRecord, SourceType, UpstreamState, UpstreamStatus
 
 if TYPE_CHECKING:
-    from ..cache import Cache
+    from ..cache import Cache, Call
 
 DAY = 24 * 3600.0
+LAST_CALLS = 5  # how far back to look when an upstream fails
 
 
 class Query(BaseModel):
@@ -161,6 +162,13 @@ def _filter_records(records: list[SourceRecord], query: Query) -> list[SourceRec
     return [r for r in records if r.ai_origin is None or r.ai_origin.claim_status == ClaimStatus.formal]
 
 
+def _failing(calls: list[Call]) -> str | None:
+    """Whether the latest failure is one of several (`calls` is newest first)."""
+    last = calls[:LAST_CALLS]
+    failed = sum(call.state != UpstreamState.ok for call in last)
+    return f"{failed} of its last {len(last)} calls failed" if failed > 1 else None
+
+
 async def run_adapter(
     adapter: Adapter, query: Query, transport: Transport, cache: Cache | None = None
 ) -> AdapterResult:
@@ -169,7 +177,8 @@ async def run_adapter(
     With a cache: a fresh cached answer is used without asking the upstream; an
     answer that reads correctly is stored; and when the upstream fails, an older
     cached answer is returned instead of nothing, with the failure still in
-    `status` and `status.cached_at` saying when that answer was fetched.
+    `status` and `status.cached_at` saying when that answer was fetched. The cache
+    also remembers how each request went, so a failure says if it is not the first.
     """
     started = time.perf_counter()
 
@@ -192,6 +201,15 @@ async def run_adapter(
         )
         return AdapterResult(records, status)
 
+    def asked(outcome: _Outcome, cached_at: datetime | None = None) -> AdapterResult:
+        """`done`, after a request was sent."""
+        result = done(outcome, cached_at)
+        if cache is not None:
+            cache.put_call(result.status)
+            if outcome.state != UpstreamState.ok and (failing := _failing(cache.get_calls(adapter.name))):
+                result.status.detail = "; ".join(filter(None, (result.status.detail, failing)))
+        return result
+
     if adapter.local_search is not None:
         try:
             return done(_read(adapter, adapter.local_search(query)))
@@ -207,11 +225,13 @@ async def run_adapter(
             return done(_Outcome(records=outcome.records), cached_at=cached.response.fetched_at)
         # The adapter cannot read its own cached answer any more: ask the upstream.
 
+    finish = asked
     try:
         response = await transport.send(adapter, request)
     except httpx.TimeoutException:
         outcome = _Outcome(state=UpstreamState.timeout, detail=f"no answer within {adapter.timeout_s:g} s")
     except MissingCredential as exc:
+        finish = done  # nothing was sent
         outcome = _Outcome(state=UpstreamState.error, detail=str(exc))
     except httpx.HTTPError as exc:
         outcome = _Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
@@ -220,11 +240,11 @@ async def run_adapter(
         if outcome.records is not None:
             if cache is not None:
                 cache.put_response(adapter.name, request, response)
-            return done(outcome)
+            return finish(outcome)
 
     if cached is not None:
         fallback = _read(adapter, cached.response)
         if fallback.records is not None:
             outcome.records = fallback.records
-            return done(outcome, cached_at=cached.response.fetched_at)
-    return done(outcome)
+            return finish(outcome, cached_at=cached.response.fetched_at)
+    return finish(outcome)

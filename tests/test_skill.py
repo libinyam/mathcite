@@ -9,8 +9,10 @@ import asyncio
 import re
 from pathlib import Path
 
+from mathcite.adapters import ADAPTERS
 from mathcite.http import ReplayTransport
 from mathcite.mcp_server import build_server
+from mathcite.schema import SourceType
 
 ROOT = Path(__file__).parents[1]
 SKILL = ROOT / "skills" / "mathcite" / "SKILL.md"
@@ -62,3 +64,10 @@ def test_the_skill_explains_every_finding_of_a_source_check():
     table = TEXT.split("| It opens with |")[1].split("\n\n")[0]
     assert {kind for kind in kinds if f"`{kind}:`" not in table} == set()
     assert "`no number on the card`" in table  # followed by the card's label, so not found above
+
+
+def test_journals_and_textbooks_are_still_not_covered():
+    # The skill tells agents so; this fails once an upstream covers one of them.
+    assert "Journals and textbooks are not covered." in TEXT
+    covered = {kind for adapter in ADAPTERS.values() for kind in adapter.covers}
+    assert not covered & {SourceType.journal, SourceType.textbook}

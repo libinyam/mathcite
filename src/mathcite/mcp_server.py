@@ -16,12 +16,19 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from .adapters import AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .adapters import ADAPTERS, AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
 from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport, Transport
 from .pipeline import find_formal as _find_formal
 from .pipeline import search
-from .render import FORMAL_BRIEF, card_json, render_card, render_formal, render_search
+from .render import (
+    FORMAL_BRIEF,
+    card_json,
+    render_card,
+    render_formal,
+    render_search,
+    render_upstream_list,
+)
 from .schema import Card
 from .verify import verify_source as _verify_source
 
@@ -216,6 +223,22 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         result = await search(AI_RESULT_UPSTREAMS, q, transport, cache)
         remember(result.cards)
         return render_search(result)
+
+    @server.tool(
+        title="List upstreams",
+        annotations=LOCAL_ONLY,
+        structured_output=False,
+        description=(
+            "The services behind the search tools: what each covers, which tool asks it, its limits, "
+            "terms and known quirks, and how calls to it from this machine went in the last 24 hours "
+            "(how many were answered, and how long they took). It calls none of them. Use it to see whether a "
+            "kind of source is covered at all, or whether a service that just failed keeps failing; "
+            "search_theorems can then leave that one out with `upstreams`. It finds no theorems: use "
+            "the search tools for that."
+        )
+    )
+    def list_upstreams() -> str:
+        return render_upstream_list(None if cache is None else {name: cache.get_calls(name) for name in ADAPTERS})
 
     return server
 

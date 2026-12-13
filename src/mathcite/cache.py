@@ -1,4 +1,4 @@
-"""Local SQLite cache: upstream answers, and the cards built from them.
+"""Local SQLite cache: upstream answers, the cards built from them, and how the calls went.
 
 What it is for (docs/design.md, 缓存):
 
@@ -8,6 +8,8 @@ What it is for (docs/design.md, 缓存):
   is shown instead of nothing; the failure is still reported and the answer is
   marked with when it was fetched.
 - Keep cards, so get_card opens a card from an earlier session.
+- Remember for a day how each call went, so that list_upstreams can say how an
+  upstream has been doing, and a failure can say whether it is the first.
 
 What is stored is the upstream's raw answer, read again by the current adapter
 each time, so a fixed adapter also fixes cached answers. Only answers the
@@ -41,13 +43,14 @@ from typing import Any, TypeVar
 from pydantic import ValidationError
 
 from .http import HttpRequest, HttpResponse
-from .schema import Card, SourceCheck, Status
+from .schema import Card, SourceCheck, Status, UpstreamState, UpstreamStatus
 
 log = logging.getLogger(__name__)
 
 FORMAT = 1  # stored as PRAGMA user_version; a file in another format is emptied and rebuilt
 RESPONSE_MAX_AGE = timedelta(days=30)  # how long an expired answer stays as a fallback
 CARD_MAX_AGE = timedelta(days=180)
+CALL_MAX_AGE = timedelta(days=1)  # older calls say little about how an upstream is doing now
 
 _TABLES = """
 CREATE TABLE IF NOT EXISTS responses (
@@ -70,6 +73,13 @@ CREATE TABLE IF NOT EXISTS checks (
     source_check TEXT NOT NULL,
     checked_at TEXT NOT NULL,
     PRIMARY KEY (card_id, statement)
+);
+CREATE TABLE IF NOT EXISTS calls (
+    upstream   TEXT NOT NULL,
+    state      TEXT NOT NULL,
+    latency_ms INTEGER,
+    quota_remaining INTEGER,
+    called_at  TEXT NOT NULL
 );
 """
 
@@ -110,6 +120,16 @@ class CachedResponse:
     fresh: bool  # within the adapter's cache_ttl_s; otherwise only a fallback
 
 
+@dataclass(frozen=True)
+class Call:
+    """How one request to an upstream went."""
+
+    state: UpstreamState
+    latency_ms: int | None
+    quota_remaining: int | None
+    called_at: datetime
+
+
 class Cache:
     def __init__(self, path: Path, now: Callable[[], datetime] | None = None) -> None:
         self.path = path
@@ -143,6 +163,7 @@ class Cache:
         if conn.execute("PRAGMA user_version").fetchone()[0] not in (0, FORMAT):
             conn.executescript(
                 "DROP TABLE IF EXISTS responses; DROP TABLE IF EXISTS cards; DROP TABLE IF EXISTS checks;"
+                "DROP TABLE IF EXISTS calls;"
             )
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(_TABLES)
@@ -151,6 +172,7 @@ class Cache:
         conn.execute("DELETE FROM responses WHERE fetched_at < ?", (_stamp(now - RESPONSE_MAX_AGE),))
         conn.execute("DELETE FROM cards WHERE stored_at < ?", (_stamp(now - CARD_MAX_AGE),))
         conn.execute("DELETE FROM checks WHERE checked_at < ?", (_stamp(now - CARD_MAX_AGE),))
+        conn.execute("DELETE FROM calls WHERE called_at < ?", (_stamp(now - CALL_MAX_AGE),))
         conn.commit()
 
     def _run(self, what: str, work: Callable[[sqlite3.Connection], T], default: T) -> T:
@@ -270,6 +292,37 @@ class Cache:
 
         return self._run("read", work, {})
 
+    # --- calls -------------------------------------------------------------
+
+    def put_call(self, status: UpstreamStatus) -> None:
+        """Remember how a request that was sent just now went. Not for answers from the cache."""
+        called_at = _stamp(self._now())
+
+        def work(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                "INSERT INTO calls VALUES (?, ?, ?, ?, ?)",
+                (status.upstream, status.state.value, status.latency_ms, status.quota_remaining, called_at),
+            )
+
+        self._run("write", work, None)
+
+    def get_calls(self, upstream: str) -> list[Call]:
+        """The upstream's calls within CALL_MAX_AGE, newest first."""
+        since = _stamp(self._now() - CALL_MAX_AGE)
+
+        def work(conn: sqlite3.Connection) -> list[Call]:
+            rows = conn.execute(
+                "SELECT state, latency_ms, quota_remaining, called_at FROM calls "
+                "WHERE upstream = ? AND called_at >= ? ORDER BY called_at DESC, rowid DESC",
+                (upstream, since),
+            )
+            return [
+                Call(UpstreamState(state), latency_ms, quota, datetime.fromisoformat(called_at))
+                for state, latency_ms, quota, called_at in rows
+            ]
+
+        return self._run("read", work, [])
+
     # --- maintenance -------------------------------------------------------
 
     def stats(self) -> dict[str, Any]:
@@ -279,9 +332,10 @@ class Cache:
             )
             cards = conn.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
             checks = conn.execute("SELECT COUNT(*) FROM checks").fetchone()[0]
-            return {"responses": per_upstream, "cards": cards, "checks": checks}
+            calls = conn.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
+            return {"responses": per_upstream, "cards": cards, "checks": checks, "calls": calls}
 
-        out: dict[str, Any] = self._run("read", work, {"responses": {}, "cards": 0, "checks": 0})
+        out: dict[str, Any] = self._run("read", work, {"responses": {}, "cards": 0, "checks": 0, "calls": 0})
         out["path"] = str(self.path)
         out["bytes"] = sum(
             p.stat().st_size for p in self.path.parent.glob(self.path.name + "*") if p.is_file()
@@ -293,5 +347,6 @@ class Cache:
             conn.execute("DELETE FROM responses")
             conn.execute("DELETE FROM cards")
             conn.execute("DELETE FROM checks")
+            conn.execute("DELETE FROM calls")
 
         self._run("clear", work, None)

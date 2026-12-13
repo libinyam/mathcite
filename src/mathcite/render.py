@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from statistics import median
 from typing import Any
 
+from .adapters import ADAPTERS, UPSTREAMS_BY_TOOL, Adapter
 from .adapters.leansearch.adapter import cut_off
+from .cache import Call
 from .schema import (
     Answer,
     Card,
@@ -215,6 +218,62 @@ def render_upstreams(statuses: list[UpstreamStatus]) -> str:
                 text += f"; showing {s.results} cached results from {_when(s.cached_at)}"
         parts.append(text)
     return _lines(["upstreams: " + " · ".join(parts)])
+
+
+def _lately(calls: list[Call]) -> str:
+    """How an upstream's calls of the last day went (`calls` is newest first). A median and the
+    slowest, not percentiles: one machine makes too few calls a day for a p95 to mean anything."""
+    if not calls:
+        return "not known: this machine has not called it in the last 24 hours"
+    answered = [call for call in calls if call.state == UpstreamState.ok]
+    text = f"{len(answered)} of {len(calls)} calls answered in the last 24 hours"
+    if times := [call.latency_ms for call in answered if call.latency_ms is not None]:
+        text += f", typically in {median(times) / 1000:.1f} s, at most {max(times) / 1000:.1f} s"
+    last = calls[0]
+    if last.state != UpstreamState.ok:
+        text += f"; the last one, {_when(last.called_at)}, ended in {last.state}"
+    if quotas := [call for call in calls if call.quota_remaining is not None]:
+        text += f"; {quotas[0].quota_remaining} requests left on {_when(quotas[0].called_at)}"
+    return text
+
+
+def _upstream_lines(adapter: Adapter, calls: list[Call] | None) -> list[str]:
+    tools = [tool for tool, asked in UPSTREAMS_BY_TOOL.items() if adapter in asked]
+    lines = [
+        f"**{adapter.name}** · asked by {', '.join(tools)} · covers {', '.join(adapter.covers)}",
+        adapter.summary,
+    ]
+    if adapter.is_local:
+        lines.append("- lately: always there; it reads a file in the package")
+    elif calls is not None:
+        lines.append(f"- lately: {_lately(calls)}")
+    limits = []
+    if adapter.rate_limit.min_interval_s:
+        limits.append(f"one request every {adapter.rate_limit.min_interval_s:g} s")
+    if adapter.rate_limit.per_day:
+        limits.append(f"{adapter.rate_limit.per_day} requests a day")
+    if limits:
+        lines.append(f"- limits: {', '.join(limits)}")
+    lines.append(f"- terms: {adapter.terms}")
+    lines.extend(f"- note: {note}" for note in adapter.notes)
+    lines.append(f"- docs: {adapter.docs_url}")
+    return lines
+
+
+def render_upstream_list(calls: dict[str, list[Call]] | None) -> str:
+    """Every upstream: what it covers, its limits and quirks, and how its calls went lately.
+    `calls` is by upstream, newest first; None when there is no cache to remember them."""
+    out = [
+        _lines(_upstream_lines(adapter, None if calls is None else calls.get(adapter.name, [])))
+        for adapter in ADAPTERS.values()
+    ]
+    covered = {kind for adapter in ADAPTERS.values() for kind in adapter.covers}
+    out.append("---")
+    missing = [kind for kind in SourceType if kind not in covered]
+    out.append(f"No upstream covers these source types: {', '.join(missing)}.")
+    if calls is None:
+        out.append("How calls went lately is not known: the cache that remembers them is off.")
+    return "\n\n".join(out)
 
 
 def render_search(result: SearchResult) -> str:
