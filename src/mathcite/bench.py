@@ -34,7 +34,7 @@ import csv
 import itertools
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -432,10 +432,15 @@ def run(
     drafts: bool,
     limits: Sequence[int] = LIMITS,
     progress: Any = sys.stderr,
+    now: Callable[[], datetime] | None = None,
 ) -> str:
-    """Ask the upstreams, write the run folder, and return the report."""
+    """Ask the upstreams, write the run folder, and return the report.
+
+    `now` is the clock, as for Cache: whether a kept answer is still fresh depends on it.
+    """
     out.mkdir(parents=True, exist_ok=True)
-    cache = Cache(out / "cache.sqlite3")
+    clock = now or (lambda: datetime.now(UTC))
+    cache = Cache(out / "cache.sqlite3", now=clock)
 
     async def _collect() -> list[dict[str, Any]]:
         async with AsyncExitStack() as stack:
@@ -444,7 +449,7 @@ def run(
             return await collect(entries, transport, cache, limits, progress=progress)
 
     runs = asyncio.run(_collect())
-    ran_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    ran_at = clock().strftime("%Y-%m-%d %H:%M UTC")
     meta = {"ran_at": ran_at, "drafts": drafts, "limits": list(limits)}
     (out / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _write_jsonl(out / "entries.jsonl", entries)

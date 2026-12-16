@@ -1,6 +1,7 @@
 """The benchmark runner: judging, keeping people's verdicts, and the report. No network."""
 
 import json
+from datetime import datetime, timedelta
 from typing import Any
 
 from mathcite import bench, cli
@@ -83,7 +84,13 @@ def test_a_run_judges_lean_results_and_leaves_papers_to_a_person(tmp_path):
 
 
 def test_a_rerun_keeps_what_people_judged_and_asks_nothing_again(tmp_path):
-    bench.run([ENTRY], tmp_path, recorded(), drafts=False, limits=[3], progress=None)
+    # A replayed answer is dated when its fixture was recorded, and a kept answer is only
+    # fresh for a while (TheoremSearch: 7 days). On the real clock the rerun asked again
+    # from 2026-12-16 on, so the clock stands still: an hour after the recordings.
+    def clock() -> datetime:
+        return max(load_fixture(a, "happy").recorded_at for a in (THEOREMSEARCH, LEANSEARCH)) + timedelta(hours=1)
+
+    bench.run([ENTRY], tmp_path, recorded(), drafts=False, limits=[3], progress=None, now=clock)
     rows = bench.read_sheet(tmp_path / bench.SHEET)
     for row in rows:
         if row["upstream"] == THEOREMSEARCH.name:
@@ -93,7 +100,7 @@ def test_a_rerun_keeps_what_people_judged_and_asks_nothing_again(tmp_path):
     bench.write_sheet(tmp_path / bench.SHEET, rows)
 
     # Nothing to replay: every answer has to come from the run's own cache.
-    text = bench.run([ENTRY], tmp_path, ReplayTransport({}), drafts=False, limits=[3], progress=None)
+    text = bench.run([ENTRY], tmp_path, ReplayTransport({}), drafts=False, limits=[3], progress=None, now=clock)
 
     rows = {r["result"]: r for r in bench.read_sheet(tmp_path / bench.SHEET)}
     assert rows["ContractingWith.fixedPoint"]["hit"] == "y"
