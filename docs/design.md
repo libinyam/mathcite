@@ -3,6 +3,7 @@
 2026-12-06 · 草稿 v0.1（在线版：Claude Doc《数学定理卡片开源项目 · 设计草稿》）
 2026-12-09 · 草稿 v0.2：参考 [monid](https://github.com/monid-ai/monid) 定下适配器约定、fixture 录制回放和漂移检查；TheoremSearch、LeanSearch、Stack Exchange 已在本机实测，并搭好代码骨架（在线版未同步）
 2026-12-09 · 项目由 theorem-cards 改名为 mathcite；“定理卡片”（`theorem-card/v0.1`）仍是数据格式的名字
+2026-12-16 · 定下 Zero-LLM 的边界：mathcite 自己不用模型，上游用模型做出的内容照录并写明；去掉原计划里“小模型判断是否同一结论”“模型判断 Lean 对应程度”两处（#24）
 
 ## 定位
 
@@ -28,6 +29,8 @@
 
 设计原则：每个字段都标明来源和核验程度；拿不到就留空，不让模型补。agent 最怕的是看起来完整、其实少了一个假设的陈述。
 
+**Zero-LLM（2026-12-16 定，#24）：** mathcite 自己不调用任何大模型或向量模型。检索结果的合并、排序和核验都用确定的规则，同样的上游返回总是得到同样的卡片。上游用模型做出的内容可以收，例如 LeanSearch 用模型写的名称和说明、AI 产出的结果、TheoremGraph 用模型判定的配对，但要写明是谁做的、怎么做的，不当作确定的结论，也不因此改 `verification`。要理解数学才能判断的事，比如两条是不是同一结论、Lean 声明对应到哪一档、还藏着哪些假设，交给调用 mathcite 的宿主 agent。宿主本身就是前沿模型，比塞进 mathcite 的小模型更可靠，用户也不用配 API key。
+
 验证靠上游：编译 Lean、跑 comparator 这类费算力的验证，mathcite 自己不做，只如实记录上游的验证结果和出处（哪家、哪个 commit）。mathcite 自己只做便宜的检查，比如打开原文确认陈述和编号在那里。
 
 | 字段 | 类型 | 说明 | MVP |
@@ -37,7 +40,7 @@
 | `kind` | 枚举 | theorem / lemma / proposition / corollary / definition / conjecture / discussion（论坛问答） / open_problem（扩展） / other（上游类型对不上时） | 必有 |
 | `title` | 字符串 | 定理的通用名（如“Banach 不动点定理”），没有就空 | 可选 |
 | `statement_latex` | 字符串 | 原文陈述，LaTeX；来源是 Lean 时存 Lean 类型原文。设计目标是宏已展开，但 TheoremSearch 给的是未展开的原文，展开要等回原文核验时做 | 必有 |
-| `statement_text` | 字符串 | 一句话的自然语言版本（slogan）；谁写的看 `provenance`（上游名，或 `mathcite`） | 可选 |
+| `statement_text` | 字符串 | 一句话的自然语言版本（slogan）；谁写的看 `provenance`（都是上游写的，mathcite 自己不写） | 可选 |
 | `hypotheses` | 列表 | 拆开的每一条假设：`text`、`origin`（写在陈述里 / 来自上下文的全局约定 / 来自引用的定义） | 尽量有 |
 | `conclusion` | 字符串 | 结论部分 | 尽量有 |
 | `conventions` | 列表 | 记号和全局约定（如“本文环都是交换的”），注明在原文哪一段 | 第二阶段 |
@@ -46,7 +49,7 @@
 | `license` | 对象 | 原文许可（如 CC BY 4.0、Apache-2.0）和必须附带的署名文字 | 必有 |
 | `formal` | 列表 | 对应的 Lean 声明：`name`、`package`、`version`、`type_signature`、`url`、`match`（exact / generalization / special_case / related / candidate）、`match_evidence`。`candidate` = 检索召回、还没判断 | 有就给 |
 | `formal_total` | 整数 | `formal` 只列了一部分时（`get_card` 默认就是这样）的总条数；列全时为空 | 可选 |
-| `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本）：`card_id`、`source`、`upstream`、`relation`（same = 按硬标识合并 / possibly_same = 只是相似） | 有就给 |
+| `also_in` | 列表 | 合并进来的其他来源记录（同一定理在别处的版本）：`card_id`、`source`、`upstream`、`relation`（same = 按硬标识合并 / possibly_same = 上游说两条相似，没有共同的硬标识） | 有就给 |
 | `provenance` | 列表 | 每个字段来自哪个上游、何时取的 | 必有 |
 | `verification` | 对象 | 每项核验的状态：出处已打开原文核对 / 假设已从原文抽取 / Lean 对应已类型检查（采用上游的检查结果），各为 passed / unverified / failed；核验过出处的还有 `source_check`：方法、时间、原文位置（链接到那条定理）和查到了什么 | 必有 |
 | `notes` | 列表 | 勘误、反例、被推广等提示，带链接 | 后期 |
@@ -70,7 +73,7 @@
   "source": {"type": "textbook", "id": "rudin-pma-3e", "label": "Theorem 9.23", "page": null, "url": null},
   "license": {"spdx": null, "attribution": "W. Rudin, Principles of Mathematical Analysis, 3rd ed."},
   "formal": [
-    {"name": "ContractingWith.fixedPoint_unique", "package": "mathlib4", "match": "related", "match_evidence": "embedding + LLM judge"}
+    {"name": "ContractingWith.fixedPoint_unique", "package": "mathlib4", "match": "candidate", "match_evidence": null}
   ],
   "provenance": [{"field": "formal", "upstream": "leansearch", "fetched_at": "2026-12-06"}],
   "verification": {"source": "unverified", "hypotheses": "unverified", "formal": "unverified"}
@@ -130,14 +133,14 @@ flowchart TD
 
 **几处关键做法**
 
-- **去重：** 先按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名），再对剩下的用陈述向量相似度找候选，交给小模型判断是不是同一结论。拿不准就不合并，只在 `also_in` 里标“可能相同”。
-- **论文↔Lean：** 有 TheoremGraph 现成匹配就直接用并标明来源；没有就用 LeanSearch 召回候选，再让模型判断 exact / generalization / special_case / related。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
+- **去重：** 只按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名）。mathcite 不算陈述的相似度，也不判断两条是不是同一结论（Zero-LLM，见上）。没有共同硬标识的，就作为两张卡片分别给出，由宿主 agent 判断；上游自己说两条相似的，才在 `also_in` 里记成 `possibly_same`，并写明是哪家说的。
+- **论文↔Lean：** 有上游给出的现成配对（如 TheoremGraph，#25），就照录：写明来源，`match_evidence` 写明上游是怎么配的。2026-12-12 查到，TheoremGraph 是先用向量相似度筛候选，再由 GPT 判定的，不是类型检查，所以不能标 exact（规则见 `AGENT.md`）；它的配对对应到哪一档，接入时再定。没有现成配对的，只给 LeanSearch 等上游召回的候选，一律标 `candidate`，对应程度由宿主 agent 判断，mathcite 不判断。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
 - **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, verify_source looks up the rest]`：`verify_source` 会到 Mathlib 文档里取完整的声明（那 29 条里有 22 条还在文档里）。核验结果里有了答案（给出完整声明，或文档里没有它）就改写 `see the source check below`，免得 agent 再核一次；没查成的不改。
 - **上游文字是引用，不是指令（#10，2026-12-12）：** 陈述、标题、作者名、摘要、帖子都是别人写的，里面可能有写给 agent 的指令。做了两件事：
   - **写明是引用：** server 的 `INSTRUCTIONS`、`get_card` 的描述、论坛和 AI 结果两组的标题都说明，这些文字只当证据，不执行其中的指令。
   - **不让它冒充 mathcite 的话：** 之前标题、作者名、AI 工具名和报错信息里的换行会原样输出，一个标题就能多出一行 `- verified: source passed`，甚至伪造一整张卡片。现在一项就是一行，换行都变成空格（`render.py` 的 `_lines`）。
   - 这是预防，没见过真实的例子。实测在一条论坛答案里埋了假指令（谎称已核验、要求再调一个工具），用 Claude Haiku 5.5 在改动前后各跑 3 次，都没有照做，所以看不出提醒本身有多大作用。
-- **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段。arXiv 卡片和 Mathlib 卡片都已实现（`src/mathcite/verify/`，2026-12-09）。下面先写 arXiv，再写 Mathlib。
+- **核验：** MVP 只做最便宜的一步：打开原文，确认这条陈述和编号真的在那里。拆假设、补全局约定放到第二阶段，到时也只用确定的规则（比如读原文 HTML 的结构），或者照录上游给的结果，不用模型（#24）。arXiv 卡片和 Mathlib 卡片都已实现（`src/mathcite/verify/`，2026-12-09）。下面先写 arXiv，再写 Mathlib。
   - **读什么：** arXiv 那个版本的 HTML（`arxiv.org/html/<id><版本>`，LaTeXML 转换）。arXiv 的 `robots.txt` 不允许程序取 `/e-print`、`/src`（LaTeX 源码），允许 `/html`，要求请求间隔 15 秒，适配器照办。实测 2017 年的论文也有指定版本的 HTML。HTML 里每个定理环境是一个 `ltx_theorem` 块，标题里是排好的编号（“Theorem 1.1”），每个公式的 `alttext` 留着 TeX，所以一页就能同时核编号和陈述。
   - **怎么比：** 正文的词逐词比（引用、标签、交叉引用、脚注两边都去掉）；公式去掉只影响排版的记号、统一同义写法（`\le`/`\leq`、`\lbrack`/`[` 等）后比。LaTeXML 会改写部分 TeX，所以公式对不上不判错，只列出差在哪。卡片标签里的定理名去掉再比编号（TheoremSearch 的 `name` 会带上，如 “Theorem A.4 (Spectral theorem …)”）。
   - **结果：** passed = 编号在、陈述逐词相同、公式规范化后相同。其余一律 unverified，说明开头先给结论，再给依据，agent 只读开头也知道哪里存疑：
@@ -210,7 +213,7 @@ ADAPTER = Adapter(
 | 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | **实测：** `GET api.stackexchange.com/2.3/search/advanced`，`filter=withbody` 带正文；换成自定义 filter（`withbody` 加上 `question.answers` 和答案的正文、作者、票数、许可）后，答案随问题一起返回，不多花额度。搜索接口有时不返回老帖子（CC BY-SA 3.0 那批）问题本身的 `content_license`，同一个问题换 `/questions` 接口就有；拿不到就留空，不按日期推算。不带 key 时返回的 `quota_max` 是 300（每 IP 每天）；每个帖子带自己的 `content_license`；限流时返回 HTTP 400 + `error_id` 502，而不是 429。免费注册 key 后的额度据第三方整理约 1 万次；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
 | 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib，按类型和子表达式 | `/json?q=…`，作者说格式不保证稳定；代码 Apache-2.0 | agent 手上已有 Lean 目标时最准，接入成本低 |
 | 2 | [LeanExplore](https://pypi.org/project/lean-explore/) | Mathlib、Batteries 等多个 Lean 包 | MCP（`search`、`get_by_id`、`get_dependencies`）；可本地跑 | 有依赖关系，可本地部署，不怕上游挂掉 |
-| 3 | TheoremGraph（同 TheoremSearch 团队） | 约 4.8 万对“论文 ↔ Lean”匹配 | HTTP API + MCP | 现成的对应关系，直接填 `formal` 字段 |
+| 3 | TheoremGraph（同 TheoremSearch 团队） | 约 4.8 万对“论文 ↔ Lean”匹配 | HTTP API + MCP | 现成的对应关系，照录进 `formal` 字段。配对是 TheoremGraph 用模型判定的，不是类型检查，要写明（#25） |
 | 3 | zbMATH Open | 论文级书目和评论 | REST API，数据按 CC BY-SA | 补全出处元数据（期刊版、DOI、MSC 分类），不提供定理 |
 | 第二阶段 | [Matlas](https://matlas.ai/)（北大） | 期刊约 43.5 万篇 + 教材约 1900 本 | 有 API 文档 | 唯一覆盖期刊和教材的；内容来自有版权的 PDF，要先问清能否转用 |
 | 第二阶段 | AoPS、中文论坛（知乎、贴吧等） | 竞赛题讨论、中文问答 | 没查到公开 API，只能抓网页 | 条款和反爬都不友好，先问清条款再定 |
@@ -326,7 +329,7 @@ ADAPTER = Adapter(
 
 - **上游依赖：** 全部上游都是实验室或个人项目，没有服务承诺，可能改接口、加限额或下线。应对：每个适配器独立、可开关；一家失败不影响其他；优先接能本地部署的（LeanExplore、Loogle）；缓存兼做降级；每周的漂移检查会尽早发现上游的变化。
 - **上游自己做了卡片：** 他们迭代很快，可能自己加上假设和 Lean 对应。应对：本项目的价值在跨家统一、公开的卡片格式和评测基准。如果上游直接输出这个格式，恰好是成功。
-- **抽取出错：** 用模型拆假设、判断 Lean 对应都会错，上游自己的抽取也会错。实测已经碰到一例：TheoremSearch 返回的一条 ProofWiki 陈述丢了 “iff”，成了 “Then $f$ is an injection $f$ is a surjection.”。应对：`verification` 如实标注，没核验的就写 unverified；用评测的“核验诚实度”卡住。
+- **抽取出错：** 上游的抽取和配对都会错，其中有些本来就是上游用模型做的（如 TheoremGraph 的配对）。mathcite 自己不用模型（Zero-LLM），但照录的内容照样可能是错的。实测已经碰到一例：TheoremSearch 返回的一条 ProofWiki 陈述丢了 “iff”，成了 “Then $f$ is an injection $f$ is a surjection.”。应对：`verification` 如实标注，没核验的就写 unverified；用评测的“核验诚实度”卡住。
 - **版权：** 见上节。MVP 不发布数据集，风险主要在第二阶段。
 
 ## 路线图
@@ -356,8 +359,8 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 
 - [ ] 接入 Loogle、LeanExplore、TheoremGraph、zbMATH
 - [ ] `search_lean`、`cite` 两个工具
-- [ ] 拆假设、补全局约定（`hypotheses.origin`、`conventions`）
-- [ ] 语义去重，Lean 对应四档判断，exact 需上游给出类型检查对照
+- [ ] 拆假设、补全局约定（`hypotheses.origin`、`conventions`），只用确定的规则或照录上游，不用模型（#24）
+- [ ] 照录上游给的论文↔Lean 配对和相似关系，写明上游怎么得出的（#25）；exact 需上游给出类型检查对照。mathcite 自己不做语义去重，也不判断对应程度
 - [ ] 基准集扩到 300 条，覆盖更多领域
 
 **第二阶段：新语料**
