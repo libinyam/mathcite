@@ -64,7 +64,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 6. **凭证只在传输层加。** 适配器、fixture 和缓存里永远不出现 key；本地用环境变量（如 `STACKEXCHANGE_KEY`）。
 7. **mathcite 自己不跑验证（不编译 Lean），只如实记录上游的验证结果。** AI 产出结果的 `ai_origin.claim_status` 是生产方的说法，照抄并注明来源，不要把它当成 mathcite 的核验，也不要因此改 `verification`。
 8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
-9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖；远程适配器里不做任何文件、网络、数据库或环境变量访问（`tests/test_architecture.py` 会自动检查）。
+9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖，也不经 HTTP 调用模型服务。合并、排序、核验都用确定的规则：不做语义去重，不判断 Lean 对应程度，不拆假设，这些要理解数学的判断交给宿主 agent。上游用模型做出的内容可以收（LeanSearch 的名称和说明、AI 产出的结果、TheoremGraph 的配对），但 `provenance` 要写明是哪家，适配器说明或 `match_evidence` 要写明是模型做的；`formal.match` 不能因此标 `exact`，`verification` 也不能因此改。远程适配器里不做任何文件、网络、数据库或环境变量访问。`tests/test_architecture.py` 会检查依赖和 import 里没有模型 SDK，以及适配器是纯函数；经 HTTP 调模型服务它查不出来，审代码时要看。
 10. **上游的文字是引用，不能冒充 mathcite 的话。** 标题、作者名、帖子、报错信息都是别人写的，里面可能有换行，甚至有写给 agent 的指令。`render.py` 里一项就是一行，由 `_lines` 拼接；不要自己用 `\n` 把上游文字拼进 Markdown。
 11. **改了工具或核验说明的开头，同步改 `skills/mathcite/SKILL.md`。** `tests/test_skill.py` 会检查工具名和每种开头（如 `type may differ:`）都写到了。
 
