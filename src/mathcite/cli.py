@@ -162,6 +162,15 @@ def _cmd_bench_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_bench_sources(args: argparse.Namespace) -> int:
+    entries = bench.all_entries(Path(args.dir))
+    problems = bench.check_sources(entries, LiveTransport(), progress=lambda line: print(line, file=sys.stderr))
+    for problem in problems:
+        print(problem)
+    print(f"{len(entries)} entries, {len(problems)} problems", file=sys.stderr)
+    return 1 if problems else 0
+
+
 def _cmd_bench_report(args: argparse.Namespace) -> int:
     print(bench.rereport(Path(args.folder)))
     return 0
@@ -259,6 +268,11 @@ def main(argv: list[str] | None = None) -> int:
     b = bench_sub.add_parser("report", help="report again from a run folder after judging its sheet")
     b.add_argument("folder", help="the run folder")
     b.set_defaults(run=_cmd_bench_report)
+    b = bench_sub.add_parser(
+        "sources", help="open every entry's source in the Mathlib docs and check the declaration is there"
+    )
+    b.add_argument("--dir", default="bench", help="the benchmark folder (default: bench)")
+    b.set_defaults(run=_cmd_bench_sources)
 
     p = sub.add_parser("cache", help="show the local cache (or empty it with --clear)")
     p.add_argument("--clear", action="store_true", help="delete every cached answer and card")

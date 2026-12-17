@@ -2,9 +2,9 @@
 
 人工核对过的定理列表，用来给卡片打分。第一版目标约 100 条：分析 50 条、线性代数 50 条。
 
-现有 30 条（分析 15 条、线性代数 15 条），共 64 个 Mathlib 名字，已逐条对照 Mathlib 文档（commit `6b0789bd`，2026-12-12）核对过类型、陈述、假设和 `trap`（la-005 的 `Matrix.invertibleEquivDetInvertible` 是判第一次评测时补的，对照的是 `5948a652`）；教材 `source` 暂留空。这 30 条是 Claude 起草的，核对人记在各条的 `checked_by`。每一条都要有人核对过才能进正式文件，未核对的先放 `drafts/`，见下文。
+现有 30 条（分析 15 条、线性代数 15 条），共 64 个 Mathlib 名字，已逐条对照 Mathlib 文档（commit `6b0789bd`，2026-12-12）核对过类型、陈述、假设和 `trap`（la-005 的 `Matrix.invertibleEquivDetInvertible` 是判第一次评测时补的，对照的是 `5948a652`）。这 30 条是 Claude 起草的，核对人记在各条的 `checked_by`。每一条都要有人核对过才能进正式文件，未核对的先放 `drafts/`，见下文。
 
-`drafts/` 里另有 70 条草稿（分析 an-016..an-050、线性代数 la-016..la-050），是 Claude 在 2026-12-17 起草的，凑够设计文档定的各 50 条。每个 `lean` 名字和 `trap` 里提到的名字都对照 Mathlib commit `863b4fa6`（2026-12-16）的源码查过存在、没被弃用，但陈述、假设、判定口径还没人核对。
+`drafts/` 里另有 70 条（分析 an-016..an-050、线性代数 la-016..la-050），是 Claude 在 2026-12-17 起草的，凑够设计文档定的各 50 条。每个 `lean` 名字和 `trap` 里提到的名字都对照 Mathlib commit `863b4fa6`（2026-12-16）的源码查过存在、没被弃用；#42 里标出的 9 条由 libinyam 定了判定口径。这 70 条的 `checked_by` 是 `claude (AI)`：核对的是 AI，没有人逐条看过。
 
 ## 条目格式
 
@@ -18,7 +18,7 @@
   "query_type": "natural",
   "expected": {
     "statement": "A linear map between finite-dimensional spaces of the same dimension is injective iff it is surjective.",
-    "source": {"type": "textbook", "id": "...", "label": "Theorem ..."},
+    "source": {"type": "lean", "id": "mathlib4/LinearMap.injective_iff_surjective_of_finrank_eq_finrank", "title": "Mathlib.LinearAlgebra.FiniteDimensional.Lemmas", "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/LinearAlgebra/FiniteDimensional/Lemmas.html#LinearMap.injective_iff_surjective_of_finrank_eq_finrank"},
     "hypotheses": ["...", "..."],
     "lean": ["LinearMap.injective_iff_surjective_of_finrank_eq_finrank"]
   },
@@ -28,9 +28,10 @@
 }
 ```
 
-上面这条只演示格式，出处和 Lean 名都没有核对过。
+上面这条只演示格式。
 
 - `query_type`：`natural`（自然语言）、`latex`（公式）或 `lean`（Lean 目标）。
+- `expected.source`：`lean` 列表里第一个名字在 Mathlib 文档里的页面，`title` 是它所在的模块，`url` 是页面地址加上 `#` 和名字。不写教材章节：凭记忆写容易错，也没法自动核对。`mathcite bench sources` 会打开每个页面，查这个名字在不在。
 - `expected.statement`：一句参考陈述。评测时拿它判断论文、论坛这类没有 Lean 名的结果算不算命中。
 - `expected.hypotheses`：完整的假设列表，包括藏在全局约定里的（比如“实值函数”“在 ℝⁿ 里”）。口径：写 `statement` 需要的教材层面的条件，常见推广可以在括号里注明，如 “over a field (or a division ring)”；Mathlib 特有的推广（类型类、半范数空间等）写进 `trap`。
 - `expected.lean`：算作命中的 Mathlib 名字，列表里任何一个出现都算。Mathlib 常把一条定理拆成几条（比如存在和唯一），或者分别给矩阵版和线性映射版。收哪些按下面的“判定口径”。名字要在当前 Mathlib 里查得到，旧名写进 `trap`。编译器自动生成的实例名（`inst…`）不收：类型类参数一变，名字就变。
@@ -50,7 +51,7 @@
 
 还没核对的新条目先放在 `drafts/analysis.jsonl` 或 `drafts/linear_algebra.jsonl`（`checked_by` 为空，正式评测不会读）。核对一条：
 
-1. 对着教材或原文看 `statement`、`hypotheses`，补上 `source`（拿不到就留空）。
+1. 看 `statement`、`hypotheses`，补上 `source`（`lean` 第一个名字的文档页，见上文）。
 2. 点开 Lean 名在 Mathlib 文档里的页面，看它说的是不是这条定理，`trap` 写得对不对。
 3. 填 `checked_by`、`checked_on`，把这一行移到上一级目录的 `analysis.jsonl` 或 `linear_algebra.jsonl`。
 
