@@ -4,6 +4,8 @@
 
 现有 30 条（分析 15 条、线性代数 15 条），共 64 个 Mathlib 名字，已逐条对照 Mathlib 文档（commit `6b0789bd`，2026-12-12）核对过类型、陈述、假设和 `trap`（la-005 的 `Matrix.invertibleEquivDetInvertible` 是判第一次评测时补的，对照的是 `5948a652`）；教材 `source` 暂留空。这 30 条是 Claude 起草的，核对人记在各条的 `checked_by`。每一条都要有人核对过才能进正式文件，未核对的先放 `drafts/`，见下文。
 
+`drafts/` 里另有 70 条草稿（分析 an-016..an-050、线性代数 la-016..la-050），是 Claude 在 2026-12-17 起草的，凑够设计文档定的各 50 条。每个 `lean` 名字和 `trap` 里提到的名字都对照 Mathlib commit `863b4fa6`（2026-12-16）的源码查过存在、没被弃用，但陈述、假设、判定口径还没人核对。
+
 ## 条目格式
 
 每个领域一个 JSONL 文件（`analysis.jsonl`、`linear_algebra.jsonl`），一行一条：
