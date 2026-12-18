@@ -44,7 +44,7 @@ If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (resul
 | `no number on the card` | If it says where the statement is, cite the statement and take the number from the PDF. If it found no exact match, treat the card as unchecked. |
 | `statement differs:` or `formulas may differ:` | Quote the paper at the link, not the card. |
 | `number not found:` | Treat the card as unchecked: open the paper before citing it. |
-| `type may differ:` | Quote the declaration at the link, not the card's type. The line shows only the first difference. |
+| `type may differ:` | Quote the docs' version, which the line gives, not the card's type. The line points out only the first difference, so compare the rest yourself. |
 | `not compared:` | Quote the docs' version, which the line gives. |
 | `not found:` | Current Mathlib does not have that name there. Find the new one before using it. |
 | `could not check:` | Nothing was learned. Try again later, or open the source. |

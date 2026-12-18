@@ -155,7 +155,7 @@ flowchart TD
   - **Mathlib 卡片读什么：** doc-gen4 生成的 Mathlib 文档（`leanprover-community.github.io/mathlib4_docs/`，`robots.txt` 允许），卡片上的模块对应一页，每个声明是一个 `div.decl`，`id` 是全名。头部把参数按绑定组分开写，名字是链接，显示短名，锚点是全名；`gh_link` 指向带 commit 的 GitHub 源码，所以说得清文档是哪个 commit 生成的。请求间隔 1 秒。不编译 Lean，只比打印出来的类型。
   - **Mathlib 卡片怎么比：** LeanSearch 给的是展开后的类型（定理是 `∀` 形式，定义是箭头形式，实例带 `inst` 名），文档把参数写在冒号前。两边都拆成“绑定列表 + 结论”后逐个比：成组的绑定拆开；后面没用到的名字去掉（所以 `[inst : C α]` 和 `[C α]`、`(h : P)` 和 `P →` 相同），用到的按位置改名；Lean 自己起的宇宙变量按出现顺序编号（`Type u_7` 和 `Type u_6`）；文档链接的全名和卡片上的名字只要一个是另一个的点后缀就算相同（文档显示 `fixedPoint`，卡片写 `ContractingWith.fixedPoint`）。另有两处只是打印不同，放过，但写进说明（`also set aside:`）：文档给约束变量写了类型而卡片没写（`∃ (p : ℕ)` 和 `∃ p`），以及连在一起的匿名实例参数换了顺序。字段记法（`f.prodMap f'` 和 `LinearMap.prodMap f f'`）和定义展开（`Module.End R M` 和 `M →ₗ[R] M`）不处理，报成类型不同，宁可让人多看一眼。
   - **Mathlib 卡片的结果：** passed = 找到声明，类型逐个绑定相同，链接到那个 commit 的源码行。其余一律 unverified：
-    - `type may differ:` 找到了，类型不同，写出第一个不同的地方（第几个绑定或结论）和两边原文。可能是 Mathlib 改了，也可能只是写法不同；agent 要对照，引用文档的类型。
+    - `type may differ:` 找到了，类型不同，写出第一个不同的地方（第几个绑定或结论）和两边原文。可能是 Mathlib 改了，也可能只是写法不同；agent 要对照，引用文档的类型，所以末尾附上文档里的完整声明（#36），没有网页工具也能照做。不设长度上限：2026-12-18 量了 bench 里 281 条真实声明，其中 24 条类型不同，文档里的声明中位数 254 字符，最长 545，比卡片上的类型最多长 60 字符。
     - `not found:` 模块那页没有这个声明，或者文档里没有这个模块（改了名、挪了地方或删了）。
     - `not compared:` 不比，给出文档的写法。一种是结构或类的字段，文档把它列在结构下面，还没做；另一种是卡片的类型被 LeanSearch 截断了，比下去只会把缺的那截当成 Mathlib 的改动。
     - `could not check:` 超时、出错。

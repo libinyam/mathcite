@@ -144,11 +144,11 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "check can take that long. For a Lean card: find the declaration in the current Mathlib "
             "docs and compare its type with the card's, binder by binder; what was set aside as "
             "printing only is named. 'passed': found with the same type, in Mathlib at the commit "
-            "named. 'type may differ': quote the docs' type, not the card's. 'not found': renamed, "
-            "moved or removed since it was indexed. 'not compared': LeanSearch cut the card's type, or "
-            "the declaration is a field of a structure; quote the docs' version, which the evidence "
-            "gives. Other kinds of cards (forums, AI results) are not checked yet. Results are kept, so "
-            "later searches show them."
+            "named. 'type may differ': the evidence names the first difference. 'not compared': LeanSearch "
+            "cut the card's type, or the declaration is a field of a structure. For both, quote the docs' "
+            "version, which the evidence gives, not the card's. 'not found': renamed, moved or removed "
+            "since it was indexed. Other kinds of cards (forums, AI results) are not checked yet. Results "
+            "are kept, so later searches show them."
         )
     )
     async def verify_source(card_id: str) -> str:
