@@ -1,0 +1,94 @@
+{
+  "name": "happy",
+  "description": "live call to loogle, recorded with `mathcite record`",
+  "recorded_at": "2026-12-18T12:29:30.780929+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "Real.sin, \"two_pi\"",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://loogle.lean-lang.org/json",
+        "params": {
+          "q": "Real.sin, \"two_pi\""
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "count": 10,
+          "header": "Found 347 declarations mentioning Real.sin.\nOf these, 10 have a name containing \"two_pi\".\n",
+          "heartbeats": 2,
+          "hits": [
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_two_pi",
+              "type": " : Real.sin (2 * Real.pi) = 0"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_add_two_pi",
+              "type": " (x : ℝ) : Real.sin (x + 2 * Real.pi) = Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_sub_two_pi",
+              "type": " (x : ℝ) : Real.sin (x - 2 * Real.pi) = Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_two_pi_sub",
+              "type": " (x : ℝ) : Real.sin (2 * Real.pi - x) = -Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_add_int_mul_two_pi",
+              "type": " (x : ℝ) (n : ℤ) : Real.sin (x + ↑n * (2 * Real.pi)) = Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_add_nat_mul_two_pi",
+              "type": " (x : ℝ) (n : ℕ) : Real.sin (x + ↑n * (2 * Real.pi)) = Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_sub_int_mul_two_pi",
+              "type": " (x : ℝ) (n : ℤ) : Real.sin (x - ↑n * (2 * Real.pi)) = Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_sub_nat_mul_two_pi",
+              "type": " (x : ℝ) (n : ℕ) : Real.sin (x - ↑n * (2 * Real.pi)) = Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_int_mul_two_pi_sub",
+              "type": " (x : ℝ) (n : ℤ) : Real.sin (↑n * (2 * Real.pi) - x) = -Real.sin x"
+            },
+            {
+              "doc": null,
+              "module": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+              "name": "Real.sin_nat_mul_two_pi_sub",
+              "type": " (x : ℝ) (n : ℕ) : Real.sin (↑n * (2 * Real.pi) - x) = -Real.sin x"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

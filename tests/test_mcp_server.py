@@ -24,6 +24,7 @@ from mathcite.adapters import (
     FORMAL_UPSTREAMS,
     HEXAGON,
     LEANSEARCH,
+    LOOGLE,
     THEOREM_UPSTREAMS,
     THEOREMGRAPH,
     THEOREMSEARCH,
@@ -52,6 +53,7 @@ TOOLS = {
     "get_card": ({"card_id", "full"}, ["card_id"]),
     "verify_source": ({"card_id"}, ["card_id"]),
     "find_formal": ({"statement", "limit", "upstreams"}, ["statement"]),
+    "search_lean": ({"pattern", "limit"}, ["pattern"]),
     "search_forums": ({"query", "site", "tags", "accepted_only", "limit"}, ["query"]),
     "search_ai_results": ({"query", "limit", "formal_only"}, ["query"]),
     "list_upstreams": (set(), []),
@@ -64,6 +66,7 @@ TITLES = {
     "get_card": ("Get card", False),
     "verify_source": ("Verify source", True),
     "find_formal": ("Find Lean candidates", True),
+    "search_lean": ("Search Lean by pattern", True),
     "search_forums": ("Search forums", True),
     "search_ai_results": ("Search AI results", True),
     "list_upstreams": ("List upstreams", False),
@@ -148,7 +151,9 @@ def test_the_default_number_of_results_is_the_one_described():
         if limit := tool.input_schema.get("properties", {}).get("limit"):
             defaults[tool.name] = limit["default"]
             assert f"{limit['default']} by default, at most 10" in tool.description
-    assert defaults == {"search_theorems": 3, "search_forums": 3, "search_ai_results": 3, "find_formal": 5}
+    assert defaults == {
+        "search_theorems": 3, "search_forums": 3, "search_ai_results": 3, "find_formal": 5, "search_lean": 5,
+    }
 
 
 def test_every_tool_has_a_title_and_is_marked_read_only():
@@ -233,7 +238,7 @@ def test_get_card_on_an_unknown_id_is_an_error_that_says_to_search_first():
 
     assert result.is_error
     assert f"unknown card_id '{CARD_ID}'" in text(result)
-    assert "run search_theorems, find_formal, search_forums or search_ai_results first" in text(result)
+    assert "run search_theorems, find_formal, search_lean, search_forums or search_ai_results first" in text(result)
 
 
 def test_get_card_returns_a_card_in_the_published_format():
@@ -409,6 +414,34 @@ def test_search_ai_results_with_formal_only_drops_paper_only_hexagon_hits():
     assert "backed by: paper" not in out
     # Not "0 results" alone: this work's author links Lean proofs, but only in free text.
     assert re.search(r"hexagon ok \(0 results, [\d.]+ s; 1 more not marked as formally proven\)", out)
+
+
+# --- search_lean -----------------------------------------------------------------
+
+
+def test_search_lean_returns_cards_that_get_card_opens():
+    transport = ReplayTransport({LOOGLE.name: load_fixture(LOOGLE, "happy")})
+
+    async def script(client: Client):
+        found = await client.call_tool("search_lean", {"pattern": 'Real.sin, "two_pi"', "limit": 3})
+        return text(found), await client.call_tool("get_card", {"card_id": "lean:mathlib4/Real.sin_two_pi"})
+
+    out, card = session(transport)(script)
+
+    assert "`lean:mathlib4/Real.sin_two_pi`" in out
+    assert "Real.sin_two_pi : Real.sin (2 * Real.pi) = 0" in out
+    assert "upstreams: loogle ok (3 results" in out and "; 10 match in all)" in out
+    assert not card.is_error and json.loads(text(card))["source"]["id"] == "mathlib4/Real.sin_two_pi"
+
+
+def test_search_lean_says_why_a_pattern_could_not_be_used():
+    fixture = load_fixture(LOOGLE, "not-a-pattern")
+    transport = ReplayTransport({LOOGLE.name: fixture})
+
+    out = text(session(transport)(call("search_lean", pattern=fixture.query["text"], limit=3)))
+
+    assert "No cards found." in out
+    assert "it could not use the pattern: Unknown identifier `a`" in out
 
 
 # --- list_upstreams --------------------------------------------------------------

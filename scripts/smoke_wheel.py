@@ -32,7 +32,7 @@ import mathcite
 
 TOOLS = {
     "search_theorems", "get_card", "verify_source", "find_formal", "search_forums", "search_ai_results",
-    "list_upstreams",
+    "search_lean", "list_upstreams",
 }
 
 

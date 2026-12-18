@@ -38,6 +38,7 @@ DAMAGE = {
     "theoremsearch": (null("body"), "statement_latex: Input should be a valid string"),
     "leansearch": (without("type", inside="result"), "KeyError: 'type'"),
     "theoremgraph": (without("body"), "KeyError: 'body'"),
+    "loogle": (without("type"), "KeyError: 'type'"),
     "mathoverflow": (without("link"), "KeyError: 'link'"),
     "math-se": (without("link"), "KeyError: 'link'"),
     "ai_results": (without("license"), "KeyError: 'license'"),
@@ -87,7 +88,9 @@ def test_a_result_that_cannot_be_read_is_left_out_and_counted(name):
     assert result.records == good
     assert result.status.state == UpstreamState.ok
     assert result.status.results == len(good)
-    assert result.status.detail == f"1 more left out, not in the expected format ({problem})"
+    said = f"1 more left out, not in the expected format ({problem})"
+    remark = result.status.detail.removeprefix(said)  # what the answer says besides, as Loogle's total
+    assert result.status.detail.startswith(said) and (adapter.read_remark is not None or not remark)
 
 
 @pytest.mark.parametrize("name", DAMAGE)
