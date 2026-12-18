@@ -9,10 +9,12 @@ import asyncio
 import json
 import re
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import jsonschema
+import pytest
 from mcp import Client
 from mcp.types import CallToolResult
 
@@ -31,12 +33,15 @@ from mathcite.cache import Cache
 from mathcite.http import Fixture, ReplayTransport
 from mathcite.mcp_server import INSTRUCTIONS, build_server
 from mathcite.pipeline import search
+from mathcite.schema import Status
 from mathcite.testing import load_fixture
+from mathcite.verify import verify_source
 
 ROOT = Path(__file__).parents[1]
 VERIFY_FIXTURES = ROOT / "src" / "mathcite" / "verify" / "fixtures"
 CARD_SCHEMA = json.loads((ROOT / "schema" / "theorem-card-v0.1.json").read_text(encoding="utf-8"))
 CARD_ID = "arxiv:2509.14676v1#thm-2.4"  # in TheoremSearch's happy fixture; its arXiv HTML is recorded
+LEAN_ID = "lean:mathlib4/ContractingWith.fixedPoint_unique"  # in LeanSearch's; its Mathlib docs are recorded
 
 # What agents rely on: tool names and parameters. A change here breaks clients
 # and agents' habits, so it has to be deliberate.
@@ -264,7 +269,6 @@ def test_verify_source_checks_a_card_found_in_the_same_session():
 
 
 def test_verify_source_checks_a_lean_card_against_the_mathlib_docs():
-    lean_id = "lean:mathlib4/ContractingWith.fixedPoint_unique"  # in LeanSearch's happy fixture
     transport = ReplayTransport(
         {
             THEOREMSEARCH.name: load_fixture(THEOREMSEARCH, "happy"),
@@ -275,7 +279,7 @@ def test_verify_source_checks_a_lean_card_against_the_mathlib_docs():
 
     async def script(client: Client):
         await search_theorems(client)
-        return await client.call_tool("verify_source", {"card_id": lean_id})
+        return await client.call_tool("verify_source", {"card_id": LEAN_ID})
 
     result = session(transport)(script)
 
@@ -440,6 +444,31 @@ def test_get_card_opens_a_card_from_an_earlier_session_through_the_cache(tmp_pat
 
     assert not result.is_error
     assert result.structured_content["card_id"] == CARD_ID
+
+
+@pytest.mark.parametrize(
+    ("card_id", "page", "days_ago", "shown"),
+    [
+        (LEAN_ID, "mathlib-theorem", 6, True),
+        (LEAN_ID, "mathlib-theorem", 8, False),  # Mathlib may have changed since
+        (CARD_ID, "happy", 100, True),  # an arXiv version never changes
+    ],
+)
+def test_get_card_shows_an_earlier_source_check_only_while_it_holds(tmp_path, card_id, page, days_ago, shown):
+    found = asyncio.run(search(THEOREM_UPSTREAMS, Query(text=THEOREM_QUERY, limit=3), theorem_fixtures()))
+    [card] = [c for c in found.cards if c.card_id == card_id]
+    source = Fixture.load(VERIFY_FIXTURES / f"{page}.json")
+    transport = ReplayTransport({"arxiv-html": source, "mathlib-docs": source})
+    then = datetime.now(UTC) - timedelta(days=days_ago)
+    checked, _ = asyncio.run(verify_source(card, transport, now=then))
+    assert checked.verification.source == Status.passed
+    cache = Cache(tmp_path / "cache.sqlite3")
+    cache.put_cards([checked])
+
+    result = session(ReplayTransport({}), cache)(call("get_card", card_id=card_id, full=True))
+
+    # Once it no longer holds, the card reads as if it had never been checked.
+    assert result.structured_content == (checked if shown else card).model_dump(mode="json")
 
 
 # --- get_card's short and full forms --------------------------------------------
