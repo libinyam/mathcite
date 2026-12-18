@@ -161,7 +161,7 @@ flowchart TD
     - `could not check:` 超时、出错。
   - **Mathlib 卡片也从不判 failed：** 文档是当前 master 生成的，卡片来自上游的索引，可能是旧版 Mathlib。对不上只说明 Mathlib 变了或写法不同，不说明卡片当初写错。
   - **Mathlib 实测（2026-12-09，20 个查询、LeanSearch 返回的 60 张卡片，对 mathlib4 58222e8 的文档）：** 46 张 passed，其中 8 张靠两处放过（约束变量的类型、实例参数顺序）。放过的 8 张逐条看过，都只是打印不同；其余 passed 是规范化后逐个记号相同。5 张 `type may differ:`：4 张是 Mathlib 改了陈述（`Continuous.add`、`ContinuousOn.add` 的结论现在是 `f + g`，`HasDerivAtFilter.comp` 的滤子换成了点对上的，`LinearMap.finrank_range_add_finrank_ker` 从 `DivisionRing` 放宽到 `Ring`），1 张是 `Module.End R M` 和 `M →ₗ[R] M` 写法不同，没放过。7 张 `not found:`，手工看了其中 5 张的页面，确实没有这个名字；挪到了哪里，现在查不到。2 张是类的字段（`not compared:`）。
-  - **Mathlib 结果存多久：** 找到、类型不同、类型被截断、页面里没有这个声明，这几种结果存 7 天，和 LeanSearch 搜索结果的缓存一样长，过期后再搜到不显示（`verify.HOLDS_FOR`）。没有模块页、字段、读不到都不存。
+  - **Mathlib 结果存多久：** 找到、类型不同、类型被截断、页面里没有这个声明，这几种结果存 7 天，和 LeanSearch 搜索结果的缓存一样长（`verify.HOLDS_FOR`）。过期后再搜到不显示，`get_card` 打开以前的卡片也不显示（卡片存 180 天，#38）。没有模块页、字段、读不到都不存。
 - **缓存：** 运行时用本地 SQLite 缓存上游的原始响应和生成的卡片（`src/mathcite/cache.py`，2026-12-09 实现）。测试和评测能复现，不靠这个缓存，靠提交进仓库的 fixture（见下）。
   - 存的是上游原样返回的响应，键是“上游 + 请求”。每次读出来都用当前的适配器重新解析，所以修了适配器，缓存里的旧响应也跟着修好。只存解析成功的响应；限流、报错、格式变了的都不存。
   - 有效期内直接用缓存，不问上游：默认 1 天，TheoremSearch 和 LeanSearch 7 天（索引变得慢，TheoremSearch 一次要约 10 秒）。实测同一个查询从 11 秒降到 0.4 秒。

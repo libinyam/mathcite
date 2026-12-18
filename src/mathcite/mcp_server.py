@@ -32,6 +32,7 @@ from .render import (
 )
 from .schema import Card
 from .verify import verify_source as _verify_source
+from .verify import without_expired_check
 
 INSTRUCTIONS = (
     "mathcite returns mathematical statements as cards: the statement, where it is "
@@ -75,7 +76,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
                 f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_forums or "
                 "search_ai_results first"
             )
-        return card
+        return without_expired_check(card)  # cards are kept much longer than a check of Mathlib holds
 
     @server.tool(
         title="Search theorems",

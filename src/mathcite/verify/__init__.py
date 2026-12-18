@@ -197,6 +197,16 @@ def still_holds(check: SourceCheck, now: datetime | None = None) -> bool:
     return holds_for is None or (now or datetime.now(UTC)) - check.checked_at < holds_for
 
 
+def without_expired_check(card: Card, now: datetime | None = None) -> Card:
+    """The card as it was before its source check, if that no longer holds; otherwise unchanged."""
+    check = card.verification.source_check
+    if check is None or still_holds(check, now):
+        return card
+    verification = card.verification.model_copy(update={"source": Status.unverified, "source_check": None})
+    provenance = [p for p in card.provenance if p.field != "verification.source"]
+    return card.model_copy(update={"verification": verification, "provenance": provenance})
+
+
 def with_source_check(card: Card, status: Status, check: SourceCheck) -> Card:
     """The card with the result of a source check, and provenance saying mathcite made it."""
     verification = card.verification.model_copy(update={"source": status, "source_check": check})
@@ -241,4 +251,5 @@ __all__ = [
     "still_holds",
     "verify_source",
     "with_source_check",
+    "without_expired_check",
 ]
