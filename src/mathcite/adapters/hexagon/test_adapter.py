@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import pytest
 
 from mathcite.adapters.base import Query, run_adapter
-from mathcite.adapters.hexagon.adapter import ADAPTER, build_request, short_query, to_records
+from mathcite.adapters.hexagon.adapter import ADAPTER, build_request, items, short_query, to_record
 from mathcite.http import ReplayTransport
 from mathcite.schema import ClaimStatus, Kind, SourceType, UpstreamState
 from mathcite.testing import live, load_fixture, replay
@@ -101,9 +101,9 @@ def test_six_digit_and_non_numeric_ids_do_not_sink_the_batch():
             {"id": "hexagon:special-entry", "title": "Slug id", "versionNumber": 2},
         ]
     }
-    records = to_records(body, now)
+    records = [to_record(item, now) for item in items(body)]
 
-    assert [(r.source.id, r.source.version) for r in records] == [
+    assert [(r.source.id, r.source.version) for r in records if r] == [
         ("hexagon/2612.123456", "v1"),
         ("hexagon/special-entry", "v2"),
     ]
@@ -114,3 +114,4 @@ def test_live_response_still_maps():
     result = live(ADAPTER, Query(text="Hirsch conjecture", limit=2))
 
     assert result.status.state == UpstreamState.ok, result.status.detail
+    assert result.status.detail is None  # not one result left out for its format

@@ -32,30 +32,29 @@ def build_request(query: Query) -> HttpRequest:
     )
 
 
-def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
-    records = []
-    for item in body["theorems"]:
-        paper = item.get("paper") or {}
-        # `label` has been null. `name` holds the theorem number for papers
-        # ("Theorem 1.1") and the page title for ProofWiki.
-        name = item.get("name") or item.get("label")
-        source = _source(paper, name)
-        records.append(
-            SourceRecord(
-                upstream=NAME,
-                upstream_id=str(item["theorem_id"]),
-                kind=_KINDS.get((item.get("theorem_type") or "").lower(), Kind.other),
-                title=name if paper.get("source") == "ProofWiki" else None,
-                statement_latex=item["body"],
-                statement_text=item.get("slogan") or None,
-                source=source,
-                # The response does not say which license each paper uses.
-                license=License(spdx=None, attribution=_attribution(source)),
-                score=item.get("score"),
-                fetched_at=fetched_at,
-            )
-        )
-    return records
+def items(body: Any) -> list[Any]:
+    return body["theorems"]
+
+
+def to_record(item: Any, fetched_at: datetime) -> SourceRecord:
+    paper = item.get("paper") or {}
+    # `label` has been null. `name` holds the theorem number for papers
+    # ("Theorem 1.1") and the page title for ProofWiki.
+    name = item.get("name") or item.get("label")
+    source = _source(paper, name)
+    return SourceRecord(
+        upstream=NAME,
+        upstream_id=str(item["theorem_id"]),
+        kind=_KINDS.get((item.get("theorem_type") or "").lower(), Kind.other),
+        title=name if paper.get("source") == "ProofWiki" else None,
+        statement_latex=item["body"],
+        statement_text=item.get("slogan") or None,
+        source=source,
+        # The response does not say which license each paper uses.
+        license=License(spdx=None, attribution=_attribution(source)),
+        score=item.get("score"),
+        fetched_at=fetched_at,
+    )
 
 
 def _source(paper: dict[str, Any], name: str | None) -> Source:
@@ -124,7 +123,8 @@ ADAPTER = Adapter(
         "license, so cards leave it empty. arXiv's abstract or HTML page states it."
     ),
     build_request=build_request,
-    to_records=to_records,
+    items=items,
+    to_record=to_record,
     home=Path(__file__).parent,
     timeout_s=30.0,
     rate_limit=RateLimit(min_interval_s=1.0),

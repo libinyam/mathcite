@@ -1,25 +1,28 @@
 """The adapter contract, and the one generic function that runs any adapter.
 
-An adapter is a declaration plus two pure functions:
+An adapter is a declaration plus three pure functions (no IO):
 
-    build_request(query)          -> HttpRequest           (no IO)
-    to_records(body, fetched_at)  -> list[SourceRecord]    (no IO)
+    build_request(query)         -> HttpRequest
+    items(body)                  -> list                  the results, as the upstream gives them
+    to_record(item, fetched_at)  -> SourceRecord | None   one of them; None leaves it out on purpose
 
 Everything else (pacing, credentials, timeouts, caching, turning failures into
-an UpstreamStatus) is done once, here and in http.py, for every upstream.
+an UpstreamStatus) is done once, here and in http.py, for every upstream. So is
+leaving out a single result that to_record cannot read: the others still count,
+and the status says how many are missing.
 """
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from ..http import HttpRequest, HttpResponse, MissingCredential, Transport
 from ..schema import ClaimStatus, SourceRecord, SourceType, UpstreamState, UpstreamStatus
@@ -78,7 +81,8 @@ class Adapter:
     covers: tuple[SourceType, ...]
     terms: str  # license of the content and terms of the service, as far as known
     build_request: Callable[[Query], HttpRequest] | None  # None for a local source
-    to_records: Callable[[Any, datetime], list[SourceRecord]]
+    items: Callable[[Any], list[Any]]
+    to_record: Callable[[Any, datetime], SourceRecord | None]
     home: Path  # the adapter's directory
     timeout_s: float = 20.0
     rate_limit: RateLimit = RateLimit()
@@ -122,11 +126,19 @@ def _brief(body: Any) -> str:
     return str(body)[:200]
 
 
+def _problem(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):  # its own text runs over several lines, with a link
+        first = exc.errors()[0]
+        return f"{'.'.join(map(str, first['loc']))}: {first['msg']}"[:200]
+    return f"{type(exc).__name__}: {exc}"[:200]
+
+
 @dataclass
 class _Outcome:
     """What one response amounts to: records, or the failure that stopped them."""
 
     records: list[SourceRecord] | None = None
+    unreadable: list[str] = field(default_factory=list)  # what was wrong with each result left out
     state: UpstreamState = UpstreamState.ok
     detail: str | None = None
     quota: int | None = None
@@ -145,15 +157,28 @@ def _read(adapter: Adapter, response: HttpResponse) -> _Outcome:
         return _Outcome(
             state=UpstreamState.error, detail=f"HTTP {response.status}: {_brief(response.body)}", quota=quota
         )
-    try:
-        records = adapter.to_records(response.body, response.fetched_at)
-    except Exception as exc:  # the upstream changed its response shape
+
+    def unexpected(problem: str) -> _Outcome:  # the upstream changed its response shape
         return _Outcome(
-            state=UpstreamState.error,
-            detail=f"unexpected response shape ({type(exc).__name__}: {exc})",
-            quota=quota,
+            state=UpstreamState.error, detail=f"unexpected response shape ({problem})", quota=quota
         )
-    return _Outcome(records=records, quota=quota)
+
+    try:
+        items = list(adapter.items(response.body))
+    except Exception as exc:
+        return unexpected(_problem(exc))
+    records, unreadable = [], []
+    for item in items:
+        try:
+            record = adapter.to_record(item, response.fetched_at)
+        except Exception as exc:
+            unreadable.append(_problem(exc))
+            continue
+        if record is not None:
+            records.append(record)
+    if unreadable and not records:
+        return unexpected(unreadable[0])
+    return _Outcome(records=records, unreadable=unreadable, quota=quota)
 
 
 def _filter_records(records: list[SourceRecord], query: Query) -> list[SourceRecord]:
@@ -186,17 +211,18 @@ async def run_adapter(
     def done(outcome: _Outcome, cached_at: datetime | None = None) -> AdapterResult:
         found = outcome.records or []
         records = _filter_records(found, query)
-        detail = outcome.detail
+        details = [outcome.detail] if outcome.detail else []
         if len(records) < len(found):
             # Not marked is not the same as not proven: Hexagon's search results leave the mark out.
-            left_out = f"{len(found) - len(records)} more not marked as formally proven"
-            detail = f"{detail}; {left_out}" if detail else left_out
+            details.append(f"{len(found) - len(records)} more not marked as formally proven")
+        if unreadable := outcome.unreadable:
+            details.append(f"{len(unreadable)} more left out, not in the expected format ({unreadable[0]})")
         status = UpstreamStatus(
             upstream=adapter.name,
             state=outcome.state,
             results=len(records),
             latency_ms=round((time.perf_counter() - started) * 1000),
-            detail=detail,
+            detail="; ".join(details) or None,
             quota_remaining=outcome.quota,
             cached_at=cached_at,
         )
@@ -223,7 +249,8 @@ async def run_adapter(
     if cached is not None and cached.fresh:
         outcome = _read(adapter, cached.response)
         if outcome.records is not None:
-            return done(_Outcome(records=outcome.records), cached_at=cached.response.fetched_at)
+            outcome.quota = None  # as it was then, not now
+            return done(outcome, cached_at=cached.response.fetched_at)
         # The adapter cannot read its own cached answer any more: ask the upstream.
 
     finish = asked
@@ -246,6 +273,6 @@ async def run_adapter(
     if cached is not None:
         fallback = _read(adapter, cached.response)
         if fallback.records is not None:
-            outcome.records = fallback.records
+            outcome.records, outcome.unreadable = fallback.records, fallback.unreadable
             return finish(outcome, cached_at=cached.response.fetched_at)
     return finish(outcome)

@@ -53,66 +53,65 @@ def _producer(tools: list[dict[str, Any]]) -> str:
     return "; ".join(names) if names else "not declared"
 
 
-def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
-    records = []
-    for work in body["works"]:
-        # Withdrawn works stay listed upstream; a withdrawn claim is not a lead to follow.
-        if work.get("status", "published") != "published" or work.get("withdrawnAt"):
-            continue
-        raw_id = str(work.get("id") or work.get("identifier") or "").strip()
-        if not raw_id:
-            continue
-        match = _ID.match(raw_id)
-        work_id = match["id"] if match else raw_id.removeprefix("hexagon:")
-        inline_version = match["version"] if match else None
-        version = inline_version or (f"v{work['versionNumber']}" if work.get("versionNumber") else None)
-        links = work.get("links") or {}
-        authors = [a["name"] for a in work.get("authors") or [] if a.get("name")]
-        published = work.get("publishedAt") or ""
-        source = Source(
-            type=SourceType.preprint,
-            id=f"hexagon/{work_id}",
-            version=version,
-            title=work.get("title"),
-            url=links.get("record"),
-            doi=work.get("doi"),
-            authors=authors,
-            year=int(published[:4]) if published[:4].isdigit() else None,
-        )
-        license_name = work.get("license")
-        formalizations = work.get("formalizations") or []
-        records.append(
-            SourceRecord(
-                upstream=NAME,
-                upstream_id=raw_id,
-                # A work is a whole paper; its statement here is the abstract.
-                kind=Kind.other,
-                statement_latex=work.get("abstract") or work.get("title") or "",
-                source=source,
-                license=License(
-                    spdx=_LICENSES.get(license_name or ""),
-                    attribution=", ".join(
-                        filter(
-                            None,
-                            [
-                                ", ".join(authors),
-                                f'"{source.title}"',
-                                f"Hexagon hexagon:{work_id}{version or ''}",
-                            ],
-                        )
-                    ),
-                ),
-                fetched_at=fetched_at,
-                ai_origin=AiOrigin(
-                    producer=_producer(work.get("tools") or []),
-                    contribution="result",
-                    claim_status=ClaimStatus.formal if formalizations else ClaimStatus.paper,
-                    formalization_urls=[f["url"] for f in formalizations if f.get("url")],
-                    human_understanding=work.get("humanUnderstanding"),
-                ),
-            )
-        )
-    return records
+def items(body: Any) -> list[Any]:
+    return body["works"]
+
+
+def to_record(item: Any, fetched_at: datetime) -> SourceRecord | None:
+    # Withdrawn works stay listed upstream; a withdrawn claim is not a lead to follow.
+    if item.get("status", "published") != "published" or item.get("withdrawnAt"):
+        return None
+    raw_id = str(item.get("id") or item.get("identifier") or "").strip()
+    if not raw_id:
+        raise ValueError("a work without an id")
+    match = _ID.match(raw_id)
+    work_id = match["id"] if match else raw_id.removeprefix("hexagon:")
+    inline_version = match["version"] if match else None
+    version = inline_version or (f"v{item['versionNumber']}" if item.get("versionNumber") else None)
+    links = item.get("links") or {}
+    authors = [a["name"] for a in item.get("authors") or [] if a.get("name")]
+    published = item.get("publishedAt") or ""
+    source = Source(
+        type=SourceType.preprint,
+        id=f"hexagon/{work_id}",
+        version=version,
+        title=item.get("title"),
+        url=links.get("record"),
+        doi=item.get("doi"),
+        authors=authors,
+        year=int(published[:4]) if published[:4].isdigit() else None,
+    )
+    license_name = item.get("license")
+    formalizations = item.get("formalizations") or []
+    return SourceRecord(
+        upstream=NAME,
+        upstream_id=raw_id,
+        # A work is a whole paper; its statement here is the abstract.
+        kind=Kind.other,
+        statement_latex=item.get("abstract") or item.get("title") or "",
+        source=source,
+        license=License(
+            spdx=_LICENSES.get(license_name or ""),
+            attribution=", ".join(
+                filter(
+                    None,
+                    [
+                        ", ".join(authors),
+                        f'"{source.title}"',
+                        f"Hexagon hexagon:{work_id}{version or ''}",
+                    ],
+                )
+            ),
+        ),
+        fetched_at=fetched_at,
+        ai_origin=AiOrigin(
+            producer=_producer(item.get("tools") or []),
+            contribution="result",
+            claim_status=ClaimStatus.formal if formalizations else ClaimStatus.paper,
+            formalization_urls=[f["url"] for f in formalizations if f.get("url")],
+            human_understanding=item.get("humanUnderstanding"),
+        ),
+    )
 
 
 ADAPTER = Adapter(
@@ -134,7 +133,8 @@ ADAPTER = Adapter(
         "carries its own license, one of CC BY 4.0, CC BY-SA 4.0 or CC0 1.0."
     ),
     build_request=build_request,
-    to_records=to_records,
+    items=items,
+    to_record=to_record,
     home=Path(__file__).parent,
     timeout_s=20.0,
     rate_limit=RateLimit(min_interval_s=1.0),
