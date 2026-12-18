@@ -5,6 +5,7 @@ Checked against a live call on 2026-12-09 (fixtures/happy.json).
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -78,6 +79,21 @@ def cut_off(lean_type: str) -> bool:
     return lean_type.rstrip().endswith("...")
 
 
+_LOST_BACKSLASH = re.compile(r"(?<![\n\t])[\b\f\r\t](?=[a-zA-Z])|\n(?:eq|abla|otin|leq|geq)(?![a-z])")
+
+
+def lost_backslashes(text: str) -> bool:
+    r"""Whether LeanSearch's own words lost the backslash of a LaTeX command.
+
+    It does not escape every backslash in its JSON, so '\top' arrives as a tab and 'op', '\bmod' as
+    a backspace and 'mod'. '\neq' arrives as a line break and 'eq', and a line break is mostly just
+    that, so only endings that start no English word count there; nor does a tab that indents a
+    line. Seen in names and descriptions
+    (2 and 20 of 281 declarations, 2026-12-12), never in types.
+    """
+    return _LOST_BACKSLASH.search(text) is not None
+
+
 ADAPTER = Adapter(
     name=NAME,
     summary="Mathlib declarations by natural-language meaning.",
@@ -102,6 +118,8 @@ ADAPTER = Adapter(
         "The response does not say which Mathlib version was indexed, so formal.version stays empty.",
         "The informal name and description are model-written by LeanSearch, not taken from Mathlib.",
         "Results are reranked: their order is not the order of `distance`. Keep the order given.",
+        "Some LaTeX commands in the informal name and description arrive without their backslash and "
+        "first letter ('\\top' as 'op'); cards say so and keep the text as it came. Types are not affected.",
         "`type` is cut at 500 characters and then ends in '...'. `signature` is not a substitute: "
         "it leaves out hypotheses declared earlier in the file with `variable`.",
     ),
