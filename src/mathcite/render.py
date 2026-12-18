@@ -12,7 +12,7 @@ from statistics import median
 from typing import Any
 
 from .adapters import ADAPTERS, UPSTREAMS_BY_TOOL, Adapter
-from .adapters.leansearch.adapter import cut_off
+from .adapters.leansearch.adapter import cut_off, lost_backslashes
 from .cache import Call
 from .schema import (
     Answer,
@@ -163,6 +163,13 @@ def render_card(number: int, card: Card) -> str:
         lines.append(f"> {_statement(card)}")
     if card.statement_text:
         lines.append(f"- in words: {_clip(card.statement_text, 200)}")
+    words = {"title": card.title, "statement_text": card.statement_text}
+    from_leansearch = [words[p.field] or "" for p in card.provenance if p.upstream == "leansearch" and p.field in words]
+    if any(map(lost_backslashes, from_leansearch)):
+        lines.append(
+            "- note: in LeanSearch's name or description of this, some LaTeX commands lost their backslash "
+            r"and first letter (\top reads 'op'): go by the Lean type"
+        )
     lines.append(f"- source: {cite_line(card.source)}")
     if card.formal:
         lines.append("- lean: " + ", ".join(f"`{f.name}` ({f.match})" for f in card.formal[:3]))
