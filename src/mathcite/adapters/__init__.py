@@ -7,15 +7,16 @@ from .base import Adapter, AdapterResult, Query, run_adapter
 from .hexagon.adapter import ADAPTER as HEXAGON
 from .leansearch.adapter import ADAPTER as LEANSEARCH
 from .stackexchange.adapter import MATH_SE, MATHOVERFLOW
+from .theoremgraph.adapter import ADAPTER as THEOREMGRAPH
 from .theoremsearch.adapter import ADAPTER as THEOREMSEARCH
 
 ADAPTERS: dict[str, Adapter] = {
-    a.name: a for a in (THEOREMSEARCH, LEANSEARCH, MATHOVERFLOW, MATH_SE, AI_RESULTS, HEXAGON)
+    a.name: a for a in (THEOREMSEARCH, LEANSEARCH, THEOREMGRAPH, MATHOVERFLOW, MATH_SE, AI_RESULTS, HEXAGON)
 }
 
 # Which upstreams each MCP tool asks.
 THEOREM_UPSTREAMS = (THEOREMSEARCH, LEANSEARCH)
-FORMAL_UPSTREAMS = (LEANSEARCH,)
+FORMAL_UPSTREAMS = (LEANSEARCH, THEOREMGRAPH)
 FORUM_UPSTREAMS = {"mathoverflow": MATHOVERFLOW, "math.stackexchange": MATH_SE}
 # New results produced by AI systems, kept apart from established ones.
 AI_RESULT_UPSTREAMS = (AI_RESULTS, HEXAGON)

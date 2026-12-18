@@ -1,0 +1,46 @@
+{
+  "name": "no-query",
+  "description": "live call to theoremgraph with an empty query, recorded with `mathcite record`: how it reports an error",
+  "recorded_at": "2026-12-18T12:01:34.172989+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "",
+    "limit": 1,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.theoremsearch.com/graph/embedding",
+        "params": {
+          "query": "",
+          "n_results": "1",
+          "formality": "formal",
+          "paper_filter": "Mathlib"
+        }
+      },
+      "res": {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_short",
+              "loc": [
+                "query",
+                "query"
+              ],
+              "msg": "String should have at least 1 character",
+              "input": "",
+              "ctx": {
+                "min_length": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

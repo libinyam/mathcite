@@ -6,14 +6,17 @@ import asyncio
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from ..adapters import FORMAL_UPSTREAMS, Adapter, Query, run_adapter
+from ..adapters import FORMAL_UPSTREAMS, Adapter, AdapterResult, Query, run_adapter
 from ..http import Transport
+from ..ids import make_card_id
 from ..schema import Formal, FormalMatch, SearchResult
 from ..verify import still_holds, with_source_check
 from .merge import build_cards
 
 if TYPE_CHECKING:
     from ..cache import Cache
+
+RRF_K = 60  # the usual constant: a first place is worth only a little more than a second
 
 
 async def search(
@@ -23,7 +26,16 @@ async def search(
 
     With a cache, cards whose source was checked before carry that result, while it still holds.
     """
-    results = await asyncio.gather(*(run_adapter(a, query, transport, cache) for a in adapters))
+    return _merged(query, await _ask(adapters, query, transport, cache), cache)
+
+
+async def _ask(
+    adapters: Sequence[Adapter], query: Query, transport: Transport, cache: Cache | None
+) -> list[AdapterResult]:
+    return await asyncio.gather(*(run_adapter(a, query, transport, cache) for a in adapters))
+
+
+def _merged(query: Query, results: list[AdapterResult], cache: Cache | None) -> SearchResult:
     records = [record for result in results for record in result.records]
     cards = build_cards(records)
     if cache is not None:
@@ -38,19 +50,42 @@ async def search(
     )
 
 
+def _ranks(results: list[AdapterResult]) -> dict[str, dict[str, int]]:
+    """Where each upstream ranked each Lean card: {card_id: {'leansearch': 2, 'theoremgraph': 1}}."""
+    ranks: dict[str, dict[str, int]] = {}
+    for result in results:
+        for rank, record in enumerate(result.records, 1):
+            card_id = make_card_id(record.source, record.statement_latex)
+            ranks.setdefault(card_id, {}).setdefault(record.upstream, rank)  # listed twice: its best
+    return ranks
+
+
 async def find_formal(
-    statement: str, transport: Transport, limit: int = 5, cache: Cache | None = None
+    statement: str,
+    transport: Transport,
+    limit: int = 5,
+    cache: Cache | None = None,
+    adapters: Sequence[Adapter] = FORMAL_UPSTREAMS,
 ) -> tuple[list[Formal], SearchResult]:
     """Lean candidates for a statement. Retrieved by similarity, so every match is 'candidate'.
 
-    The search result they come from has a card for each, which verify_source can check.
-    Five by default, more than DEFAULT_LIMIT: only one upstream answers, so a name it ranks
-    4th (Matrix.rank_transpose in the benchmark) would be lost, and its results are short.
+    Every adapter is asked for `limit`, and the best `limit` of them all are returned, by
+    reciprocal rank fusion: a name counts 1 / (60 + rank) in each ranking it is in, added up.
+    The upstreams' scores are on different scales, their ranks are not.
+
+    The search result they come from has a card for each, which verify_source can check. Five by
+    default, more than DEFAULT_LIMIT: with both upstreams answering 3 would do as well, but when
+    one is down the other alone loses names it ranks 4th or 5th (docs/design.md, 默认条数).
     """
-    result = await search(FORMAL_UPSTREAMS, Query(text=statement, limit=limit), transport, cache)
+    query = Query(text=statement, limit=limit)
+    results = await _ask(adapters, query, transport, cache)
+    result = _merged(query, results, cache)
+    ranks = _ranks(results)
+    result.cards.sort(key=lambda card: -sum(1 / (RRF_K + rank) for rank in ranks[card.card_id].values()))
     candidates = []
-    for rank, card in enumerate(result.cards, 1):
+    for card in result.cards[:limit]:
         package, _, name = card.source.id.partition("/")
+        found = ", ".join(f"{upstream} rank {rank}" for upstream, rank in ranks[card.card_id].items())
         candidates.append(
             Formal(
                 name=name,
@@ -58,7 +93,7 @@ async def find_formal(
                 type_signature=card.statement_latex,
                 url=card.source.url,
                 match=FormalMatch.candidate,
-                match_evidence=f"{card.provenance[0].upstream} retrieval, rank {rank}; not judged",
+                match_evidence=f"{found}; not judged",
             )
         )
     return candidates, result

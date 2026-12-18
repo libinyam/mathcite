@@ -20,7 +20,7 @@ mathcite answers with cards: a statement, where it is stated, and what has been 
 | attribution, license, forum answers in full | `get_card` | its `card_id` |
 | what the services behind this cover, and how they are doing | `list_upstreams` | nothing |
 
-If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (results per service: 3 by default, 5 for `find_formal`, at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
+If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (results per service: 3 by default, 5 for `find_formal`, at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` or `find_formal` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
 
 ## From a question to a citation
 
@@ -30,7 +30,7 @@ If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (resul
 4. Read the `source check` line (next section) and cite what it supports.
 5. Give what the card gives: authors, title, arXiv id with its version, theorem number, link; for Mathlib, the full name and the link. A field the card leaves empty is one mathcite does not know, such as the license of an arXiv paper. Look it up or say it is unknown; do not fill it from memory.
 
-`find_formal` marks every name `candidate`: similar, not judged. Compare the types before you call one the formal version of a statement. The index behind it can be older than Mathlib, so only a passed check shows that a name is current.
+`find_formal` marks every name `candidate`: similar, not judged, also when both of its indexes found it. Compare the types before you call one the formal version of a statement. The indexes behind it can be older than Mathlib, so only a passed check shows that a name is current.
 
 ## What a source check tells you
 
