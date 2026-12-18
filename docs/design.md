@@ -175,7 +175,7 @@ flowchart TD
 
 monid 和本项目只在“接很多家上游”这一层重合：它每次挑一家上游、原样返回、按次计费；本项目是多家并发、合并、核验。所以只借它接上游和测试的做法，不借它的编译器、计费和 TypeScript 技术栈。
 
-每个上游一个目录 `adapters/<name>/`，里面是 `adapter.py`、`fixtures/`、`test_adapter.py`。适配器是一份声明加两个纯函数：
+每个上游一个目录 `adapters/<name>/`，里面是 `adapter.py`、`fixtures/`、`test_adapter.py`。适配器是一份声明加三个纯函数：
 
 ```python
 ADAPTER = Adapter(
@@ -186,7 +186,8 @@ ADAPTER = Adapter(
     covers=(SourceType.arxiv, SourceType.wiki),
     terms="…",                    # 内容许可和服务条款，知道多少写多少
     build_request=build_request,  # Query -> HttpRequest，不做 IO
-    to_records=to_records,        # 解析好的响应 -> list[SourceRecord]，不做 IO
+    items=items,                  # 解析好的响应 -> 结果列表，原样取出，不做 IO
+    to_record=to_record,          # 其中一条 -> SourceRecord；返回 None 表示有意不收（如已撤稿）
     timeout_s=30.0,
     rate_limit=RateLimit(min_interval_s=1.0),
     auth=None,                    # 或 Auth(env="STACKEXCHANGE_KEY", param="key")
@@ -195,7 +196,7 @@ ADAPTER = Adapter(
 ```
 
 - **统一执行：** 限速、凭证、超时，以及把失败转成状态，都只在 `run_adapter` 和传输层写一次，每家共用。
-- **失败是数据：** 超时、限流、非 2xx、响应格式变了，都变成 `UpstreamStatus` 返回，不抛异常。
+- **失败是数据：** 超时、限流、非 2xx、响应格式变了，都变成 `UpstreamStatus` 返回，不抛异常。只有个别几条格式不对时，跳过它们，其余照常返回，状态里写明跳过几条、第一条错在哪；一条都读不出来才算整家出错（#39）。
 - **凭证只在传输层加：** 适配器和 fixture 里永远不出现 key。
 - **录制回放：** `mathcite record <上游> <场景> --query …` 真调一次，把请求和响应（不含 headers）存成 `fixtures/<场景>.json`。测试从 fixture 回放，不联网。真实错误录不到时手写一份，文件名加 `synthetic-` 前缀。
 - **AGENT.md：** 把它、上游 API 文档和参考适配器（TheoremSearch）一起交给编程 agent，就能写出新适配器。CI 不联网，所以评审只需要看适配器是否如实描述了上游。

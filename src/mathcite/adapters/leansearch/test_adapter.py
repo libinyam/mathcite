@@ -53,4 +53,5 @@ def test_live_response_still_maps():
     result = live(ADAPTER, Query(text="every contraction on a complete metric space has a unique fixed point", limit=2))
 
     assert result.status.state == UpstreamState.ok, result.status.detail
+    assert result.status.detail is None  # not one result left out for its format
     assert result.records

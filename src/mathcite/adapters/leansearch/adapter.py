@@ -34,39 +34,38 @@ def build_request(query: Query) -> HttpRequest:
     )
 
 
-def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
+def items(body: Any) -> list[Any]:
     (hits,) = body  # one result list per query string; we always send exactly one
-    records = []
-    for hit in hits:
-        decl = hit["result"]
-        name = ".".join(decl["name"])
-        module = ".".join(decl["module_name"])
-        package = _PACKAGES.get(decl["module_name"][0], decl["module_name"][0])
-        records.append(
-            SourceRecord(
-                upstream=NAME,
-                upstream_id=name,
-                kind=_KINDS.get(decl.get("kind"), Kind.other),
-                title=decl.get("informal_name") or None,  # written by LeanSearch
-                statement_latex=decl["type"],
-                statement_text=decl.get("informal_description") or None,  # written by LeanSearch
-                source=Source(
-                    type=SourceType.lean,
-                    id=f"{package}/{name}",
-                    title=module,
-                    url=(
-                        "https://leanprover-community.github.io/mathlib4_docs/"
-                        f"{module.replace('.', '/')}.html#{name}"
-                    ),
-                ),
-                license=License(spdx="Apache-2.0", attribution=f"{package} contributors (Apache-2.0)"),
-                # No score: results come back reranked, not in order of `distance`,
-                # so the upstream's order is the ranking and distance would mislead.
-                score=None,
-                fetched_at=fetched_at,
-            )
-        )
-    return records
+    return hits
+
+
+def to_record(item: Any, fetched_at: datetime) -> SourceRecord:
+    decl = item["result"]
+    name = ".".join(decl["name"])
+    module = ".".join(decl["module_name"])
+    package = _PACKAGES.get(decl["module_name"][0], decl["module_name"][0])
+    return SourceRecord(
+        upstream=NAME,
+        upstream_id=name,
+        kind=_KINDS.get(decl.get("kind"), Kind.other),
+        title=decl.get("informal_name") or None,  # written by LeanSearch
+        statement_latex=decl["type"],
+        statement_text=decl.get("informal_description") or None,  # written by LeanSearch
+        source=Source(
+            type=SourceType.lean,
+            id=f"{package}/{name}",
+            title=module,
+            url=(
+                "https://leanprover-community.github.io/mathlib4_docs/"
+                f"{module.replace('.', '/')}.html#{name}"
+            ),
+        ),
+        license=License(spdx="Apache-2.0", attribution=f"{package} contributors (Apache-2.0)"),
+        # No score: results come back reranked, not in order of `distance`,
+        # so the upstream's order is the ranking and distance would mislead.
+        score=None,
+        fetched_at=fetched_at,
+    )
 
 
 def cut_off(lean_type: str) -> bool:
@@ -93,7 +92,8 @@ ADAPTER = Adapter(
     covers=(SourceType.lean,),
     terms="No published terms of service or limits. Mathlib itself is Apache-2.0.",
     build_request=build_request,
-    to_records=to_records,
+    items=items,
+    to_record=to_record,
     home=Path(__file__).parent,
     timeout_s=20.0,
     rate_limit=RateLimit(min_interval_s=1.0),

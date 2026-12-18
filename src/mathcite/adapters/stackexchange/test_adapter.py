@@ -98,4 +98,5 @@ def test_live_response_still_maps(adapter):
     result = live(adapter, Query(text="contraction mapping fixed point", limit=1))
 
     assert result.status.state == UpstreamState.ok, result.status.detail
+    assert result.status.detail is None  # not one result left out for its format
     assert result.records

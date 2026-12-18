@@ -132,34 +132,32 @@ def make_adapter(name: str, site: str, site_label: str) -> Adapter:
             ),
         )
 
-    def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
-        records = []
-        for item in body["items"]:
-            author, author_link = _author(item)
-            title = html.unescape(item["title"])
-            attribution = _attribution(f'"{title}"', author, author_link, site_label, item)
-            records.append(
-                SourceRecord(
-                    upstream=name,
-                    upstream_id=str(item["question_id"]),
-                    kind=Kind.discussion,
-                    title=title,
-                    statement_latex=html_to_text(item.get("body", "")),
-                    source=Source(
-                        type=SourceType.forum,
-                        id=f"{name}/{item['question_id']}",
-                        title=title,
-                        url=item["link"],
-                        authors=[author] if author else [],
-                        year=_year(item),
-                    ),
-                    license=License(spdx=_spdx(item.get("content_license")), attribution=attribution),
-                    score=item.get("score"),
-                    fetched_at=fetched_at,
-                    answers=[to_answer(a, title) for a in top_answers(item.get("answers") or [])],
-                )
-            )
-        return records
+    def items(body: Any) -> list[Any]:
+        return body["items"]
+
+    def to_record(item: Any, fetched_at: datetime) -> SourceRecord:
+        author, author_link = _author(item)
+        title = html.unescape(item["title"])
+        attribution = _attribution(f'"{title}"', author, author_link, site_label, item)
+        return SourceRecord(
+            upstream=name,
+            upstream_id=str(item["question_id"]),
+            kind=Kind.discussion,
+            title=title,
+            statement_latex=html_to_text(item.get("body", "")),
+            source=Source(
+                type=SourceType.forum,
+                id=f"{name}/{item['question_id']}",
+                title=title,
+                url=item["link"],
+                authors=[author] if author else [],
+                year=_year(item),
+            ),
+            license=License(spdx=_spdx(item.get("content_license")), attribution=attribution),
+            score=item.get("score"),
+            fetched_at=fetched_at,
+            answers=[to_answer(a, title) for a in top_answers(item.get("answers") or [])],
+        )
 
     def is_rate_limited(response: HttpResponse) -> bool:
         body = response.body if isinstance(response.body, dict) else {}
@@ -187,7 +185,8 @@ def make_adapter(name: str, site: str, site_label: str) -> Adapter:
             "key from stackapps.com raises it. Honour `backoff`."
         ),
         build_request=build_request,
-        to_records=to_records,
+        items=items,
+        to_record=to_record,
         home=Path(__file__).parent,
         timeout_s=15.0,
         rate_limit=RateLimit(min_interval_s=0.1, per_day=300, backoff_field="backoff"),
