@@ -39,4 +39,4 @@
 和库主人在 #42 定过的口径冲突的：
 
 - an-049：裁判建议把 `ODE_solution_unique`、`ODE_solution_unique_univ` 当特例去掉；保留了库主人的版本（全部变体都算），只改了假设的写法。
-- la-026：第一轮去掉了 `InnerProductSpace.gramSchmidtOrthonormalBasis`（类型只说存在正交规范基），加了 `gramSchmidtNormed_orthonormal'`。第三轮又指出：`span_gramSchmidt` 和 `gramSchmidtNormed_orthonormal'` 都不用线性无关这条假设，和 la-029、la-039 的“半条只有用到定理自己的假设才单独算”不一致；la-026 说 `gramSchmidtOrthonormalBasis` 是 la-027 的定理，la-027 却不收它。
+- la-026：第一轮去掉了 `InnerProductSpace.gramSchmidtOrthonormalBasis`（类型只说存在正交规范基），加了 `gramSchmidtNormed_orthonormal'`。第三轮又指出：`span_gramSchmidt` 和 `gramSchmidtNormed_orthonormal'` 都不用线性无关这条假设，和 la-029、la-039 的“半条只有用到定理自己的假设才单独算”不一致；la-026 说 `gramSchmidtOrthonormalBasis` 是 la-027 的定理，la-027 却不收它。**2026-12-18 库主人定了：** 前两个名字照收（`span_gramSchmidt_Iic`、`span_gramSchmidt_Iio` 同理），它们讲的是 Gram–Schmidt 过程本身，口径写进了 `bench/README.md`；`gramSchmidtOrthonormalBasis` 在 la-026 不算，在 la-027 算。
