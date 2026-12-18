@@ -192,7 +192,12 @@ def test_a_changed_conclusion_is_reported_with_both_versions():
         "58222e8) reads differently; first difference at conclusion: the docs have `x = fixedPoint f hf` "
         "where the card has `x ≠ ContractingWith.fixedPoint f hf`."
     )
-    assert evidence.endswith("compare by eye, and quote the docs' type")
+    # The whole declaration, for an agent that cannot open the link.
+    assert evidence.endswith(
+        "compare by eye, and quote the docs' version: `theorem ContractingWith.fixedPoint_unique "
+        "{α : Type u_1} [MetricSpace α] {K : NNReal} {f : α → α} (hf : ContractingWith K f) [Nonempty α] "
+        "[CompleteSpace α] {x : α} (hx : Function.IsFixedPt f x) : x = fixedPoint f hf`"
+    )
     assert outcome.lasting
 
 

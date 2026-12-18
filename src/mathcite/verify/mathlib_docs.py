@@ -335,7 +335,7 @@ def judge(card: Card, html: str, url: str) -> Outcome:
         Status.unverified,
         f"type may differ: {name} in {where} reads differently; first difference at {result.difference}. "
         "Mathlib may have changed since the card's upstream indexed it, or the two only print it "
-        "differently: compare by eye, and quote the docs' type",
+        f"differently: compare by eye, and quote the docs' version: `{declaration.shown}`",
         link,
         METHOD,
     )
