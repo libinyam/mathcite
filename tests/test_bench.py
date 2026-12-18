@@ -1,11 +1,12 @@
 """The benchmark runner: judging, keeping people's verdicts, and the report. No network."""
 
+import dataclasses
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from mathcite import bench, cli
-from mathcite.adapters import LEANSEARCH, THEOREMSEARCH
+from mathcite.adapters import LEANSEARCH, THEOREMGRAPH, THEOREMSEARCH
 from mathcite.http import ReplayTransport
 from mathcite.testing import load_fixture
 
@@ -28,13 +29,12 @@ ENTRY: dict[str, Any] = {
 }
 
 
-def recorded() -> ReplayTransport:
-    return ReplayTransport(
-        {
-            THEOREMSEARCH.name: load_fixture(THEOREMSEARCH, "happy"),
-            LEANSEARCH.name: load_fixture(LEANSEARCH, "happy"),
-        }
-    )
+def recorded(at: datetime | None = None) -> ReplayTransport:
+    """The happy fixtures, which all ask QUERY with limit 3. `at` dates their answers."""
+    fixtures = {a.name: load_fixture(a, "happy") for a in bench.UPSTREAMS}
+    if at is not None:
+        fixtures = {name: dataclasses.replace(f, recorded_at=at) for name, f in fixtures.items()}
+    return ReplayTransport(fixtures)
 
 
 def test_a_lean_name_is_judged_by_the_expected_names():
@@ -71,6 +71,12 @@ def test_a_run_judges_lean_results_and_leaves_papers_to_a_person(tmp_path):
         ("ContractingWith.efixedPoint'", "n", "auto"),
         ("ContractingWith.fixedPoint", "n", "auto"),
     ]
+    graph = [r for r in rows if r["upstream"] == THEOREMGRAPH.name]
+    assert [(r["result"], r["hit"], r["by"]) for r in graph] == [
+        ("ContractingWith.fixedPoint", "n", "auto"),
+        ("ContractingWith.exists_fixedPoint", "n", "auto"),
+        ("ContractingWith.fixedPoint_unique", "y", "auto"),
+    ]
     assert len(papers) == 3 and all(r["hit"] == "" for r in papers)
     assert all(r["expected"] == ENTRY["expected"]["statement"] for r in papers)
     # What the person needs to judge is on the row: the entry's exclusions, and the
@@ -86,11 +92,13 @@ def test_a_run_judges_lean_results_and_leaves_papers_to_a_person(tmp_path):
 def test_a_rerun_keeps_what_people_judged_and_asks_nothing_again(tmp_path):
     # A replayed answer is dated when its fixture was recorded, and a kept answer is only
     # fresh for a while (TheoremSearch: 7 days). On the real clock the rerun asked again
-    # from 2026-12-16 on, so the clock stands still: an hour after the recordings.
-    def clock() -> datetime:
-        return max(load_fixture(a, "happy").recorded_at for a in (THEOREMSEARCH, LEANSEARCH)) + timedelta(hours=1)
+    # from 2026-12-16 on, so the answers get one date and the clock stands still an hour later.
+    answered = datetime(2026, 12, 18, tzinfo=UTC)
 
-    bench.run([ENTRY], tmp_path, recorded(), drafts=False, limits=[3], progress=None, now=clock)
+    def clock() -> datetime:
+        return answered + timedelta(hours=1)
+
+    bench.run([ENTRY], tmp_path, recorded(answered), drafts=False, limits=[3], progress=None, now=clock)
     rows = bench.read_sheet(tmp_path / bench.SHEET)
     for row in rows:
         if row["upstream"] == THEOREMSEARCH.name:

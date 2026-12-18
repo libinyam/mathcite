@@ -21,9 +21,11 @@ from mcp.types import CallToolResult
 from mathcite.adapters import (
     ADAPTERS,
     AI_RESULTS,
+    FORMAL_UPSTREAMS,
     HEXAGON,
     LEANSEARCH,
     THEOREM_UPSTREAMS,
+    THEOREMGRAPH,
     THEOREMSEARCH,
     UPSTREAMS_BY_TOOL,
     Query,
@@ -49,7 +51,7 @@ TOOLS = {
     "search_theorems": ({"query", "limit", "upstreams"}, ["query"]),
     "get_card": ({"card_id", "full"}, ["card_id"]),
     "verify_source": ({"card_id"}, ["card_id"]),
-    "find_formal": ({"statement", "limit"}, ["statement"]),
+    "find_formal": ({"statement", "limit", "upstreams"}, ["statement"]),
     "search_forums": ({"query", "site", "tags", "accepted_only", "limit"}, ["query"]),
     "search_ai_results": ({"query", "limit", "formal_only"}, ["query"]),
     "list_upstreams": (set(), []),
@@ -130,6 +132,10 @@ def test_the_tools_are_listed_with_their_parameters():
     [theorems] = [t for t in tools if t.name == "search_theorems"]
     names, null = theorems.input_schema["properties"]["upstreams"]["anyOf"]
     assert names["items"]["enum"] == [a.name for a in THEOREM_UPSTREAMS]
+    assert null == {"type": "null"}
+    [formal] = [t for t in tools if t.name == "find_formal"]
+    names, null = formal.input_schema["properties"]["upstreams"]["anyOf"]
+    assert names["items"]["enum"] == [a.name for a in FORMAL_UPSTREAMS]
     assert null == {"type": "null"}
 
 
@@ -296,22 +302,39 @@ def test_verify_source_on_an_unknown_id_is_an_error():
 
 
 def test_find_formal_marks_every_lean_name_as_a_candidate():
-    fixture = load_fixture(LEANSEARCH, "happy")
-    transport = ReplayTransport({LEANSEARCH.name: fixture})
+    transport = ReplayTransport({a.name: load_fixture(a, "happy") for a in FORMAL_UPSTREAMS})
 
-    result = session(transport)(call("find_formal", statement=fixture.query["text"], limit=3))
+    result = session(transport)(call("find_formal", statement=THEOREM_QUERY, limit=3))
 
     assert not result.is_error
     out = text(result)
-    assert out.count("· match: candidate") == 3
-    assert "upstreams: leansearch ok (3 results" in out
+    assert out.count("· match: candidate (") == 3
+    assert "match: candidate (leansearch rank 3, theoremgraph rank 1; not judged)" in out
+    assert "upstreams: leansearch ok (3 results" in out and "theoremgraph ok (3 results" in out
+
+
+def test_find_formal_asks_only_the_upstream_named():
+    transport = ReplayTransport({THEOREMGRAPH.name: load_fixture(THEOREMGRAPH, "happy")})
+
+    out = text(
+        session(transport)(
+            call("find_formal", statement=THEOREM_QUERY, limit=3, upstreams=["theoremgraph"])
+        )
+    )
+
+    assert "theoremgraph ok (3 results" in out
+    assert "leansearch" not in out
 
 
 def test_find_formal_without_candidates_says_only_which_upstream_failed():
     fixture = load_fixture(LEANSEARCH, "synthetic-timeout")
     transport = ReplayTransport({LEANSEARCH.name: fixture})
 
-    out = text(session(transport)(call("find_formal", statement=fixture.query["text"], limit=3)))
+    out = text(
+        session(transport)(
+            call("find_formal", statement=fixture.query["text"], limit=3, upstreams=["leansearch"])
+        )
+    )
 
     assert out == (
         "No Lean candidates found.\n\n---\n\nupstreams: leansearch timeout (no answer within 20 s)"
@@ -324,6 +347,7 @@ def test_a_name_from_find_formal_can_be_verified_as_the_answer_says():
     transport = ReplayTransport(
         {
             LEANSEARCH.name: fixture,
+            THEOREMGRAPH.name: load_fixture(THEOREMGRAPH, "happy"),
             "mathlib-docs": Fixture.load(VERIFY_FIXTURES / "mathlib-theorem.json"),
         }
     )

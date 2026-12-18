@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from urllib.parse import quote
 
 from .schema import Source, SourceType
 
@@ -51,6 +52,11 @@ def _anchor(source: Source, statement: str) -> str:
         return ""
     # No numbering: fall back to the statement itself, so the id is still stable.
     return "#h-" + _statement_hash(statement)
+
+
+def mathlib_find_url(name: str) -> str:
+    """The Mathlib docs' own redirect to a declaration, for when its module is not known."""
+    return f"https://leanprover-community.github.io/mathlib4_docs/find/?pattern={quote(name)}#doc"
 
 
 def make_card_id(source: Source, statement: str) -> str:

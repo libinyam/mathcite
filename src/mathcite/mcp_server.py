@@ -16,7 +16,14 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from .adapters import ADAPTERS, AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .adapters import (
+    ADAPTERS,
+    AI_RESULT_UPSTREAMS,
+    FORMAL_UPSTREAMS,
+    FORUM_UPSTREAMS,
+    THEOREM_UPSTREAMS,
+    Query,
+)
 from .adapters.base import DEFAULT_LIMIT
 from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport, Transport
@@ -153,7 +160,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         )
     )
     async def verify_source(card_id: str) -> str:
-        card, outcome = await _verify_source(lookup(card_id), transport)
+        card, outcome = await _verify_source(lookup(card_id), transport, cache=cache)
         remember([card])
         if outcome.method is not None and cache is not None:
             cache.put_cards([card])
@@ -168,16 +175,26 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         annotations=ASKS_UPSTREAMS,
         structured_output=False,
         description=(
-            "Candidate Mathlib declarations for a mathematical statement, via LeanSearch. Every "
-            "candidate is marked match: candidate, meaning retrieved by similarity and not judged: "
-            "it may be more general, a special case, or only related. Do not present one as the "
-            "formal version of the statement without comparing the types. LeanSearch's index can be "
-            "older than Mathlib: to make sure a name is current, pass 'lean:mathlib4/<name>' to "
-            "verify_source. `limit` is the number of candidates: 5 by default, at most 10."
+            "Candidate Mathlib declarations for a mathematical statement, from two indexes, LeanSearch "
+            "and TheoremGraph, whose rankings are combined. Every candidate is marked match: "
+            "candidate, meaning retrieved by similarity and not judged: "
+            "it may be more general, a special case, or only related, also when both found it. Do not "
+            "present one as the formal version of the statement without comparing the types. Both "
+            "indexes can be older than Mathlib: to make sure a name is current, pass "
+            "'lean:mathlib4/<name>' to verify_source. `limit` is the number of candidates: 5 by "
+            "default, at most 10. `upstreams` asks only the one named, to leave out one that keeps "
+            "failing: ['theoremgraph'] or ['leansearch']."
         )
     )
-    async def find_formal(statement: str, limit: int = 5) -> str:
-        candidates, result = await _find_formal(statement, transport, max(1, min(limit, 10)), cache)
+    async def find_formal(
+        statement: str,
+        limit: int = 5,
+        upstreams: list[Literal["leansearch", "theoremgraph"]] | None = None,
+    ) -> str:
+        adapters = [a for a in FORMAL_UPSTREAMS if not upstreams or a.name in upstreams]
+        candidates, result = await _find_formal(
+            statement, transport, max(1, min(limit, 10)), cache, adapters
+        )
         remember(result.cards)
         return render_formal(candidates, result.upstreams)
 

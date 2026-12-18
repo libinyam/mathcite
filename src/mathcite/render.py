@@ -313,7 +313,8 @@ def render_search(result: SearchResult) -> str:
 def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> str:
     out = []
     for i, f in enumerate(candidates, 1):
-        lines = [f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}"]
+        found = f" ({f.match_evidence})" if f.match_evidence else ""
+        lines = [f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}{found}"]
         if f.type_signature:
             lines.append(_lean_type(f.type_signature, "verify_source looks up the rest"))
         if f.url:
@@ -331,7 +332,7 @@ def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> s
         )
         card_id = f"lean:{candidates[0].package}/{candidates[0].name}"
         check = (
-            "The index can be older than Mathlib. To check that a name and its type are current: "
+            "The indexes can be older than Mathlib. To check that a name and its type are current: "
             f'verify_source("{card_id}"), and likewise for the others.'
         )
         out.append(_lines([check]))

@@ -37,6 +37,7 @@ def null(key):
 DAMAGE = {
     "theoremsearch": (null("body"), "statement_latex: Input should be a valid string"),
     "leansearch": (without("type", inside="result"), "KeyError: 'type'"),
+    "theoremgraph": (without("body"), "KeyError: 'body'"),
     "mathoverflow": (without("link"), "KeyError: 'link'"),
     "math-se": (without("link"), "KeyError: 'link'"),
     "ai_results": (without("license"), "KeyError: 'license'"),
