@@ -1,14 +1,14 @@
 import asyncio
 from datetime import UTC, datetime
 
-from mathcite.adapters import LEANSEARCH, MATHOVERFLOW, THEOREMSEARCH, Query
+from mathcite.adapters import LEANSEARCH, MATHOVERFLOW, THEOREMGRAPH, THEOREMSEARCH, Query
 from mathcite.cache import Cache
 from mathcite.http import LiveTransport, ReplayTransport
-from mathcite.pipeline import search
+from mathcite.pipeline import find_formal, search
 from mathcite.pipeline.merge import build_cards
 from mathcite.render import render_search
 from mathcite.schema import Kind, License, Source, SourceRecord, UpstreamState
-from mathcite.testing import load_fixture
+from mathcite.testing import load_fixture, replay
 
 QUERY = Query(text="complete metric space contraction has a unique fixed point", limit=3)
 
@@ -88,6 +88,71 @@ def test_two_versions_of_one_theorem_merge_into_one_card():
     assert cards[0].card_id == "arxiv:2401.01234v2#thm-2.1"
     assert [a.card_id for a in cards[0].also_in] == ["arxiv:2401.01234v1#thm-2.1"]
     assert cards[0].also_in[0].relation == "same"
+
+
+def _lean(upstream: str, name: str, type_: str = "True") -> SourceRecord:
+    return SourceRecord(
+        upstream=upstream,
+        upstream_id=name,
+        kind=Kind.theorem,
+        statement_latex=type_,
+        source=Source(type="lean", id=f"mathlib4/{name}"),
+        license=License(),
+        fetched_at=datetime(2026, 12, 18, tzinfo=UTC),
+    )
+
+
+def test_a_type_leansearch_cut_is_taken_whole_from_the_other_upstream():
+    [cut] = replay(LEANSEARCH, "cut-type").records
+    name = cut.source.id.removeprefix("mathlib4/")
+    whole = _lean("theoremgraph", name, f"{name} {{E : Type}} : True")
+
+    [card] = build_cards([cut, whole])
+    stated = next(p for p in card.provenance if p.field == "statement_latex")
+    assert card.statement_latex == whole.statement_latex and stated.upstream == "theoremgraph"
+    assert card.source == cut.source  # with the module, which the other does not give
+    assert all(p.upstream == "leansearch" for p in card.provenance if p.field != "statement_latex")
+
+    # Nothing is replaced when LeanSearch gave the type whole.
+    [card] = build_cards([_lean("leansearch", name, "∀ {E : Type}, True"), whole])
+    assert card.statement_latex == "∀ {E : Type}, True"
+
+
+def _find_formal(leansearch: str = "happy"):
+    fixtures = {
+        LEANSEARCH.name: load_fixture(LEANSEARCH, leansearch),
+        THEOREMGRAPH.name: load_fixture(THEOREMGRAPH, "happy"),
+    }
+    return asyncio.run(find_formal(QUERY.text, ReplayTransport(fixtures), limit=QUERY.limit))
+
+
+def test_find_formal_combines_both_rankings_and_names_each_rank():
+    candidates, result = _find_formal()
+
+    assert [(c.name.removeprefix("ContractingWith."), c.match_evidence) for c in candidates] == [
+        ("fixedPoint_unique", "leansearch rank 1, theoremgraph rank 3; not judged"),
+        ("fixedPoint", "leansearch rank 3, theoremgraph rank 1; not judged"),
+        ("efixedPoint'", "leansearch rank 2; not judged"),
+    ]
+    assert all(c.match == "candidate" for c in candidates)
+    # What both found comes first: 1/61 + 1/63 twice, then 1/62 twice; of equals, the first listed.
+    # The fourth is past the limit but still has a card.
+    assert [card.source.id.removeprefix("mathlib4/ContractingWith.") for card in result.cards] == [
+        "fixedPoint_unique", "fixedPoint", "efixedPoint'", "exists_fixedPoint",
+    ]
+
+
+def test_other_searches_keep_the_upstreams_apart_and_in_order():
+    cards = build_cards([_lean("one", n) for n in "ABC"] + [_lean("two", n) for n in "DCB"])
+
+    assert [c.source.id for c in cards] == [f"mathlib4/{n}" for n in "ABCD"]
+
+
+def test_find_formal_answers_when_one_upstream_is_down():
+    candidates, result = _find_formal(leansearch="synthetic-timeout")
+
+    assert [c.match_evidence for c in candidates] == [f"theoremgraph rank {r}; not judged" for r in (1, 2, 3)]
+    assert [s.state for s in result.upstreams] == [UpstreamState.timeout, UpstreamState.ok]
 
 
 def test_search_with_a_cache_stores_cards_for_library_callers(tmp_path):

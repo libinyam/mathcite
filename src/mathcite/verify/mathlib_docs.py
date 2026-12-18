@@ -15,6 +15,10 @@ aside as printing only. That is why the check never says 'failed': a difference 
 that Mathlib and the card disagree now, not that the card was wrong when indexed. And
 because the docs move on, a kept result holds for a week only (verify.HOLDS_FOR).
 
+The card's `source.title` is the module, which says what page to open. When the card's upstream
+does not give it (TheoremGraph), the docs' own index of every declaration does: one file, 6 MB
+compressed and 70 MB when read, so what is needed of it is kept in the cache for a day.
+
 A structure's fields are listed under the structure, not as declarations of their own;
 the check finds them there but does not compare their types yet.
 
@@ -27,20 +31,25 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
+from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 
 import httpx
 
-from ..adapters.base import RateLimit
+from ..adapters.base import DAY, RateLimit
 from ..adapters.leansearch.adapter import cut_off
-from ..http import HttpRequest, Transport
+from ..http import HttpRequest, HttpResponse, Transport
 from ..schema import Card, Source, Status
-from .lean_types import Token, binder_group, compare, show, telescope, tokens
+from .lean_types import Token, binder_group, compare, show, signature, telescope, tokens
 from .outcome import VOID_TAGS, HTMLOffsetParser, Outcome, SourceEndpoint
+
+if TYPE_CHECKING:
+    from ..cache import Cache
 
 METHOD = "mathlib-docs"
 DOCS = "https://leanprover-community.github.io/mathlib4_docs/"
 ENDPOINT = SourceEndpoint("mathlib-docs", RateLimit(min_interval_s=1.0))  # static pages on GitHub Pages
+INDEX = SourceEndpoint("mathlib-docs-index", RateLimit(min_interval_s=1.0), timeout_s=60.0)
 
 
 def declaration_name(source: Source) -> str | None:
@@ -54,6 +63,54 @@ def page_url(module: str) -> str:
 
 def build_request(module: str) -> HttpRequest:
     return HttpRequest("GET", page_url(module))
+
+
+def index_request() -> HttpRequest:
+    return HttpRequest("GET", DOCS + "declarations/declaration-data.bmp")  # JSON, whatever its name says
+
+
+def names_by_module(index: Any) -> dict[str, list[str]]:
+    """What the check needs of the docs' index. A declaration's `docLink` there reads
+    './Mathlib/Order/Basic.html#Foo.bar'."""
+    out: dict[str, list[str]] = {}
+    for name, entry in index["declarations"].items():
+        page = entry["docLink"].partition("#")[0].removeprefix("./").removesuffix(".html")
+        out.setdefault(page.replace("/", "."), []).append(name)
+    return out
+
+
+def trim_index(index: dict[str, Any], name: str) -> dict[str, Any]:
+    """The index with no entry but this one, for a test fixture."""
+    return {"declarations": {k: v for k, v in index["declarations"].items() if k == name}}
+
+
+async def find_module(name: str, transport: Transport, cache: Cache | None) -> str | None:
+    """The module whose docs page has the declaration, or None when the docs do not have it.
+
+    When the docs do not answer, an index kept from another day can still say where a name is,
+    but not that there is no such name: that raises, as without one.
+    """
+
+    def module_in(modules: dict[str, list[str]]) -> str | None:
+        return next((module for module, names in modules.items() if name in names), None)
+
+    request = index_request()
+    kept = cache.get_response(INDEX.name, request, DAY) if cache is not None else None
+    if kept is not None and kept.fresh:
+        return module_in(kept.response.body)
+    try:
+        response = await transport.send(INDEX, request)
+        if response.status != 200:
+            raise httpx.HTTPError(f"HTTP {response.status}")
+        modules = names_by_module(response.body)
+    except (httpx.HTTPError, LookupError, TypeError, AttributeError):
+        old = module_in(kept.response.body) if kept is not None else None
+        if old is None:
+            raise
+        return old
+    if cache is not None:
+        cache.put_response(INDEX.name, request, HttpResponse(200, modules, response.fetched_at))
+    return module_in(modules)
 
 
 @dataclass
@@ -273,12 +330,9 @@ def _built_from(source_url: str | None) -> str:
     return f"{match.group(1)} at {match.group(2)[:7]}" if match else "commit not shown"
 
 
-def judge(card: Card, html: str, url: str) -> Outcome:
-    """Compare the card with its declaration on the docs page at `url`."""
-    name = declaration_name(card.source)
-    module = card.source.title
-    if not name or not module:
-        return Outcome(Status.unverified, "the card names no declaration and module to look up", lasting=False)
+def judge(card: Card, name: str, module: str, html: str) -> Outcome:
+    """Compare the card with the declaration `name` on the docs page of `module`."""
+    url = page_url(module)
     declaration = find_declaration(html, name)
     if declaration is None and (field_of := find_field(html, name)) is not None:
         owner = field_of.structure
@@ -322,7 +376,8 @@ def judge(card: Card, html: str, url: str) -> Outcome:
                 lasting=False,
             )
         docs_binders += binders
-    result = compare(telescope(tokens(card.statement_latex)), telescope(declaration.type, docs_binders))
+    ours = signature(card.statement_latex, name) or telescope(tokens(card.statement_latex))
+    result = compare(ours, telescope(declaration.type, docs_binders))
     if result.difference is None:
         evidence = (
             f"found as {declaration.kind} {name} in {where}: the same type, binder by binder, once "
@@ -335,21 +390,39 @@ def judge(card: Card, html: str, url: str) -> Outcome:
         Status.unverified,
         f"type may differ: {name} in {where} reads differently; first difference at {result.difference}. "
         "Mathlib may have changed since the card's upstream indexed it, or the two only print it "
-        "differently: compare by eye, and quote the docs' type",
+        f"differently: compare by eye, and quote the docs' version: `{declaration.shown}`",
         link,
         METHOD,
     )
 
 
-async def check(card: Card, transport: Transport) -> Outcome:
+async def check(card: Card, transport: Transport, cache: Cache | None = None) -> Outcome:
     name, module = declaration_name(card.source), card.source.title
-    if not name or not module:
-        return Outcome(Status.unverified, "the card names no declaration and module to look up", lasting=False)
-    request = build_request(module)
-    url = request.url
+    if not name:
+        return Outcome(Status.unverified, "the card names no declaration to look up", lasting=False)
+    url = DOCS
 
     def unreadable(why: str) -> Outcome:
         return Outcome(Status.unverified, f"could not check: {why}", url, METHOD, lasting=False)
+
+    if not module:
+        try:
+            module = await find_module(name, transport, cache)
+        except (httpx.HTTPError, LookupError, TypeError, AttributeError) as exc:
+            return unreadable(
+                f"the card does not say what module {name} is in, and the Mathlib docs' index could not "
+                f"be read ({type(exc).__name__}); try again later"
+            )
+        if module is None:
+            return Outcome(
+                Status.unverified,
+                f"not found: the Mathlib docs have no {name}; it may have been renamed or removed since "
+                "the card's upstream indexed it",
+                url,
+                METHOD,
+            )
+    request = build_request(module)
+    url = request.url
 
     try:
         response = await transport.send(ENDPOINT, request)
@@ -368,7 +441,7 @@ async def check(card: Card, transport: Transport) -> Outcome:
         )
     if not 200 <= response.status < 300 or not isinstance(response.body, str):
         return unreadable(f"the Mathlib docs answered HTTP {response.status}; try again later")
-    return judge(card, response.body, url)
+    return judge(card, name, module, response.body)
 
 
 __all__ = ["ENDPOINT", "METHOD", "Declaration", "check", "find_declaration", "judge", "page_url", "trim"]

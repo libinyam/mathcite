@@ -103,30 +103,27 @@ def _formal(item: dict[str, Any], origin: dict[str, Any], evidence: str) -> Form
     )
 
 
-def to_records(body: Any, fetched_at: datetime) -> list[SourceRecord]:
-    records = []
-    for entry in body["entries"]:
-        origin = entry["ai_origin"]
-        records.append(
-            SourceRecord(
-                upstream=NAME,
-                upstream_id=entry["source"]["id"],
-                kind=entry["kind"],
-                title=entry.get("title"),
-                statement_latex=entry["statement_latex"],
-                statement_text=entry.get("statement_text"),
-                source=Source(**entry["source"]),
-                license=License(**entry["license"]),
-                formal=[
-                    _formal(item, entry["ai_origin"], _evidence(entry.get("formal_scope")))
-                    for item in entry.get("formal", [])
-                ],
-                score=entry.get("score"),
-                fetched_at=fetched_at,
-                ai_origin=AiOrigin(**origin),
-            )
-        )
-    return records
+def items(body: Any) -> list[Any]:
+    return body["entries"]
+
+
+def to_record(item: Any, fetched_at: datetime) -> SourceRecord:
+    origin = item["ai_origin"]
+    evidence = _evidence(item.get("formal_scope"))
+    return SourceRecord(
+        upstream=NAME,
+        upstream_id=item["source"]["id"],
+        kind=item["kind"],
+        title=item.get("title"),
+        statement_latex=item["statement_latex"],
+        statement_text=item.get("statement_text"),
+        source=Source(**item["source"]),
+        license=License(**item["license"]),
+        formal=[_formal(declaration, origin, evidence) for declaration in item.get("formal", [])],
+        score=item.get("score"),
+        fetched_at=fetched_at,
+        ai_origin=AiOrigin(**origin),
+    )
 
 
 ADAPTER = Adapter(
@@ -153,7 +150,8 @@ ADAPTER = Adapter(
         "pinned commit. OpenAI's README says unformalized results may have issues."
     ),
     build_request=None,
-    to_records=to_records,
+    items=items,
+    to_record=to_record,
     home=Path(__file__).parent,
     local_search=search_catalog,
     notes=(

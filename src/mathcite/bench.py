@@ -1,14 +1,15 @@
 """Benchmark: how often each upstream puts the right theorem among its first k results.
 
 It answers #18: would 3 results per upstream instead of 5 lose right answers? Each
-benchmark query (bench/*.jsonl) goes to TheoremSearch and LeanSearch once per limit
+benchmark query (bench/*.jsonl) goes to TheoremSearch, LeanSearch and TheoremGraph once per limit
 (3, 5 and 10 by default), live. Every limit is asked separately, so a rate at k is
 what an agent with `limit=k` would see, whether or not an upstream's first 3 are its
-first 3 of 5. find_formal asks LeanSearch the same way, so its rates are LeanSearch's.
+first 3 of 5. search_theorems asks the first two; find_formal asks the last two and combines
+their rankings, which has no row of its own here.
 
 Whether a result is right is judged per result, in a sheet (judgments.csv):
 
-- LeanSearch: by name, against the entry's `expected.lean`. 'y' or 'n' is filled in
+- LeanSearch and TheoremGraph: by name, against the entry's `expected.lean`. 'y' or 'n' is filled in
   with by=auto. A name equal to an expected one up to a namespace (Mathlib renamed
   `Basis` to `Module.Basis`) gets '?', for a person to decide.
 - TheoremSearch: left blank. A person compares the paper's statement with the
@@ -41,14 +42,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .adapters import LEANSEARCH, THEOREMSEARCH, Adapter, Query, run_adapter
+from .adapters import FORMAL_UPSTREAMS, LEANSEARCH, THEOREMGRAPH, THEOREMSEARCH, Adapter, Query, run_adapter
 from .cache import Cache
 from .http import HttpRequest, LiveTransport, Transport
 from .schema import SourceRecord, SourceType, UpstreamState
 from .verify.mathlib_docs import ENDPOINT as MATHLIB_DOCS
 from .verify.mathlib_docs import find_declaration, page_url
 
-UPSTREAMS = (THEOREMSEARCH, LEANSEARCH)  # what search_theorems asks
+UPSTREAMS = (THEOREMSEARCH, LEANSEARCH, THEOREMGRAPH)  # what search_theorems and find_formal ask
+LEAN = frozenset(a.name for a in FORMAL_UPSTREAMS)  # judged by name
 LIMITS = (3, 5, 10)
 DOMAINS = ("analysis", "linear_algebra")
 SHEET = "judgments.csv"
@@ -241,7 +243,7 @@ def judgment_rows(
             if key in rows:
                 rows[key]["best_rank"] = str(min(int(rows[key]["best_rank"]), rank))
                 continue
-            lean = run["upstream"] == LEANSEARCH.name
+            lean = run["upstream"] in LEAN
             expected = entry["expected"]
             row = {
                 "entry": key[0],
@@ -395,7 +397,8 @@ def report(
     pending = sum(1 for key in before if verdicts.get(key) not in ("y", "n"))
     out += [
         f"- 跑于 {ran_at}，{len(entries)} 条查询，每家上游按 limit = {', '.join(map(str, limits))} 各问一次。",
-        "- find_formal 用同样的查询问 LeanSearch，它的数字就是 LeanSearch 这一行。",
+        "- search_theorems 问 TheoremSearch 和 LeanSearch；find_formal 问 LeanSearch 和 TheoremGraph，"
+        "再把两家的排名合起来，合起来的结果这里没有单独一行。",
         f"- 判定表 `{SHEET}` 里还有 {pending} 个结果要判，见“还要判的”。没判完的条目不算进命中率。"
         if pending
         else f"- 判定表 `{SHEET}` 里会影响数字的结果都判完了。",

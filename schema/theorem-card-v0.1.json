@@ -729,7 +729,7 @@
       "title": "Title"
     },
     "statement_latex": {
-      "description": "The statement as written in the source, in LaTeX. For source type 'lean' it is the Lean type, verbatim.",
+      "description": "The statement as written in the source, in LaTeX. For source type 'lean' it is the Lean type, or the whole signature (name, parameters, type) when the upstream gives that, verbatim.",
       "title": "Statement Latex",
       "type": "string"
     },

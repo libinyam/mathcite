@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from mathcite.adapters import LEANSEARCH, Query
+from mathcite.adapters import LEANSEARCH, THEOREMGRAPH, Query
 from mathcite.cache import Cache
 from mathcite.http import Fixture, LiveTransport, ReplayTransport
 from mathcite.pipeline import search
@@ -15,7 +15,7 @@ from mathcite.render import render_card
 from mathcite.schema import Card, Status
 from mathcite.testing import load_fixture, replay
 from mathcite.verify import METHOD_MATHLIB, for_fixture, mathlib_docs, verify_source
-from mathcite.verify.lean_types import compare, telescope, tokens
+from mathcite.verify.lean_types import compare, signature, telescope, tokens
 
 FIXTURES = Path(__file__).parents[1] / "src" / "mathcite" / "verify" / "fixtures"
 NOW = datetime(2026, 12, 10, 12, tzinfo=UTC)
@@ -192,7 +192,12 @@ def test_a_changed_conclusion_is_reported_with_both_versions():
         "58222e8) reads differently; first difference at conclusion: the docs have `x = fixedPoint f hf` "
         "where the card has `x ≠ ContractingWith.fixedPoint f hf`."
     )
-    assert evidence.endswith("compare by eye, and quote the docs' type")
+    # The whole declaration, for an agent that cannot open the link.
+    assert evidence.endswith(
+        "compare by eye, and quote the docs' version: `theorem ContractingWith.fixedPoint_unique "
+        "{α : Type u_1} [MetricSpace α] {K : NNReal} {f : α → α} (hf : ContractingWith K f) [Nonempty α] "
+        "[CompleteSpace α] {x : α} (hx : Function.IsFixedPt f x) : x = fixedPoint f hf`"
+    )
     assert outcome.lasting
 
 
@@ -233,6 +238,105 @@ def test_an_extra_binder_at_the_end_is_reported_as_a_count():
     assert "the docs have 7 binders and the card 8; the first extra one, in the card: `(n : ℕ)`" in (
         checked.verification.source_check.evidence
     )
+
+
+# --- a card that does not name the module (TheoremGraph) ----------------------------
+
+
+def graph_card(name: str) -> Card:
+    """TheoremGraph's card: the whole signature as the statement, and no module."""
+    cards = {c.source.id.split("/", 1)[1]: c for c in build_cards(replay(THEOREMGRAPH, "happy").records)}
+    assert cards[name].source.title is None
+    return cards[name]
+
+
+def check_with_index(card: Card, *scenarios: str, cache: Cache | None = None):
+    endpoints = ("mathlib-docs-index", "mathlib-docs")
+    fixtures = {e: Fixture.load(FIXTURES / f"{s}.json") for e, s in zip(endpoints, scenarios, strict=False)}
+    return asyncio.run(verify_source(card, ReplayTransport(fixtures), now=NOW, cache=cache))
+
+
+@pytest.mark.parametrize(
+    ("name", "scenario"),
+    [
+        ("ContractingWith.fixedPoint_unique", "mathlib-theorem"),
+        ("ContractingWith.fixedPoint", "mathlib-definition"),
+    ],
+)
+def test_the_docs_index_gives_the_module_and_a_whole_signature_is_compared(name, scenario):
+    card, _ = check_with_index(graph_card(name), "mathlib-index", scenario)
+
+    assert card.verification.source == Status.passed
+    assert "the same type, binder by binder" in card.verification.source_check.evidence
+    assert card.source.title is None  # what the docs say is in the check, not passed off as the upstream's
+
+
+def test_a_changed_signature_is_reported_by_position():
+    card = with_type(graph_card("ContractingWith.fixedPoint"), "{K : NNReal}", "{K : ℝ}")
+    checked, _ = check_with_index(card, "mathlib-index", "mathlib-definition")
+
+    assert "first difference at binder 3: the docs have `{K : NNReal}` where the card has `{K : ℝ}`" in (
+        checked.verification.source_check.evidence
+    )
+
+
+def test_a_name_the_index_does_not_have_is_not_found():
+    card = graph_card("ContractingWith.fixedPoint")
+    card = card.model_copy(update={"source": card.source.model_copy(update={"id": "mathlib4/No.such_name"})})
+    checked, outcome = check_with_index(card, "mathlib-index")
+
+    assert checked.verification.source == Status.unverified
+    assert checked.verification.source_check.evidence == (
+        "not found: the Mathlib docs have no No.such_name; it may have been renamed or removed since "
+        "the card's upstream indexed it"
+    )
+    assert outcome.lasting
+
+
+def test_the_index_is_asked_for_once_a_day_and_an_old_one_serves_when_the_docs_do_not(tmp_path):
+    clock = [Fixture.load(FIXTURES / "mathlib-index.json").recorded_at]
+    cache = Cache(tmp_path / "cache.sqlite3", now=lambda: clock[0])
+    card = graph_card("ContractingWith.fixedPoint")
+    check_with_index(card, "mathlib-index", "mathlib-definition", cache=cache)
+
+    def again(index: dict[str, Fixture], card: Card = card):
+        page = {"mathlib-docs": Fixture.load(FIXTURES / "mathlib-definition.json")}
+        checked, _ = asyncio.run(verify_source(card, ReplayTransport(index | page), cache=cache))
+        return checked.verification
+
+    assert again({}).source == Status.passed  # no recorded call left for the index: it came from the cache
+
+    clock[0] += timedelta(days=2)
+    down = Fixture.load(FIXTURES / "mathlib-index.json")
+    down.calls[0]["res"] = {"timeout": True}
+    assert again({"mathlib-docs-index": down}).source == Status.passed
+
+    # That a name is not in an old index does not mean that the docs do not have it now.
+    new = card.model_copy(update={"source": card.source.model_copy(update={"id": "mathlib4/No.such_name"})})
+    assert again({"mathlib-docs-index": down}, new).source_check.evidence.startswith("could not check:")
+
+
+def test_an_index_that_does_not_answer_leaves_the_card_unchecked():
+    index = Fixture.load(FIXTURES / "mathlib-index.json")
+    for res in ({"timeout": True}, {"status": 503, "body": "busy"}, {"status": 200, "body": "not the index"}):
+        index.calls[0]["res"] = res
+        transport = ReplayTransport({"mathlib-docs-index": index})
+        card, outcome = asyncio.run(verify_source(graph_card("ContractingWith.fixedPoint"), transport, now=NOW))
+
+        assert card.verification.source == Status.unverified
+        assert "could not check: the card does not say what module" in outcome.evidence
+        assert not outcome.lasting
+
+
+def test_a_signature_is_read_like_the_docs_header():
+    read = signature("Foo.bar.{u, v} {α : Type u} [inst : C α] (h : P) : Q x → R", "Foo.bar")
+
+    assert read is not None
+    assert compare(read, telescope(tokens("∀ {α : Type u} [inst : C α], P → Q x → R"))).difference is None
+    constant = signature("Foo.bar : Nat", "Foo.bar")
+    assert constant is not None and compare(constant, telescope(tokens("Nat"))).difference is None
+    assert signature("∀ (n : ℕ), P n", "Foo.bar") is None  # LeanSearch's form, read as before
+    assert signature("Foo.bar {α : Type u}", "Foo.bar") is None
 
 
 # --- not found, or not read --------------------------------------------------------

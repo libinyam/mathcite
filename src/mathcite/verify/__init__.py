@@ -7,9 +7,9 @@ Two checks so far:
   card's (mathlib_docs.py, lean_types.py). 'passed' means found with the same
   type in the docs as built from the commit the evidence names; anything else is
   'unverified', with the evidence opening 'type may differ:', 'not found:',
-  'not compared:' (a structure field, or a type LeanSearch cut; the evidence
-  gives the docs' version) or 'could not check:'. It never says failed either;
-  mathlib_docs.py says why.
+  'not compared:' (a structure field, or a type LeanSearch cut) or 'could not
+  check:'. With 'type may differ:' and 'not compared:' the evidence gives the docs'
+  version, to quote instead. It never says failed either; mathlib_docs.py says why.
 
 What the arXiv check's results mean:
 
@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
@@ -44,6 +44,9 @@ from . import arxiv_html, mathlib_docs
 from .arxiv_html import Block, same_label, theorem_blocks
 from .compare import Comparable, formula_differences, from_latex, similarity, word_differences
 from .outcome import Outcome
+
+if TYPE_CHECKING:
+    from ..cache import Cache
 
 METHOD_ARXIV = "arxiv-html"
 METHOD_MATHLIB = mathlib_docs.METHOD
@@ -153,10 +156,10 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
     )
 
 
-async def check_source(card: Card, transport: Transport) -> Outcome:
+async def check_source(card: Card, transport: Transport, cache: Cache | None = None) -> Outcome:
     source = card.source
     if source.type == SourceType.lean:
-        return await mathlib_docs.check(card, transport)
+        return await mathlib_docs.check(card, transport, cache)
     if source.type != SourceType.arxiv:
         return Outcome(
             Status.unverified,
@@ -197,6 +200,16 @@ def still_holds(check: SourceCheck, now: datetime | None = None) -> bool:
     return holds_for is None or (now or datetime.now(UTC)) - check.checked_at < holds_for
 
 
+def without_expired_check(card: Card, now: datetime | None = None) -> Card:
+    """The card as it was before its source check, if that no longer holds; otherwise unchanged."""
+    check = card.verification.source_check
+    if check is None or still_holds(check, now):
+        return card
+    verification = card.verification.model_copy(update={"source": Status.unverified, "source_check": None})
+    provenance = [p for p in card.provenance if p.field != "verification.source"]
+    return card.model_copy(update={"verification": verification, "provenance": provenance})
+
+
 def with_source_check(card: Card, status: Status, check: SourceCheck) -> Card:
     """The card with the result of a source check, and provenance saying mathcite made it."""
     verification = card.verification.model_copy(update={"source": status, "source_check": check})
@@ -206,10 +219,13 @@ def with_source_check(card: Card, status: Status, check: SourceCheck) -> Card:
 
 
 async def verify_source(
-    card: Card, transport: Transport, now: datetime | None = None
+    card: Card, transport: Transport, now: datetime | None = None, cache: Cache | None = None
 ) -> tuple[Card, Outcome]:
-    """Check the card's source. The card comes back unchanged when nothing could be checked."""
-    outcome = await check_source(card, transport)
+    """Check the card's source. The card comes back unchanged when nothing could be checked.
+
+    `cache` keeps only the docs' index of declarations (mathlib_docs.py), never the result.
+    """
+    outcome = await check_source(card, transport, cache)
     if outcome.method is None:
         return card, outcome
     check = SourceCheck(
@@ -226,6 +242,8 @@ def for_fixture(card: Card, body: Any) -> tuple[str, Any]:
     what a fixture keeps."""
     if card.source.type == SourceType.lean:
         name = mathlib_docs.declaration_name(card.source) or ""
+        if isinstance(body, dict):  # the index had no such name, so no page was opened
+            return mathlib_docs.INDEX.name, mathlib_docs.trim_index(body, name)
         return mathlib_docs.ENDPOINT.name, mathlib_docs.trim(body, name) if isinstance(body, str) else body
     return arxiv_html.ENDPOINT.name, arxiv_html.trim(body) if isinstance(body, str) else body
 
@@ -241,4 +259,5 @@ __all__ = [
     "still_holds",
     "verify_source",
     "with_source_check",
+    "without_expired_check",
 ]

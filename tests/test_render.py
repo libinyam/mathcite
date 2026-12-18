@@ -113,6 +113,24 @@ def test_a_cut_type_points_to_the_source_check_only_if_that_has_the_answer(findi
     assert f"[incomplete: cut by LeanSearch, {pointer}]\n" in render_card(1, card)
 
 
+@pytest.mark.parametrize(
+    ("changes", "noted"),
+    [
+        ({"title": "Rank of $A^\top A$ Equals Rank of $A$"}, True),  # as LeanSearch sent it: a tab, then 'op'
+        ({"statement_text": "If $p \bmod q$ divides"}, True),  # a backspace, then 'mod'
+        ({"statement_text": "for all $x \neq 0$"}, True),  # a line break, then 'eq'
+        ({"statement_text": "Let $x$ be\nequal to $0$,\n\twhere $\\top$"}, False),  # breaks and a tab as layout
+        ({}, False),
+    ],
+)
+def test_words_with_lost_backslashes_are_noted_and_left_as_they_came(changes, noted):
+    card = build_cards(replay(LEANSEARCH, "happy").records)[0].model_copy(update=changes)
+
+    lines = render_card(1, card).splitlines()
+
+    assert any(line.startswith("- note: in LeanSearch's name or description") for line in lines) is noted
+
+
 # --- text from an upstream stays inside its own line ------------------------------
 
 

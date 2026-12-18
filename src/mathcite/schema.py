@@ -279,7 +279,8 @@ class Card(_Model):
     title: str | None = Field(None, description="Common name, e.g. 'Banach fixed-point theorem'.")
     statement_latex: str = Field(
         description="The statement as written in the source, in LaTeX. "
-        "For source type 'lean' it is the Lean type, verbatim."
+        "For source type 'lean' it is the Lean type, or the whole signature (name, parameters, "
+        "type) when the upstream gives that, verbatim."
     )
     statement_text: str | None = Field(
         None,

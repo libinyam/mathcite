@@ -16,7 +16,15 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from .adapters import ADAPTERS, AI_RESULT_UPSTREAMS, FORUM_UPSTREAMS, THEOREM_UPSTREAMS, Query
+from .adapters import (
+    ADAPTERS,
+    AI_RESULT_UPSTREAMS,
+    FORMAL_UPSTREAMS,
+    FORUM_UPSTREAMS,
+    LEAN_UPSTREAMS,
+    THEOREM_UPSTREAMS,
+    Query,
+)
 from .adapters.base import DEFAULT_LIMIT
 from .cache import CARD_MAX_AGE, Cache
 from .http import LiveTransport, Transport
@@ -32,6 +40,7 @@ from .render import (
 )
 from .schema import Card
 from .verify import verify_source as _verify_source
+from .verify import without_expired_check
 
 INSTRUCTIONS = (
     "mathcite returns mathematical statements as cards: the statement, where it is "
@@ -72,10 +81,10 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         if card is None:
             raise ToolError(
                 f"unknown card_id {card_id!r}: not returned by a search here in the last "
-                f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_forums or "
-                "search_ai_results first"
+                f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_lean, search_forums "
+                "or search_ai_results first"
             )
-        return card
+        return without_expired_check(card)  # cards are kept much longer than a check of Mathlib holds
 
     @server.tool(
         title="Search theorems",
@@ -109,8 +118,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         title="Get card",
         annotations=LOCAL_ONLY,
         description=(
-            "JSON of one card returned earlier by search_theorems, find_formal, search_forums or "
-            "search_ai_results, in this session or an earlier one: provenance of every field, "
+            "JSON of one card returned earlier by search_theorems, find_formal, search_lean, search_forums "
+            "or search_ai_results, in this session or an earlier one: provenance of every field, "
             "license and attribution text, verification status, forum answers in full, and for "
             "AI-produced results the producer, pinned commit and what backs the claim. By default "
             f"`formal` lists at most the first {FORMAL_BRIEF} Lean declarations, without their type "
@@ -144,15 +153,15 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "check can take that long. For a Lean card: find the declaration in the current Mathlib "
             "docs and compare its type with the card's, binder by binder; what was set aside as "
             "printing only is named. 'passed': found with the same type, in Mathlib at the commit "
-            "named. 'type may differ': quote the docs' type, not the card's. 'not found': renamed, "
-            "moved or removed since it was indexed. 'not compared': LeanSearch cut the card's type, or "
-            "the declaration is a field of a structure; quote the docs' version, which the evidence "
-            "gives. Other kinds of cards (forums, AI results) are not checked yet. Results are kept, so "
-            "later searches show them."
+            "named. 'type may differ': the evidence names the first difference. 'not compared': LeanSearch "
+            "cut the card's type, or the declaration is a field of a structure. For both, quote the docs' "
+            "version, which the evidence gives, not the card's. 'not found': renamed, moved or removed "
+            "since it was indexed. Other kinds of cards (forums, AI results) are not checked yet. Results "
+            "are kept, so later searches show them."
         )
     )
     async def verify_source(card_id: str) -> str:
-        card, outcome = await _verify_source(lookup(card_id), transport)
+        card, outcome = await _verify_source(lookup(card_id), transport, cache=cache)
         remember([card])
         if outcome.method is not None and cache is not None:
             cache.put_cards([card])
@@ -167,18 +176,54 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         annotations=ASKS_UPSTREAMS,
         structured_output=False,
         description=(
-            "Candidate Mathlib declarations for a mathematical statement, via LeanSearch. Every "
-            "candidate is marked match: candidate, meaning retrieved by similarity and not judged: "
-            "it may be more general, a special case, or only related. Do not present one as the "
-            "formal version of the statement without comparing the types. LeanSearch's index can be "
-            "older than Mathlib: to make sure a name is current, pass 'lean:mathlib4/<name>' to "
-            "verify_source. `limit` is the number of candidates: 5 by default, at most 10."
+            "Candidate Mathlib declarations for a mathematical statement, from two indexes, LeanSearch "
+            "and TheoremGraph, whose rankings are combined. Every candidate is marked match: "
+            "candidate, meaning retrieved by similarity and not judged: "
+            "it may be more general, a special case, or only related, also when both found it. Do not "
+            "present one as the formal version of the statement without comparing the types. Both "
+            "indexes can be older than Mathlib: to make sure a name is current, pass "
+            "'lean:mathlib4/<name>' to verify_source. `limit` is the number of candidates: 5 by "
+            "default, at most 10. `upstreams` asks only the one named, to leave out one that keeps "
+            "failing: ['theoremgraph'] or ['leansearch']."
         )
     )
-    async def find_formal(statement: str, limit: int = 5) -> str:
-        candidates, result = await _find_formal(statement, transport, max(1, min(limit, 10)), cache)
+    async def find_formal(
+        statement: str,
+        limit: int = 5,
+        upstreams: list[Literal["leansearch", "theoremgraph"]] | None = None,
+    ) -> str:
+        adapters = [a for a in FORMAL_UPSTREAMS if not upstreams or a.name in upstreams]
+        candidates, result = await _find_formal(
+            statement, transport, max(1, min(limit, 10)), cache, adapters
+        )
         remember(result.cards)
         return render_formal(candidates, result.upstreams)
+
+    @server.tool(
+        title="Search Lean by pattern",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
+        description=(
+            "Find Lean and Mathlib declarations by a pattern, through Loogle. `pattern` is Lean syntax, "
+            "not a sentence: a constant (Real.sin), part of a name in double quotes (\"two_pi\"), an "
+            "expression with _ or ?a for anything (Real.sqrt ?a * Real.sqrt ?a; write ?a, not a bare "
+            "variable a), or a conclusion (|- tsum _ < tsum _). Join several with commas: a hit matches "
+            "all of them. Good for a Lean goal you already have, or for every lemma about two constants. "
+            "It matches as written, and Mathlib states most lemmas in general: put _ where you have a "
+            "particular type. 'Differentiable ℝ _ → Continuous _' finds nothing, 'Differentiable _ _ → "
+            "Continuous _' finds the lemma. So no hits does not mean that Mathlib lacks the result. "
+            "Every hit matches the pattern, but hits are not sorted by relevance: basic modules come "
+            "first. When the 'upstreams' line says many more match, add a condition. When Loogle could not "
+            "use the pattern, that line gives the reason and its suggestions. Cards do not say "
+            "whether a hit is a theorem or a definition. `limit` is the number of hits: 5 by default, at "
+            "most 10. For a statement in words use find_formal."
+        )
+    )
+    async def search_lean(pattern: str, limit: int = 5) -> str:
+        q = Query(text=pattern, limit=max(1, min(limit, 10)))
+        result = await search(LEAN_UPSTREAMS, q, transport, cache)
+        remember(result.cards)
+        return render_search(result)
 
     @server.tool(
         title="Search forums",

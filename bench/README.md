@@ -84,7 +84,7 @@
 
 ## 跑评测
 
-`mathcite bench run` 把每条查询联网发给 TheoremSearch 和 LeanSearch，也就是 `search_theorems` 问的那两家；`find_formal` 用同样的查询问 LeanSearch，所以它的数字就是 LeanSearch 那一行。limit 分别取 3、5、10，各问一次，结果写进一个运行目录（默认是 `bench/runs/<日期>`，这个目录不进 git）。每个 limit 都单独问，所以 limit 为 k 时的命中率，就是 agent 用 `limit=k` 时实际看到的。
+`mathcite bench run` 把每条查询联网发给 TheoremSearch、LeanSearch 和 TheoremGraph。`search_theorems` 问前两家；`find_formal` 问后两家，再把排名合起来，合起来的结果报告里没有单独一行。limit 分别取 3、5、10，各问一次，结果写进一个运行目录（默认是 `bench/runs/<日期>`，这个目录不进 git）。每个 limit 都单独问，所以 limit 为 k 时的命中率，就是 agent 用 `limit=k` 时实际看到的。
 
 - 只跑填了 `checked_by` 的条目。`--drafts` 跑 `drafts/` 里的草稿，只用来调通流程。
 - `--only an-001,la-002` 只跑这几条。
@@ -92,7 +92,7 @@
 
 判定写在运行目录的 `judgments.csv` 里，一行是一条结果（同一条结果在几个 limit 里出现，只算一行）：
 
-- **LeanSearch 的结果按名字自动判**：在 `expected.lean` 里就是 `y`，否则是 `n`，`by` 列写 `auto`。名字只差一个命名空间的判 `?`，留给人看：Mathlib 把 `Basis` 改成了 `Module.Basis`，LeanSearch 的索引可能还是旧名。确认是同一条定理的旧名，就改判 `y`，在 `note` 写 `renamed in newer Mathlib`；已经从 Mathlib 删掉的旧名（会被自动判成 `n`）也一样。这里测的是有没有找对定理，名字现在还在不在由 `verify_source` 查。
+- **LeanSearch 和 TheoremGraph 的结果按名字自动判**：在 `expected.lean` 里就是 `y`，否则是 `n`，`by` 列写 `auto`。名字只差一个命名空间的判 `?`，留给人看：Mathlib 把 `Basis` 改成了 `Module.Basis`，LeanSearch 的索引可能还是旧名。确认是同一条定理的旧名，就改判 `y`，在 `note` 写 `renamed in newer Mathlib`；已经从 Mathlib 删掉的旧名（会被自动判成 `n`）也一样。这里测的是有没有找对定理，名字现在还在不在由 `verify_source` 查。
 - **TheoremSearch 的结果留空**：对照 `expected` 列（条目的参考陈述）、`trap` 列（哪些说法不算）和 `found` 列（论文和它的那条陈述），填 `y` 或 `n`。`in_words` 列是上游自己写的白话概括，agent 在卡片上也看得到；它只帮助读懂，判定以 `found` 里的陈述为准。
 - **人填了或改了判定，就在 `by` 写上自己的名字。** 再跑 `bench run` 时，`by` 是 `auto` 的会重新判，其余的保留。
 

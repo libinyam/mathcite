@@ -1,27 +1,31 @@
 """The adapter contract, and the one generic function that runs any adapter.
 
-An adapter is a declaration plus two pure functions:
+An adapter is a declaration plus three pure functions (no IO):
 
-    build_request(query)          -> HttpRequest           (no IO)
-    to_records(body, fetched_at)  -> list[SourceRecord]    (no IO)
+    build_request(query)         -> HttpRequest
+    items(body)                  -> list                  the results, as the upstream gives them
+    to_record(item, fetched_at)  -> SourceRecord | None   one of them; None leaves it out on purpose
 
 Everything else (pacing, credentials, timeouts, caching, turning failures into
-an UpstreamStatus) is done once, here and in http.py, for every upstream.
+an UpstreamStatus) is done once, here and in http.py, for every upstream. So is
+leaving out a single result that to_record cannot read: the others still count,
+and the status says how many are missing.
 """
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from ..http import HttpRequest, HttpResponse, MissingCredential, Transport
+from ..http import HttpRequest, HttpResponse, MissingCredential, Transport, at_address
 from ..schema import ClaimStatus, SourceRecord, SourceType, UpstreamState, UpstreamStatus
 
 if TYPE_CHECKING:
@@ -65,6 +69,10 @@ class RateLimit:
         return 0.0
 
 
+class UpstreamFailure(Exception):
+    """Raised by `items` when a body that came with a 2xx status says the upstream itself failed."""
+
+
 def _rate_limited_by_status(response: HttpResponse) -> bool:
     return response.status == 429
 
@@ -78,13 +86,19 @@ class Adapter:
     covers: tuple[SourceType, ...]
     terms: str  # license of the content and terms of the service, as far as known
     build_request: Callable[[Query], HttpRequest] | None  # None for a local source
-    to_records: Callable[[Any, datetime], list[SourceRecord]]
+    items: Callable[[Any], list[Any]]
+    to_record: Callable[[Any, datetime], SourceRecord | None]
     home: Path  # the adapter's directory
     timeout_s: float = 20.0
     rate_limit: RateLimit = RateLimit()
     auth: Auth | None = None
     is_rate_limited: Callable[[HttpResponse], bool] = _rate_limited_by_status
     read_quota: Callable[[Any], int | None] | None = None
+    # What an answer says besides its results: how many there are in all, or why there are none.
+    read_remark: Callable[[Any, Query], str | None] | None = None
+    # An environment variable with the address of one's own copy, for a service people can run
+    # themselves. Requests then go there, without the pace meant for the public one.
+    url_env: str | None = None
     notes: tuple[str, ...] = ()  # operational caveats, one fact each
     fixtures_subdir: str = ""
     # How long a cached answer is used without asking again. After that it is
@@ -122,17 +136,27 @@ def _brief(body: Any) -> str:
     return str(body)[:200]
 
 
+def _problem(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):  # its own text runs over several lines, with a link
+        first = exc.errors()[0]
+        return f"{'.'.join(map(str, first['loc']))}: {first['msg']}"[:200]
+    return f"{type(exc).__name__}: {exc}"[:200]
+
+
 @dataclass
 class _Outcome:
     """What one response amounts to: records, or the failure that stopped them."""
 
     records: list[SourceRecord] | None = None
+    unreadable: list[str] = field(default_factory=list)  # what was wrong with each result left out
+    remark: str | None = None
     state: UpstreamState = UpstreamState.ok
     detail: str | None = None
     quota: int | None = None
 
 
-def _read(adapter: Adapter, response: HttpResponse) -> _Outcome:
+def _read(adapter: Adapter, response: HttpResponse, query: Query) -> _Outcome:
+    """At most `query.limit` records: not every upstream can be told how many to send."""
     quota = None
     if adapter.read_quota is not None:
         try:
@@ -145,15 +169,38 @@ def _read(adapter: Adapter, response: HttpResponse) -> _Outcome:
         return _Outcome(
             state=UpstreamState.error, detail=f"HTTP {response.status}: {_brief(response.body)}", quota=quota
         )
-    try:
-        records = adapter.to_records(response.body, response.fetched_at)
-    except Exception as exc:  # the upstream changed its response shape
+
+    def unexpected(problem: str) -> _Outcome:  # the upstream changed its response shape
         return _Outcome(
-            state=UpstreamState.error,
-            detail=f"unexpected response shape ({type(exc).__name__}: {exc})",
-            quota=quota,
+            state=UpstreamState.error, detail=f"unexpected response shape ({problem})", quota=quota
         )
-    return _Outcome(records=records, quota=quota)
+
+    try:
+        items = list(adapter.items(response.body))
+    except UpstreamFailure as exc:
+        return _Outcome(state=UpstreamState.error, detail=str(exc)[:200], quota=quota)
+    except Exception as exc:
+        return unexpected(_problem(exc))
+    records, unreadable = [], []
+    for item in items:
+        if len(records) == query.limit:
+            break
+        try:
+            record = adapter.to_record(item, response.fetched_at)
+        except Exception as exc:
+            unreadable.append(_problem(exc))
+            continue
+        if record is not None:
+            records.append(record)
+    if unreadable and not records:
+        return unexpected(unreadable[0])
+    remark = None
+    if adapter.read_remark is not None:
+        try:
+            remark = adapter.read_remark(response.body, query)
+        except Exception:  # like a quota: never a reason to fail
+            remark = None
+    return _Outcome(records=records, unreadable=unreadable, remark=remark, quota=quota)
 
 
 def _filter_records(records: list[SourceRecord], query: Query) -> list[SourceRecord]:
@@ -186,17 +233,20 @@ async def run_adapter(
     def done(outcome: _Outcome, cached_at: datetime | None = None) -> AdapterResult:
         found = outcome.records or []
         records = _filter_records(found, query)
-        detail = outcome.detail
+        details = [outcome.detail] if outcome.detail else []
         if len(records) < len(found):
             # Not marked is not the same as not proven: Hexagon's search results leave the mark out.
-            left_out = f"{len(found) - len(records)} more not marked as formally proven"
-            detail = f"{detail}; {left_out}" if detail else left_out
+            details.append(f"{len(found) - len(records)} more not marked as formally proven")
+        if unreadable := outcome.unreadable:
+            details.append(f"{len(unreadable)} more left out, not in the expected format ({unreadable[0]})")
+        if outcome.remark:
+            details.append(outcome.remark)
         status = UpstreamStatus(
             upstream=adapter.name,
             state=outcome.state,
             results=len(records),
             latency_ms=round((time.perf_counter() - started) * 1000),
-            detail=detail,
+            detail="; ".join(details) or None,
             quota_remaining=outcome.quota,
             cached_at=cached_at,
         )
@@ -213,17 +263,21 @@ async def run_adapter(
 
     if adapter.local_search is not None:
         try:
-            return done(_read(adapter, adapter.local_search(query)))
+            return done(_read(adapter, adapter.local_search(query), query))
         except OSError as exc:  # the data file is missing or unreadable
             return done(_Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}"))
 
     assert adapter.build_request is not None
     request = adapter.build_request(query)
+    if adapter.url_env and (own := os.environ.get(adapter.url_env)):
+        request = at_address(request, own)  # also what the cache keeps it under, apart from the public one
+        adapter = replace(adapter, rate_limit=RateLimit())
     cached = cache.get_response(adapter.name, request, adapter.cache_ttl_s) if cache is not None else None
     if cached is not None and cached.fresh:
-        outcome = _read(adapter, cached.response)
+        outcome = _read(adapter, cached.response, query)
         if outcome.records is not None:
-            return done(_Outcome(records=outcome.records), cached_at=cached.response.fetched_at)
+            outcome.quota = None  # as it was then, not now
+            return done(outcome, cached_at=cached.response.fetched_at)
         # The adapter cannot read its own cached answer any more: ask the upstream.
 
     finish = asked
@@ -237,15 +291,16 @@ async def run_adapter(
     except httpx.HTTPError as exc:
         outcome = _Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
     else:
-        outcome = _read(adapter, response)
+        outcome = _read(adapter, response, query)
         if outcome.records is not None:
             if cache is not None:
                 cache.put_response(adapter.name, request, response)
             return finish(outcome)
 
     if cached is not None:
-        fallback = _read(adapter, cached.response)
+        fallback = _read(adapter, cached.response, query)
         if fallback.records is not None:
-            outcome.records = fallback.records
+            outcome.records, outcome.unreadable = fallback.records, fallback.unreadable
+            outcome.remark = fallback.remark
             return finish(outcome, cached_at=cached.response.fetched_at)
     return finish(outcome)

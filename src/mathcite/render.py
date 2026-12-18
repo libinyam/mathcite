@@ -12,7 +12,7 @@ from statistics import median
 from typing import Any
 
 from .adapters import ADAPTERS, UPSTREAMS_BY_TOOL, Adapter
-from .adapters.leansearch.adapter import cut_off
+from .adapters.leansearch.adapter import cut_off, lost_backslashes
 from .cache import Call
 from .schema import (
     Answer,
@@ -163,6 +163,13 @@ def render_card(number: int, card: Card) -> str:
         lines.append(f"> {_statement(card)}")
     if card.statement_text:
         lines.append(f"- in words: {_clip(card.statement_text, 200)}")
+    words = {"title": card.title, "statement_text": card.statement_text}
+    from_leansearch = [words[p.field] or "" for p in card.provenance if p.upstream == "leansearch" and p.field in words]
+    if any(map(lost_backslashes, from_leansearch)):
+        lines.append(
+            "- note: in LeanSearch's name or description of this, some LaTeX commands lost their backslash "
+            r"and first letter (\top reads 'op'): go by the Lean type"
+        )
     lines.append(f"- source: {cite_line(card.source)}")
     if card.formal:
         lines.append("- lean: " + ", ".join(f"`{f.name}` ({f.match})" for f in card.formal[:3]))
@@ -306,7 +313,8 @@ def render_search(result: SearchResult) -> str:
 def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> str:
     out = []
     for i, f in enumerate(candidates, 1):
-        lines = [f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}"]
+        found = f" ({f.match_evidence})" if f.match_evidence else ""
+        lines = [f"**[{i}] `{f.name}`** ({f.package}) · match: {f.match}{found}"]
         if f.type_signature:
             lines.append(_lean_type(f.type_signature, "verify_source looks up the rest"))
         if f.url:
@@ -324,7 +332,7 @@ def render_formal(candidates: list[Formal], statuses: list[UpstreamStatus]) -> s
         )
         card_id = f"lean:{candidates[0].package}/{candidates[0].name}"
         check = (
-            "The index can be older than Mathlib. To check that a name and its type are current: "
+            "The indexes can be older than Mathlib. To check that a name and its type are current: "
             f'verify_source("{card_id}"), and likewise for the others.'
         )
         out.append(_lines([check]))

@@ -44,11 +44,13 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 
 ## 适配器约定
 
-一个适配器 = 一份声明 + 两个纯函数，见 `adapters/base.py` 里的 `Adapter`：
+一个适配器 = 一份声明 + 三个纯函数，见 `adapters/base.py` 里的 `Adapter`：
 
 - `build_request(query) -> HttpRequest`：不做 IO。
-- `to_records(body, fetched_at) -> list[SourceRecord]`：不做 IO，只读解析好的响应。
+- `items(body) -> list`：不做 IO，从解析好的响应里取出结果列表，原样返回。多于 `query.limit` 的由 `run_adapter` 截掉。HTTP 200 的响应里写着上游自己出错时，抛 `UpstreamFailure`（如 Loogle 的后端崩溃）。
+- `to_record(item, fetched_at) -> SourceRecord | None`：不做 IO，读其中一条。格式不对就让它抛异常，不要自己接住：`run_adapter` 会跳过这一条，并在状态里写明。返回 `None` 表示有意不收（如 Hexagon 已撤稿的论文），不计数。
 - 声明部分：`summary`（一行）、`description`、`docs_url`、`covers`、`terms`、`timeout_s`、`rate_limit`、`auth`、`notes`、`cache_ttl_s`（缓存多久内不再问上游，默认 1 天；上游内容变得慢、查一次又贵的可以调长）。其中 `summary`、`covers`、`terms`、`rate_limit`、`notes`、`docs_url` 会经 `list_upstreams` 原样给 agent 看，所以只和开发有关的事（比如 fixture 怎么录的）写进模块的 docstring，不写进 `notes`。
+- 可选的 `read_remark(body, query) -> str | None`：结果以外值得告诉 agent 的一句话，比如一共匹配多少条、查询为什么没法用，写进状态的 `detail`。
 
 限速、凭证、超时、缓存，以及把失败转成 `UpstreamStatus`，都由 `run_adapter` 和 `http.py` 统一处理，适配器里不要写这些。测试和 `record` 不经过缓存。
 
@@ -71,10 +73,10 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 ## 新增一个上游
 
 1. 复制 `adapters/theoremsearch/` 为 `adapters/<name>/`，改写 `adapter.py`。
-2. 在 `adapters/__init__.py` 的 `ADAPTERS` 里注册，并加进问它的那个工具（`THEOREM_UPSTREAMS` 等；`search_theorems` 的 `upstreams` 参数列着名字，也要加）。
+2. 在 `adapters/__init__.py` 的 `ADAPTERS` 里注册，并加进问它的那个工具（`THEOREM_UPSTREAMS` 等；`search_theorems` 和 `find_formal` 的 `upstreams` 参数列着名字，也要加）。能自己搭一份的服务，用 `url_env` 声明放地址的环境变量，名字按 `MATHCITE_<NAME>_URL` 取。
 3. 用 `record` 录一个真实的 `happy` fixture，保持结果少（`--limit 2` 或 3）。
 4. 再写一个出错场景。真实错误录不到时，手写一个，文件名加 `synthetic-` 前缀，`"synthetic": true`，请求部分从 happy 复制。
-5. 写 `test_adapter.py`：回放 happy 检查关键字段；回放出错场景检查状态；再加一个 `@pytest.mark.live` 的实时测试。
+5. 写 `test_adapter.py`：回放 happy 检查关键字段；回放出错场景检查状态；再加一个 `@pytest.mark.live` 的实时测试。`tests/test_unreadable_results.py` 里也要给它加一种弄坏一条结果的办法。
 6. `python -m ruff check`、`python -m ty check`、`python -m pytest` 全部通过（不联网），再开 PR。
 
 ## `description` 怎么写

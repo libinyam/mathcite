@@ -109,7 +109,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         return 1
     recorder = RecordingTransport() if args.record else None
     transport = recorder or LiveTransport()
-    checked, outcome = asyncio.run(verify_source(card, transport))
+    checked, outcome = asyncio.run(verify_source(card, transport, cache=cache))
     if outcome.method is None:
         print(f"not checked: {outcome.evidence}")
         return 0

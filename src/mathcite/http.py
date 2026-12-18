@@ -11,10 +11,11 @@ import asyncio
 import json
 import os
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
+from urllib.parse import urlsplit
 from weakref import WeakKeyDictionary
 
 import httpx
@@ -55,6 +56,11 @@ class HttpRequest:
         if self.json_body is not None:
             out["json"] = self.json_body
         return out
+
+
+def at_address(request: HttpRequest, address: str) -> HttpRequest:
+    """The same request to another copy of the service, at `address` ('http://localhost:8088')."""
+    return replace(request, url=address.rstrip("/") + urlsplit(request.url).path)
 
 
 @dataclass(frozen=True)

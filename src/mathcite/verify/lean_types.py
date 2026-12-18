@@ -5,7 +5,7 @@ The same type is printed differently in the two places:
 - LeanSearch gives the whole type, binders included: `∀ {α : Type u_1} [inst : MetricSpace α] …,
   P → Q` for a theorem, `{α : Type u_1} → … → α` for a definition. The docs (doc-gen4) put the
   binders before the colon, as the source declares them: `{α : Type u_1} [MetricSpace α] …
-  (hx : P) : Q`.
+  (hx : P) : Q`. TheoremGraph does too, after the name: `Foo.bar.{u_1} {α : Type u_1} … : Q`.
 - Instance binders are named `inst`, `inst_1` in one and anonymous in the other.
 - A hypothesis nothing depends on is named in the docs (`(hx : P)`) and an arrow in the type
   (`P →`).
@@ -204,6 +204,24 @@ def telescope(toks: Sequence[Token], binders: Sequence[Binder] = ()) -> Telescop
         out.append(Binder("(", None, _unwrap(rest[:arrow]), show(rest[:arrow]) + " →"))
         rest = rest[arrow + 1 :]
     return out, rest
+
+
+def signature(text: str, name: str) -> Telescope | None:
+    """Read `Foo.bar.{u} {α : Type u} (h : P) : Q`, a declaration as `#check` prints it, where the
+    binders come before the colon as in the docs. None when `text` is not that."""
+    if not text.startswith(name):
+        return None
+    toks = tokens(re.sub(r"\A\.\{[^}]*\}", "", text[len(name) :]))
+    binders: list[Binder] = []
+    k = 0
+    while k < len(toks) and toks[k].text != ":":
+        end = _group_end(toks, k)
+        group = binder_group(toks[k:end]) if end is not None else None
+        if end is None or group is None:
+            return None
+        binders += group
+        k = end
+    return telescope(toks[k + 1 :], binders) if k < len(toks) else None
 
 
 def _uses(token: Token, name: str) -> bool:

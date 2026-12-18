@@ -1,0 +1,85 @@
+{
+  "name": "happy",
+  "description": "live call to theoremgraph, recorded with `mathcite record`",
+  "recorded_at": "2026-12-18T12:01:30.862479+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "complete metric space contraction has a unique fixed point",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.theoremsearch.com/graph/embedding",
+        "params": {
+          "query": "complete metric space contraction has a unique fixed point",
+          "n_results": "3",
+          "formality": "formal",
+          "paper_filter": "Mathlib"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "statement_id": "589b658a-761f-41af-9304-36cb64c6fe38",
+              "paper_id": "c82bacc0-c373-420c-a8b9-930a2ac2adaa",
+              "name": "ContractingWith.fixedPoint",
+              "kind": "definition",
+              "formality": "formal",
+              "body": "ContractingWith.fixedPoint.{u_1} {α : Type u_1} [MetricSpace α] {K : NNReal} (f : α → α) (hf : ContractingWith K f) [Nonempty α] [CompleteSpace α] : α",
+              "slogan": "The unique fixed point of a contracting map on a complete metric space, whose existence is guaranteed by the contraction mapping theorem.",
+              "source": "Lean Repo",
+              "title": "Mathlib_v427",
+              "authors": [],
+              "external_id": "Mathlib_v427",
+              "categories": [],
+              "year": 2026,
+              "similarity": 0.79837965965271,
+              "score": 0.79837965965271
+            },
+            {
+              "statement_id": "f22dbbd9-3fe9-4cc0-80f5-67018820c7ed",
+              "paper_id": "c82bacc0-c373-420c-a8b9-930a2ac2adaa",
+              "name": "ContractingWith.exists_fixedPoint",
+              "kind": "theorem",
+              "formality": "formal",
+              "body": "ContractingWith.exists_fixedPoint.{u_1} {α : Type u_1} [EMetricSpace α] {K : NNReal} {f : α → α} [CompleteSpace α] (hf : ContractingWith K f) (x : α) (hx : edist x (f x) ≠ ⊤) : ∃ y, Function.IsFixedPt f y ∧ Filter.Tendsto (fun n => f^[n] x) Filter.atTop (nhds y) ∧ ∀ (n : ℕ), edist (f^[n] x) y ≤ edist x (f x) * ↑K ^ n / (1 - ↑K)",
+              "slogan": "A contracting map on a complete metric space has a unique fixed point. The fixed point is the limit of the sequence obtained by iterating the map from any starting point. This follows from showing the iterates form a Cauchy sequence that converges due to completeness. The contraction property ensures the distances decrease geometrically.",
+              "source": "Lean Repo",
+              "title": "Mathlib_v427",
+              "authors": [],
+              "external_id": "Mathlib_v427",
+              "categories": [],
+              "year": 2026,
+              "similarity": 0.7812257874742633,
+              "score": 0.7812257874742633
+            },
+            {
+              "statement_id": "7624b237-5de5-4672-9676-284e7099c004",
+              "paper_id": "c82bacc0-c373-420c-a8b9-930a2ac2adaa",
+              "name": "ContractingWith.fixedPoint_unique",
+              "kind": "theorem",
+              "formality": "formal",
+              "body": "ContractingWith.fixedPoint_unique.{u_1} {α : Type u_1} [MetricSpace α] {K : NNReal} {f : α → α} (hf : ContractingWith K f) [Nonempty α] [CompleteSpace α] {x : α} (hx : Function.IsFixedPt f x) : x = ContractingWith.fixedPoint f hf",
+              "slogan": "In a complete metric space, a contracting map has at most one fixed point.",
+              "source": "Lean Repo",
+              "title": "Mathlib_v427",
+              "authors": [],
+              "external_id": "Mathlib_v427",
+              "categories": [],
+              "year": 2026,
+              "similarity": 0.777710153000943,
+              "score": 0.777710153000943
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

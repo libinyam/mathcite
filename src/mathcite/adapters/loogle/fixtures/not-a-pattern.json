@@ -1,0 +1,62 @@
+{
+  "name": "not-a-pattern",
+  "description": "live call to loogle with a sentence instead of a pattern, recorded with `mathcite record`",
+  "recorded_at": "2026-12-18T12:29:40.444612+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "a contraction has a unique fixed point",
+    "limit": 3,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://loogle.lean-lang.org/json",
+        "params": {
+          "q": "a contraction has a unique fixed point"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "error": "Unknown identifier `a`",
+          "heartbeats": 30,
+          "suggestions": [
+            "Std.Time.Modifier.A contraction has a unique fixed point",
+            "Std.Time.Modifier.a contraction has a unique fixed point",
+            "_private.Std.Time.Format.Basic.0.Std.Time.GenericFormat.DateBuilder.A contraction has a unique fixed point",
+            "_private.Std.Time.Format.Basic.0.Std.Time.GenericFormat.DateBuilder.a contraction has a unique fixed point",
+            "_private.Lean.Meta.Tactic.Grind.Arith.Cutsat.OrHull.0.Lean.Meta.Grind.Arith.Cutsat.Atom.a contraction has a unique fixed point",
+            "_private.Lean.Meta.Tactic.Grind.Order.Internalize.0.Lean.Meta.Grind.Order.OffsetTermResult.a contraction has a unique fixed point",
+            "Module.Basis.SmithNormalForm.a contraction has a unique fixed point",
+            "CategoryTheory.Comonad.Coalgebra.A contraction has a unique fixed point",
+            "CategoryTheory.Comonad.Coalgebra.a contraction has a unique fixed point",
+            "CategoryTheory.Monad.Algebra.A contraction has a unique fixed point",
+            "CategoryTheory.Monad.Algebra.a contraction has a unique fixed point",
+            "GenContFract.Pair.a contraction has a unique fixed point",
+            "Cubic.a contraction has a unique fixed point",
+            "LieAlgebra.Basis.A contraction has a unique fixed point",
+            "Mathlib.Tactic.Matrix.MulEq.A contraction has a unique fixed point",
+            "CartanMatrix.A contraction has a unique fixed point",
+            "AlgebraicGeometry.ExistsHomHomCompEqCompAux.a contraction has a unique fixed point",
+            "AlgebraicTopology.DoldKan.MorphComponents.a contraction has a unique fixed point",
+            "CategoryTheory.Endofunctor.Algebra.a contraction has a unique fixed point",
+            "CategoryTheory.PreOneHypercover.Homotopy.a contraction has a unique fixed point",
+            "PFunctor.A contraction has a unique fixed point",
+            "MvPFunctor.A contraction has a unique fixed point",
+            "PNat.XgcdType.a contraction has a unique fixed point",
+            "CoxeterMatrix.A contraction has a unique fixed point",
+            "QuaternionGroup.a contraction has a unique fixed point",
+            "CartanMatrix.DynkinType.A contraction has a unique fixed point",
+            "ADEInequality.A contraction has a unique fixed point",
+            "_private.Mathlib.NumberTheory.FLT.Three.0.FermatLastTheoremForThreeGen.Solution'.a contraction has a unique fixed point",
+            "Mathlib.Tactic.RealRootCount.SturmStep.a contraction has a unique fixed point"
+          ]
+        }
+      }
+    }
+  ]
+}

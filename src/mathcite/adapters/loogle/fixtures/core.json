@@ -1,0 +1,118 @@
+{
+  "name": "core",
+  "description": "live call to loogle, recorded with `mathcite record`: hits in Lean itself, with docstrings",
+  "recorded_at": "2026-12-18T12:29:37.718304+00:00",
+  "synthetic": false,
+  "query": {
+    "text": "(?a -> ?b) -> List ?a -> List ?b",
+    "limit": 2,
+    "tags": [],
+    "accepted_only": false,
+    "formal_only": false
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://loogle.lean-lang.org/json",
+        "params": {
+          "q": "(?a -> ?b) -> List ?a -> List ?b"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "count": 14,
+          "header": "Found 17121 declarations mentioning List.\nOf these, 14 match your pattern(s).\n",
+          "heartbeats": 44298,
+          "hits": [
+            {
+              "doc": "Applies a function to each element of the list, returning the resulting list of values.\n\n`O(|l|)`.\n\nExamples:\n* `[a, b, c].map f = [f a, f b, f c]`\n* `[].map Nat.succ = []`\n* `[\"one\", \"two\", \"three\"].map (·.length) = [3, 3, 5]`\n* `[\"one\", \"two\", \"three\"].map (·.reverse) = [\"eno\", \"owt\", \"eerht\"]`",
+              "module": "Init.Prelude",
+              "name": "List.map",
+              "type": " {α : Type u_1} {β : Type u_2} (f : α → β) (l : List α) : List β"
+            },
+            {
+              "doc": "Replace the head of the list with the result of applying `f` to it. Returns the empty list if the\nlist is empty.\n\nExamples:\n * `[1, 2, 3].modifyHead (· * 10) = [10, 2, 3]`\n * `[].modifyHead (· * 10) = []`",
+              "module": "Init.Data.List.Basic",
+              "name": "List.modifyHead",
+              "type": " {α : Type u} (f : α → α) : List α → List α"
+            },
+            {
+              "doc": "Applies a function to each element of the list, returning the resulting list of values.\n\n`O(|l|)`. This is the tail-recursive variant of `List.map`, used in runtime code.\n\nExamples:\n* `[a, b, c].mapTR f = [f a, f b, f c]`\n* `[].mapTR Nat.succ = []`\n* `[\"one\", \"two\", \"three\"].mapTR (·.length) = [3, 3, 5]`\n* `[\"one\", \"two\", \"three\"].mapTR (·.reverse) = [\"eno\", \"owt\", \"eerht\"]`",
+              "module": "Init.Data.List.Basic",
+              "name": "List.mapTR",
+              "type": " {α : Type u} {β : Type v} (f : α → β) (as : List α) : List β"
+            },
+            {
+              "doc": "Replaces the element at the given index, if it exists, with the result of applying `f` to it. If the\nindex is invalid, the list is returned unmodified.\n\nExamples:\n * `[1, 2, 3].modify 0 (· * 10) = [10, 2, 3]`\n * `[1, 2, 3].modify 2 (· * 10) = [1, 2, 30]`\n * `[1, 2, 3].modify 3 (· * 10) = [1, 2, 3]`",
+              "module": "Init.Data.List.Basic",
+              "name": "List.modify",
+              "type": " {α : Type u} (l : List α) (i : ℕ) (f : α → α) : List α"
+            },
+            {
+              "doc": null,
+              "module": "Init.Data.List.Basic",
+              "name": "List.mapTR.loop",
+              "type": " {α : Type u} {β : Type v} (f : α → β) : List α → List β → List β"
+            },
+            {
+              "doc": null,
+              "module": "Init.Data.List.Basic",
+              "name": "List.map_eq_mapTR",
+              "type": " : @List.map = @List.mapTR"
+            },
+            {
+              "doc": "Applies a function to each element of a list, returning the list of results. The function is\nmonomorphic: it is required to return a value of the same type. The internal implementation uses\npointer equality, and does not allocate a new list if the result of each function call is\npointer-equal to its argument.\n\nFor verification purposes, `List.mapMono = List.map`.",
+              "module": "Init.Data.List.BasicAux",
+              "name": "List.mapMono",
+              "type": " {α : Type u_1} (as : List α) (f : α → α) : List α"
+            },
+            {
+              "doc": "Replaces the element at the given index, if it exists, with the result of applying `f` to it.\n\nThis is a tail-recursive version of `List.modify`.\n\nExamples:\n* `[1, 2, 3].modifyTR 0 (· * 10) = [10, 2, 3]`\n* `[1, 2, 3].modifyTR 2 (· * 10) = [1, 2, 30]`\n* `[1, 2, 3].modifyTR 3 (· * 10) = [1, 2, 3]`",
+              "module": "Init.Data.List.Impl",
+              "name": "List.modifyTR",
+              "type": " {α : Type u_1} (l : List α) (i : ℕ) (f : α → α) : List α"
+            },
+            {
+              "doc": null,
+              "module": "Init.Data.List.Impl",
+              "name": "List.modify_eq_modifyTR",
+              "type": " : @List.modify = @List.modifyTR"
+            },
+            {
+              "doc": null,
+              "module": "Lean.Util.SCC",
+              "name": "Lean.SCC.scc",
+              "type": " {α : Type} [BEq α] [Hashable α] (vertices : List α) (successorsOf : α → List α) : List (List α)"
+            },
+            {
+              "doc": "Apply `f` to the last element of `l`, if it exists.",
+              "module": "Batteries.Data.List.Basic",
+              "name": "List.modifyLast",
+              "type": " {α : Type u_1} (f : α → α) (l : List α) : List α"
+            },
+            {
+              "doc": "Auxiliary for `modifyLast`: `modifyLast.go f l acc = acc.toList ++ modifyLast f l`.",
+              "module": "Batteries.Data.List.Basic",
+              "name": "List.modifyLast.go",
+              "type": " {α : Type u_1} (f : α → α) : List α → Array α → List α"
+            },
+            {
+              "doc": "`iterateTR.loop f a n l := iterate f a n ++ reverse l`. ",
+              "module": "Mathlib.Data.List.Defs",
+              "name": "List.iterateTR.loop",
+              "type": " {α : Type u_1} (f : α → α) (a : α) (n : ℕ) (l : List α) : List α"
+            },
+            {
+              "doc": "Asynchronous version of `List.map`.\n",
+              "module": "Mathlib.Data.List.Defs",
+              "name": "List.mapAsyncChunked",
+              "type": " {α : Type u_7} {β : Type u_8} (f : α → β) (xs : List α) (chunk_size : ℕ := 1024) : List β"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
