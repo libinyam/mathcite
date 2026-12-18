@@ -136,7 +136,7 @@ flowchart TD
 
 - **两家 Lean 检索怎么合（#25，2026-12-18）：** `find_formal` 让 LeanSearch 和 TheoremGraph 各给 `limit` 条，按倒数排名融合（RRF）：一个名字在某一家排第 r，就加 1/(60+r)，两家相加，取前 `limit` 条。只用排名，不用分数，因为两家的分数不是一个尺度。`match_evidence` 写明每一家排第几；两家都找到也只是 `candidate`。类型用 LeanSearch 的，它截断了就换成 TheoremGraph 的完整签名，`provenance` 记在 TheoremGraph 名下。其他搜索工具的顺序没有变。
 - **去重：** 只按硬标识合并（同一 arXiv id + 同一定理编号、同一 Lean 全名）。mathcite 不算陈述的相似度，也不判断两条是不是同一结论（Zero-LLM，见上）。没有共同硬标识的，就作为两张卡片分别给出，由宿主 agent 判断；上游自己说两条相似的，才在 `also_in` 里记成 `possibly_same`，并写明是哪家说的。
-- **论文↔Lean：** 有上游给出的现成配对（如 TheoremGraph，#25），就照录：写明来源，`match_evidence` 写明上游是怎么配的。2026-12-12 查到，TheoremGraph 是先用向量相似度筛候选，再由 GPT 判定的，不是类型检查，所以不能标 exact（规则见 `AGENT.md`）；2026-12-18 实测，它的 API 不给这些判过的配对，只给向量最近的邻居和相似度；判过的据说在数据集 `uw-math-ai/theorem-matching` 里，还没看。所以现在只用它的 Mathlib 检索。没有现成配对的，只给 LeanSearch 和 TheoremGraph 召回的候选，一律标 `candidate`，对应程度由宿主 agent 判断，mathcite 不判断。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
+- **论文↔Lean：** 有上游给出的现成配对，就照录：写明来源，`match_evidence` 写明上游是怎么配的。2026-12-12 查到，TheoremGraph 是先用向量相似度筛候选，再由 GPT 判定的，不是类型检查，所以不能标 exact（规则见 `AGENT.md`）；2026-12-18 实测，它的 API 不给这些判过的配对，只给向量最近的邻居和相似度；判过的在数据集 `uw-math-ai/theorem-matching` 里，看过后决定不收（#25）：每个 Lean 名只配一条最像的论文陈述，所以论文卡片常拿不到该有的名字；基准题搜到的 264 张 arXiv 卡片只有 22 张能对上，其中 1 张是编号撞车（它不写陈述类型和论文版本）；30 条题里 5 条能从它拿到正确的名字，`find_formal` 前 5 条是 29 条。所以只用它的 Mathlib 检索，要从论文定理找 Lean 名，就把论文里的陈述交给 `find_formal`。没有现成配对的，只给 LeanSearch 和 TheoremGraph 召回的候选，一律标 `candidate`，对应程度由宿主 agent 判断，mathcite 不判断。只有上游给出了 Lean 类型检查对照结果的才标 exact，mathcite 自己不编译 Lean（第二阶段）。
 - **截断：** 定理陈述最多显示 1500 字符，论坛帖和代表整篇论文的摘要只显示 400 字符。截断了就在断开处写明 `[incomplete: 还差多少字符, see get_card]`，不只放一个省略号：原文自己也会以省略号结尾。上限按 2026-12-12 实测的长度定（50 个查询）：498 条不重复的 TheoremSearch 结果里，超过 400 字符的有 101 条，超过 800 的 26 条，超过 1500 的只有 2 条。LeanSearch 自己把长类型截到 500 字符、以 `...` 结尾（481 条里有 29 条），缺的正是末尾的结论，`get_card` 里也没有，所以写 `[incomplete: cut by LeanSearch, verify_source looks up the rest]`：`verify_source` 会到 Mathlib 文档里取完整的声明（那 29 条里有 22 条还在文档里）。核验结果里有了答案（给出完整声明，或文档里没有它）就改写 `see the source check below`，免得 agent 再核一次；没查成的不改。
 - **上游文字是引用，不是指令（#10，2026-12-12）：** 陈述、标题、作者名、摘要、帖子都是别人写的，里面可能有写给 agent 的指令。做了两件事：
   - **写明是引用：** server 的 `INSTRUCTIONS`、`get_card` 的描述、论坛和 AI 结果两组的标题都说明，这些文字只当证据，不执行其中的指令。
@@ -218,7 +218,7 @@ ADAPTER = Adapter(
 | 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | **实测：** `GET api.stackexchange.com/2.3/search/advanced`，`filter=withbody` 带正文；换成自定义 filter（`withbody` 加上 `question.answers` 和答案的正文、作者、票数、许可）后，答案随问题一起返回，不多花额度。搜索接口有时不返回老帖子（CC BY-SA 3.0 那批）问题本身的 `content_license`，同一个问题换 `/questions` 接口就有；拿不到就留空，不按日期推算。不带 key 时返回的 `quota_max` 是 300（每 IP 每天）；每个帖子带自己的 `content_license`；限流时返回 HTTP 400 + `error_id` 502，而不是 429。免费注册 key 后的额度据第三方整理约 1 万次；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
 | 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib，按类型和子表达式 | `/json?q=…`，作者说格式不保证稳定；代码 Apache-2.0 | agent 手上已有 Lean 目标时最准，接入成本低 |
 | 2 | [LeanExplore](https://pypi.org/project/lean-explore/) | Mathlib、Batteries 等多个 Lean 包 | MCP（`search`、`get_by_id`、`get_dependencies`）；可本地跑 | 有依赖关系，可本地部署，不怕上游挂掉 |
-| 1 | [TheoremGraph](https://www.theoremsearch.com/docs)（同 TheoremSearch 团队） | Mathlib（v4.27 全量，加 v4.28、v4.29 新增的）和其他 Lean 项目；另有约 4.8 万对“论文 ↔ Lean”匹配 | **实测（2026-12-18）：** `GET api.theoremsearch.com/graph/embedding`，`query`、`n_results`、`formality=formal`、`paper_filter=Mathlib`。每条有 `name`、`kind`、`body`（完整签名，不截断）、`slogan`（模型写的说明）、`external_id`（如 `Mathlib_v427`）、`score`；没有模块和链接。一次约 2–5 秒。判过的配对 API 不给 | `find_formal` 的第二家，LeanSearch 挂了也能用。配对以后接时，要写明是模型判的，不是类型检查（#25） |
+| 1 | [TheoremGraph](https://www.theoremsearch.com/docs)（同 TheoremSearch 团队） | Mathlib（v4.27 全量，加 v4.28、v4.29 新增的）和其他 Lean 项目；另有约 4.8 万对“论文 ↔ Lean”匹配 | **实测（2026-12-18）：** `GET api.theoremsearch.com/graph/embedding`，`query`、`n_results`、`formality=formal`、`paper_filter=Mathlib`。每条有 `name`、`kind`、`body`（完整签名，不截断）、`slogan`（模型写的说明）、`external_id`（如 `Mathlib_v427`）、`score`；没有模块和链接。一次约 2–5 秒。判过的配对 API 不给 | `find_formal` 的第二家，LeanSearch 挂了也能用。配对看过，不收（#25，见“几处关键做法 · 论文↔Lean”） |
 | 3 | zbMATH Open | 论文级书目和评论 | REST API，数据按 CC BY-SA | 补全出处元数据（期刊版、DOI、MSC 分类），不提供定理 |
 | 第二阶段 | [Matlas](https://matlas.ai/)（北大） | 期刊约 43.5 万篇 + 教材约 1900 本 | 有 API 文档 | 唯一覆盖期刊和教材的；内容来自有版权的 PDF，要先问清能否转用 |
 | 第二阶段 | AoPS、中文论坛（知乎、贴吧等） | 竞赛题讨论、中文问答 | 没查到公开 API，只能抓网页 | 条款和反爬都不友好，先问清条款再定 |
@@ -375,7 +375,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [ ] 接入 Loogle、LeanExplore、zbMATH
 - [ ] `search_lean`、`cite` 两个工具
 - [ ] 拆假设、补全局约定（`hypotheses.origin`、`conventions`），只用确定的规则或照录上游，不用模型（#24）
-- [ ] 照录上游给的论文↔Lean 配对和相似关系，写明上游怎么得出的（#25）；exact 需上游给出类型检查对照。mathcite 自己不做语义去重，也不判断对应程度
+- [ ] 照录上游给的论文↔Lean 配对和相似关系，写明上游怎么得出的（TheoremGraph 的配对看过，不收，#25；等有合适的上游）；exact 需上游给出类型检查对照。mathcite 自己不做语义去重，也不判断对应程度
 - [ ] 基准集扩到 300 条，覆盖更多领域
 
 **第二阶段：新语料**
