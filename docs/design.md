@@ -119,7 +119,7 @@ flowchart TD
 | `verify_source` | `card_id` | 核验后的卡片：arXiv 卡片回那个版本的原文核对陈述和编号；Lean 卡片到当前 Mathlib 文档里找声明、核对类型。结果是 passed 或 unverified 加差异说明（见“几处关键做法 · 核验”） |
 | `search_forums` | 关键词，可选标签、站点（MathOverflow / Math Stack Exchange）、只看有采纳答案 | 问答卡片：标题、问题、最多两个答案（先放被采纳的，再按票数）、链接、作者署名；每个答案原文照录，单独署名和许可。提到的定理链到定理卡片（还没做） |
 | `list_upstreams` | 无 | 每家上游覆盖什么、哪个工具问它、限速、条款和已知的坑，以及本机最近 24 小时的调用情况；不联网（#9） |
-| `search_lean` | Lean 类型或表达式模式 | 直接转给 Loogle 的结果，包成卡片 |
+| `search_lean` | Lean 写法的模式：常量、名字的一段、带 `_` 或 `?a` 的表达式、结论，逗号连起来要同时满足；可选条数 | Loogle 的命中，包成卡片，按模块先后排，不按相关度；`upstreams` 一行写明一共匹配多少条，模式用不了时写明原因和 Loogle 的建议。Loogle 不说是定理还是定义，`kind` 一律 `other`（#44，2026-12-18） |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
 
 给 agent 的细节：返回默认很短（陈述、假设、出处、Lean 名各一行），避免把上下文塞满；但定理陈述尽量给全，因为条件常写在句末（见“几处关键做法 · 截断”）；每张卡片都带 `verification`，让 agent 自己决定敢不敢直接引用；上游超时或限流时照常返回其余结果，并在结果里说明哪家没回：每次查询都带 `upstreams` 字段，逐家写明 ok / timeout / rate_limited / error、结果数、耗时，有的话再加剩余额度。
@@ -216,7 +216,7 @@ ADAPTER = Adapter(
 | 1 | [TheoremSearch](https://theoremsearch.com)（华盛顿大学） | arXiv 约 920 万条 + ProofWiki、Stacks Project 等约 3.9 万条 | **实测：** `POST api.theoremsearch.com/search`，`{"query", "n_results"}`；按 [OpenAPI](https://api.theoremsearch.com/openapi.json) 还能按来源、作者、类型、标签、年份过滤。返回 `theorems[]`，每条有 `name`（定理编号如 “Theorem 1.1”；ProofWiki 则是页面标题）、`body`（原文 LaTeX）、`slogan`、`theorem_type`、`score`、`paper`（`paper_id` 带版本号、作者、年份、链接）。`label` 为空。一次约 3–10 秒。另有 MCP 工具 `theorem_search` | 量最大；结果已带原文 LaTeX、定理编号、论文元数据，离卡片最近 |
 | 1 | [LeanSearch](https://leansearch.net/)（北大） | Mathlib | **实测：** `POST leansearch.net/search`，`{"query": [...], "num_results"}`，每个查询返回一个列表。每条有 `name`、`module_name`、`kind`、`type`、`signature`、`informal_name`、`informal_description`（后两项由 LeanSearch 用模型生成）和 `distance`。结果经过重排，顺序和 `distance` 不一致；不返回 Mathlib 版本 | 自然语言搜 Mathlib 的主流工具，补上 Lean 那一侧 |
 | 1 | Stack Exchange API：MathOverflow + Math Stack Exchange | 两个站的全部公开问答 | **实测：** `GET api.stackexchange.com/2.3/search/advanced`，`filter=withbody` 带正文；换成自定义 filter（`withbody` 加上 `question.answers` 和答案的正文、作者、票数、许可）后，答案随问题一起返回，不多花额度。搜索接口有时不返回老帖子（CC BY-SA 3.0 那批）问题本身的 `content_license`，同一个问题换 `/questions` 接口就有；拿不到就留空，不按日期推算。不带 key 时返回的 `quota_max` 是 300（每 IP 每天）；每个帖子带自己的 `content_license`；限流时返回 HTTP 400 + `error_id` 502，而不是 429。免费注册 key 后的额度据第三方整理约 1 万次；要遵守返回里的 `backoff` | 论坛里唯一有正规公开 API 的；研究级问答和“这个结论在哪本书里”多半在这里 |
-| 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib，按类型和子表达式 | `/json?q=…`，作者说格式不保证稳定；代码 Apache-2.0 | agent 手上已有 Lean 目标时最准，接入成本低 |
+| 2 | [Loogle](https://github.com/nomeata/loogle) | Mathlib 和 Lean 自带的库，按类型和子表达式 | **实测（2026-12-18）：** `GET loogle.lean-lang.org/json?q=…`，不要 key，作者说格式不保证稳定。每条有 `name`、`type`（不含名字）、`module`、`doc`（源码里的文档注释），没有 `kind` 和链接；最多给 200 条，不能指定条数，`count` 是总数。模式用不了（语法错、名字不存在、搜得太久）也是 HTTP 200，内容是 `error`，常带 `suggestions`；后端崩溃同样是 200，只有 `error`；忙不过来是 503。它照字面匹配：`Differentiable ℝ _ → Continuous _` 搜不到，因为 Mathlib 写的是一般的域，换成 `_` 就有。没写限速，我们每次间隔 5 秒。一次约 2–8 秒。由 Lean FRO 提供，[条款](https://lean-lang.org/terms/)写明内容只许个人、非商业使用；代码 Apache-2.0，可以自己跑一份，用 `MATHCITE_LOOGLE_URL` 指过去 | agent 手上已有 Lean 目标时最准，接入成本低 |
 | 2 | [LeanExplore](https://pypi.org/project/lean-explore/) | Mathlib、Batteries 等多个 Lean 包 | MCP（`search`、`get_by_id`、`get_dependencies`）；可本地跑 | 有依赖关系，可本地部署，不怕上游挂掉 |
 | 1 | [TheoremGraph](https://www.theoremsearch.com/docs)（同 TheoremSearch 团队） | Mathlib（v4.27 全量，加 v4.28、v4.29 新增的）和其他 Lean 项目；另有约 4.8 万对“论文 ↔ Lean”匹配 | **实测（2026-12-18）：** `GET api.theoremsearch.com/graph/embedding`，`query`、`n_results`、`formality=formal`、`paper_filter=Mathlib`。每条有 `name`、`kind`、`body`（完整签名，不截断）、`slogan`（模型写的说明）、`external_id`（如 `Mathlib_v427`）、`score`；没有模块和链接。一次约 2–5 秒。判过的配对 API 不给 | `find_formal` 的第二家，LeanSearch 挂了也能用。配对看过，不收（#25，见“几处关键做法 · 论文↔Lean”） |
 | 3 | zbMATH Open | 论文级书目和评论 | REST API，数据按 CC BY-SA | 补全出处元数据（期刊版、DOI、MSC 分类），不提供定理 |
@@ -225,7 +225,7 @@ ADAPTER = Adapter(
 
 排序的依据：先拿最大、最接近卡片格式的两家把核心流程跑通；有公开代码或可本地部署的排在前面，因为单个维护者的服务随时可能下线。
 
-**实测情况：** TheoremSearch、LeanSearch、Stack Exchange 已于 2026-12-09 在本机调通，TheoremGraph 于 2026-12-18 调通，真实返回录在 `src/mathcite/adapters/*/fixtures/`。其余几家（Loogle、LeanExplore、zbMATH）接入时走同样的流程：先用 `record` 录 fixture，看清真实字段，再写适配器。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
+**实测情况：** TheoremSearch、LeanSearch、Stack Exchange 已于 2026-12-09 在本机调通，TheoremGraph 和 Loogle 于 2026-12-18 调通，真实返回录在 `src/mathcite/adapters/*/fixtures/`。其余几家（LeanExplore、zbMATH）接入时走同样的流程：先用 `record` 录 fixture，看清真实字段，再写适配器。LeanExplore 的两份文档说法不一（一份说托管服务免注册，另一份说要 API key），要以实测为准。
 
 ## AI 产出的结果
 
@@ -372,8 +372,9 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 **v0.2：更全、更准**
 
 - [x] `find_formal` 接入第二家：TheoremGraph 的 Mathlib 检索（#25，2026-12-18）
-- [ ] 接入 Loogle、LeanExplore、zbMATH
-- [ ] `search_lean`、`cite` 两个工具
+- [x] 接入 Loogle，工具 `search_lean`（#44，2026-12-18）
+- [ ] 接入 LeanExplore、zbMATH
+- [ ] `cite` 工具
 - [ ] 拆假设、补全局约定（`hypotheses.origin`、`conventions`），只用确定的规则或照录上游，不用模型（#24）
 - [ ] 照录上游给的论文↔Lean 配对和相似关系，写明上游怎么得出的（TheoremGraph 的配对看过，不收，#25；等有合适的上游）；exact 需上游给出类型检查对照。mathcite 自己不做语义去重，也不判断对应程度
 - [ ] 基准集扩到 300 条，覆盖更多领域
@@ -442,7 +443,7 @@ mathcite/
 
 ## 待确认
 
-- **上游接口：** TheoremSearch、LeanSearch、Stack Exchange 已实测（2026-12-09），TheoremGraph 的 Mathlib 检索已实测（2026-12-18）；Loogle、LeanExplore、zbMATH 还没测。Stack Exchange 不带 key 每天 300 次已由返回的 `quota_max` 确认；带 key 的额度仍是第三方整理的数字。
+- **上游接口：** TheoremSearch、LeanSearch、Stack Exchange 已实测（2026-12-09），TheoremGraph 的 Mathlib 检索和 Loogle 已实测（2026-12-18）；LeanExplore、zbMATH 还没测。Stack Exchange 不带 key 每天 300 次已由返回的 `quota_max` 确认；带 key 的额度仍是第三方整理的数字。
 - **实测发现和原设计不一样的地方：**
   - TheoremSearch 给的是原文 LaTeX：宏没展开，有的以 `\cite{…}` 开头（表示这条是从别处转引的）。“宏已展开”要等回 arXiv 源码核验时做。
   - TheoremSearch 不返回每篇论文的许可，卡片 `license.spdx` 先留空，只给署名。

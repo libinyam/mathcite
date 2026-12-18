@@ -21,6 +21,7 @@ from .adapters import (
     AI_RESULT_UPSTREAMS,
     FORMAL_UPSTREAMS,
     FORUM_UPSTREAMS,
+    LEAN_UPSTREAMS,
     THEOREM_UPSTREAMS,
     Query,
 )
@@ -80,8 +81,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         if card is None:
             raise ToolError(
                 f"unknown card_id {card_id!r}: not returned by a search here in the last "
-                f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_forums or "
-                "search_ai_results first"
+                f"{CARD_MAX_AGE.days} days; run search_theorems, find_formal, search_lean, search_forums "
+                "or search_ai_results first"
             )
         return without_expired_check(card)  # cards are kept much longer than a check of Mathlib holds
 
@@ -117,8 +118,8 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         title="Get card",
         annotations=LOCAL_ONLY,
         description=(
-            "JSON of one card returned earlier by search_theorems, find_formal, search_forums or "
-            "search_ai_results, in this session or an earlier one: provenance of every field, "
+            "JSON of one card returned earlier by search_theorems, find_formal, search_lean, search_forums "
+            "or search_ai_results, in this session or an earlier one: provenance of every field, "
             "license and attribution text, verification status, forum answers in full, and for "
             "AI-produced results the producer, pinned commit and what backs the claim. By default "
             f"`formal` lists at most the first {FORMAL_BRIEF} Lean declarations, without their type "
@@ -197,6 +198,32 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
         )
         remember(result.cards)
         return render_formal(candidates, result.upstreams)
+
+    @server.tool(
+        title="Search Lean by pattern",
+        annotations=ASKS_UPSTREAMS,
+        structured_output=False,
+        description=(
+            "Find Lean and Mathlib declarations by a pattern, through Loogle. `pattern` is Lean syntax, "
+            "not a sentence: a constant (Real.sin), part of a name in double quotes (\"two_pi\"), an "
+            "expression with _ or ?a for anything (Real.sqrt ?a * Real.sqrt ?a; write ?a, not a bare "
+            "variable a), or a conclusion (|- tsum _ < tsum _). Join several with commas: a hit matches "
+            "all of them. Good for a Lean goal you already have, or for every lemma about two constants. "
+            "It matches as written, and Mathlib states most lemmas in general: put _ where you have a "
+            "particular type. 'Differentiable ℝ _ → Continuous _' finds nothing, 'Differentiable _ _ → "
+            "Continuous _' finds the lemma. So no hits does not mean that Mathlib lacks the result. "
+            "Every hit matches the pattern, but hits are not sorted by relevance: basic modules come "
+            "first. When the 'upstreams' line says many more match, add a condition. When Loogle could not "
+            "use the pattern, that line gives the reason and its suggestions. Cards do not say "
+            "whether a hit is a theorem or a definition. `limit` is the number of hits: 5 by default, at "
+            "most 10. For a statement in words use find_formal."
+        )
+    )
+    async def search_lean(pattern: str, limit: int = 5) -> str:
+        q = Query(text=pattern, limit=max(1, min(limit, 10)))
+        result = await search(LEAN_UPSTREAMS, q, transport, cache)
+        remember(result.cards)
+        return render_search(result)
 
     @server.tool(
         title="Search forums",

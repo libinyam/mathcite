@@ -14,13 +14,14 @@ mathcite answers with cards: a statement, where it is stated, and what has been 
 | --- | --- | --- |
 | a paper that states a theorem | `search_theorems` | the statement itself, hypotheses included, in words or LaTeX |
 | the Mathlib name of a statement | `find_formal` | the statement |
+| Lean declarations that match a Lean expression, type or part of a name | `search_lean` | a pattern such as `Real.sqrt ?a * Real.sqrt ?a`, never a sentence |
 | where something is proved, a counterexample, folklore | `search_forums` | a few key words; a whole sentence often finds little |
 | what AI systems have recently claimed | `search_ai_results` | a short name or phrase, such as "Hirsch conjecture" |
 | a card checked against its source | `verify_source` | its `card_id` |
 | attribution, license, forum answers in full | `get_card` | its `card_id` |
 | what the services behind this cover, and how they are doing | `list_upstreams` | nothing |
 
-If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (results per service: 3 by default, 5 for `find_formal`, at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` or `find_formal` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
+If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (results per service: 3 by default, 5 for `find_formal` and `search_lean`, at most 10). The `upstreams:` line says which services answered. If one failed, the search is incomplete; if it keeps failing, leave it out with `upstreams` in `search_theorems` or `find_formal` and tell the user what was not searched. Journals and textbooks are not covered. Finding nothing never shows that a result is new or false.
 
 ## From a question to a citation
 
@@ -31,6 +32,8 @@ If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (resul
 5. Give what the card gives: authors, title, arXiv id with its version, theorem number, link; for Mathlib, the full name and the link. A field the card leaves empty is one mathcite does not know, such as the license of an arXiv paper. Look it up or say it is unknown; do not fill it from memory.
 
 `find_formal` marks every name `candidate`: similar, not judged, also when both of its indexes found it. Compare the types before you call one the formal version of a statement. The indexes behind it can be older than Mathlib, so only a passed check shows that a name is current.
+
+`search_lean` finds exactly what matches the pattern, and says nothing about which hit you want: they come in the order of the modules. Write `?a` for a variable, and join conditions with commas (`Real.sin, "two_pi"`). If the `upstreams:` line says many match, add a condition; if it says Loogle could not use the pattern, fix it from the reason it gives. No hits means that nothing matches this pattern, not that Mathlib lacks the result. Mathlib states most lemmas in general, so put `_` where you have a particular type: `Differentiable ℝ _ → Continuous _` finds nothing, `Differentiable _ _ → Continuous _` finds the lemma. Or ask `find_formal` in words.
 
 ## What a source check tells you
 
