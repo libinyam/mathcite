@@ -4,11 +4,22 @@
 
 ## 安装
 
-基本步骤见 [README](../README.md#安装)。先在终端跑一次不能省：第一次启动要下载，实测 19 到 28 秒，网速慢会更久，而 Claude Code 默认只等 30 秒，Codex 只等 10 秒。装好以后每次启动约 1 秒。
+基本步骤见 [README](../README.md#安装)。先在终端跑一次不能省：第一次启动要下载，实测 19 到 28 秒，网速慢会更久，而 Claude Code 默认只等 30 秒。装好以后每次启动约 1 秒。
 
-**skill（可选，推荐）。** 把 [skills/mathcite](../skills/mathcite/SKILL.md) 整个文件夹复制到 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex）。它告诉 agent 什么时候用哪个工具、引用前怎么核对、论坛和 AI 的结果怎么署名。不装也能用，要紧的几条工具描述里都有。
+**不装插件，只加工具。** 没有 git，或者 Claude Code 版本太旧（装插件要 2.1.292 以上），就直接加 MCP 服务：
 
-**更新和固定版本。** 默认启动时会向 PyPI 查有没有新版，有就换上。想固定在某一版，就把 `--from mathcite` 写成 `--from mathcite==0.1.0`。想试还没发布的改动，写成 `--from git+https://github.com/libinyam/mathcite`（要装 git，启动也慢一些）。
+```bash
+claude mcp add --scope user mathcite -- uvx --from mathcite python -m mathcite.mcp_server
+codex mcp add mathcite -- uvx --from mathcite python -m mathcite.mcp_server
+```
+
+别的 agent 也一样：命令填 `uvx`，参数填 `--from mathcite python -m mathcite.mcp_server`。以前这样加过，再装插件也不会重复。
+
+**skill** 告诉 agent 什么时候用哪个工具、引用前怎么核对、论坛和 AI 的结果怎么署名。插件里自带；只加工具的话，可以把 [skills/mathcite](../skills/mathcite/SKILL.md) 整个文件夹复制到 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex）。不装也能用，要紧的几条工具描述里都有。
+
+**更新。** 工具启动时会向 PyPI 查有没有新版，有就换上。插件里的 skill 要自己更新：Claude Code 运行 `claude plugin update mathcite@mathcite`，Codex 运行 `codex plugin marketplace upgrade mathcite`。
+
+**固定版本。** 不装插件，用上面的命令加，把 `--from mathcite` 写成 `--from mathcite==0.1.1`。想试还没发布的改动，写成 `--from git+https://github.com/libinyam/mathcite`（要装 git，启动也慢一些）。
 
 ## 工具
 
@@ -99,7 +110,7 @@ arXiv 要求请求间隔 15 秒，所以连着核对几篇会慢一些。Mathlib
 
 ## 排错
 
-- **显示连接失败：** 先在终端跑一次 [README](../README.md#安装) 里的搜索命令。还不行就把等待时间调长：Claude Code 启动前设环境变量 `MCP_TIMEOUT=60000`（毫秒）；Codex 在 `~/.codex/config.toml` 的 `[mcp_servers.mathcite]` 下面加一行 `startup_timeout_sec = 60`。
+- **显示连接失败：** 先在终端跑一次 [README](../README.md#安装) 里的搜索命令。在 Claude Code 里装的是插件，连接失败后 15 分钟内不会自动再试，要输入 `/mcp`，选中 mathcite 再选 Reconnect。还不行就把等待时间调长：Claude Code 启动前设环境变量 `MCP_TIMEOUT=60000`（毫秒）；Codex 的插件已经设成等 60 秒，用命令加的要在 `~/.codex/config.toml` 的 `[mcp_servers.mathcite]` 下面加一行 `startup_timeout_sec = 60`。
 - **连不上 PyPI：** 启动时查不了新版，就会启动失败。装好以后可以在命令的 `uvx` 后面加 `--offline`，不再查新版；想更新时再去掉。
 - **找不到 `uvx`：** 装完 uv 要重开终端和 agent。还找不到就把命令里的 `uvx` 换成完整路径（Windows 用 `where.exe uvx` 查，macOS 和 Linux 用 `which uvx`）。
 - **搜索很慢或少了结果：** 看末尾的 `upstreams:` 一行，多半是某家服务出了故障。

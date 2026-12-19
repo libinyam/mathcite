@@ -21,6 +21,7 @@ src/mathcite/
 tests/                   跨模块的测试：架构不变量（test_architecture.py）、card_id 固定值、schema 一致、管线、MCP 协议层（test_mcp_server.py）
 scripts/smoke_wheel.py   打包冒烟：在干净环境里装 wheel，经 MCP stdio 调服务
 skills/mathcite/         给使用 mathcite 的 agent 看的 SKILL.md（这份 AGENT.md 是给改代码的 agent 看的）
+.claude-plugin/          Claude Code 和 Codex 共用的插件清单；插件就是仓库根目录，用根目录的 .mcp.json 和 skills/
 bench/                   基准集
 ```
 
@@ -89,7 +90,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 
 发出去的版本撤不回来，也不能重传，所以每次都要先得到维护者同意。
 
-1. 改版本号，四处要一样：`pyproject.toml`、`src/mathcite/__init__.py`、`server.json` 里的两处。`tests/test_release.py` 会查。
+1. 改版本号，五处要一样：`pyproject.toml`、`src/mathcite/__init__.py`、`server.json` 里的两处、`.claude-plugin/plugin.json`（不改它，装了插件的人就收不到新的 skill）。`tests/test_release.py` 会查。
 2. 合并到 main 后，先在 Actions 里手动运行 `release`：它只发到 TestPyPI。在干净环境里装一遍，看能不能起服务。
 3. 打标签 `v<版本号>` 并推送。`release` 会重新测试、发到 PyPI，再登记到 MCP Registry。然后在 GitHub 上写 Release 说明。
 

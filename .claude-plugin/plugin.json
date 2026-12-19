@@ -1,0 +1,14 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "mathcite",
+  "version": "0.1.1",
+  "description": "Citable sources for mathematical statements: theorems in arXiv papers, Mathlib and math forums, checked against the original.",
+  "author": {
+    "name": "libinyam",
+    "url": "https://github.com/libinyam"
+  },
+  "homepage": "https://github.com/libinyam/mathcite",
+  "repository": "https://github.com/libinyam/mathcite",
+  "license": "Apache-2.0",
+  "keywords": ["mathematics", "citations", "arxiv", "lean4", "mathlib", "mcp"]
+}

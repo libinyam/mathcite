@@ -1,0 +1,15 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
+  "name": "mathcite",
+  "description": "The mathcite MCP server, with the skill that tells an agent when and how to use it.",
+  "owner": {
+    "name": "libinyam"
+  },
+  "plugins": [
+    {
+      "name": "mathcite",
+      "source": "./",
+      "category": "research"
+    }
+  ]
+}

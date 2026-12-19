@@ -21,17 +21,18 @@
 uvx --from mathcite python -m mathcite search "Banach fixed point theorem"
 ```
 
-再加到你的 agent 里：
+再装插件，里面有工具，也有教 agent 怎么用的 skill：
 
 ```bash
 # Claude Code
-claude mcp add --scope user mathcite -- uvx --from mathcite python -m mathcite.mcp_server
+claude plugin install mathcite --marketplace libinyam/mathcite
 
 # Codex
-codex mcp add mathcite -- uvx --from mathcite python -m mathcite.mcp_server
+codex plugin marketplace add libinyam/mathcite
+codex plugin add mathcite@mathcite
 ```
 
-连不上，或者想装配套的 skill，见[使用说明](docs/usage.md#安装)。
+装插件要有 git。没有 git、用别的 agent，或者连不上，见[使用说明](docs/usage.md#安装)。
 
 ## 试一试
 
