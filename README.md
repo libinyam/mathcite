@@ -1,14 +1,14 @@
 # mathcite
 
-给 AI agent 找可引用的数学出处，并对照原文核对。
+一个 MCP 同时搜 arXiv 论文、Mathlib 和数学论坛，给 AI agent 找可引用的数学出处，并对照原文核对。
 
-*Citable sources for mathematical statements, checked against the original, for AI agents. Docs are in Chinese.*
+*One MCP server that searches arXiv papers, Mathlib and math forums at once, and gives AI agents citable sources checked against the original. Docs are in Chinese.*
 
 ![agent 用 mathcite 找到 Green–Tao 定理的原论文，核对编号和原文，给出引用](docs/demo.gif)
 
 <p align="center"><i>真实会话，缩短了等待时间，工具的返回有删减。</i></p>
 
-- **搜得广：** arXiv 论文里的约 920 万条定理、Mathlib、MathOverflow 和 Math StackExchange，以及 AI 公开的新结果。
+- **搜得广：** arXiv 论文里的约 920 万条定理、Mathlib、MathOverflow 和 Math StackExchange，以及 AI 公开的新结果。在最早核对的 30 条分析和线性代数定理上，`search_theorems` 默认每家给 3 条，30 条都至少有一家找到了正确的定理，单靠 TheoremSearch 是 26 条（AI 判定，[细节](docs/design.md#卡片质量评测)）。
 - **引得准：** 出处精确到定理编号或 Lean 声明名，查得到时附上期刊和 DOI。
 - **对原文：** 打开 arXiv 原文或当前的 Mathlib 文档，核对陈述、编号和类型。
 - **不猜：** 自己不用大模型改写或补全；查不到的留空，没核对过的写明没核对。
