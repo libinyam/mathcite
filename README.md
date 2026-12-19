@@ -63,3 +63,5 @@ mathcite 只做汇总和核对，数学内容来自 [TheoremSearch](https://theo
 ## 许可
 
 代码按 [Apache-2.0](LICENSE)。卡片内容沿用各自来源的许可，仓库里的第三方内容见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+<!-- mcp-name: io.github.libinyam/mathcite -->

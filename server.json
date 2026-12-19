@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.libinyam/mathcite",
+  "title": "mathcite",
+  "description": "Citable sources for math statements: arXiv theorems, Mathlib, MathOverflow, checked.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/libinyam/mathcite",
+  "repository": {
+    "url": "https://github.com/libinyam/mathcite",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "mathcite",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "STACKEXCHANGE_KEY",
+          "description": "Optional Stack Exchange API key: raises the daily quota for forum searches.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "MATHCITE_CACHE",
+          "description": "Optional path of the local cache file, or 'off' to keep nothing.",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,12 +1,22 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-fancy-pypi-readme"]
 build-backend = "hatchling.build"
 
 [project]
 name = "mathcite"
-version = "0.0.1"
-description = "One card format over existing math search services: statements, hypotheses, citable sources and Lean names, for agents."
-readme = "README.md"
+version = "0.1.0"
+description = "One MCP server over arXiv, Mathlib and math forums: citable sources for mathematical statements, checked against the original."
+dynamic = ["readme"]  # README.md, with links that also work on PyPI; see the end of this file
+authors = [{ name = "libinyam" }]
+keywords = ["mcp", "mathematics", "citations", "arxiv", "lean4", "mathlib", "theorem-search"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: Chinese (Simplified)",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
 license = "Apache-2.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
@@ -22,6 +32,7 @@ dev = ["pytest>=8", "jsonschema>=4.20", "ruff>=0.15", "ty>=1.0"]
 [project.urls]
 Repository = "https://github.com/libinyam/mathcite"
 Issues = "https://github.com/libinyam/mathcite/issues"
+Documentation = "https://github.com/libinyam/mathcite/blob/main/docs/usage.md"
 
 [project.scripts]
 mathcite = "mathcite.cli:main"
@@ -30,6 +41,26 @@ mathcite-mcp = "mathcite.mcp_server:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/mathcite"]
 exclude = ["**/test_*.py", "**/fixtures/**"]
+
+# Fixtures hold what others wrote (THIRD_PARTY_NOTICES.md): they stay in the repository.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/mathcite", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]
+exclude = ["**/test_*.py", "**/fixtures/**"]
+
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+# PyPI shows the README on its own: an image or a link to a file in the repository needs its address.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '!\[([^\]]*)\]\((?!https?://)([^)]+)\)'
+replacement = '![\1](https://raw.githubusercontent.com/libinyam/mathcite/main/\2)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)]+)\)'
+replacement = '](https://github.com/libinyam/mathcite/blob/main/\1)'
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src/mathcite/adapters"]
