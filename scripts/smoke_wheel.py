@@ -52,6 +52,8 @@ def check_files(package: Path) -> None:
     ]
     detail = f": {shipped_tests}" if shipped_tests else ""
     check(not shipped_tests, f"fixtures and tests are left out of the wheel{detail}")
+    licenses = {p.name for p in importlib.metadata.files("mathcite") or () if "licenses" in p.parts}
+    check({"LICENSE", "THIRD_PARTY_NOTICES.md"} <= licenses, "the license and third-party notices are in the wheel")
     built = importlib.metadata.version("mathcite")
     check(built == mathcite.__version__, f"version {built} from pyproject.toml matches mathcite.__version__")
 

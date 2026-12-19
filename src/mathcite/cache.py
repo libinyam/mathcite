@@ -9,7 +9,8 @@ What it is for (docs/design.md, 缓存):
   marked with when it was fetched.
 - Keep cards, so get_card opens a card from an earlier session.
 - Remember for a day how each call went, so that list_upstreams can say how an
-  upstream has been doing, and a failure can say whether it is the first.
+  upstream has been doing, a failure can say whether it is the first, and a search
+  does not wait for an upstream that keeps failing (adapters/base.py, resting).
 
 What is stored is the upstream's raw answer, read again by the current adapter
 each time, so a fixed adapter also fixes cached answers. Only answers the
@@ -133,7 +134,7 @@ class Call:
 class Cache:
     def __init__(self, path: Path, now: Callable[[], datetime] | None = None) -> None:
         self.path = path
-        self._now = now or (lambda: datetime.now(UTC))
+        self.now = now or (lambda: datetime.now(UTC))
         self._ready = False
 
     @classmethod
@@ -168,7 +169,7 @@ class Cache:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(_TABLES)
         conn.execute(f"PRAGMA user_version = {FORMAT}")
-        now = self._now()
+        now = self.now()
         conn.execute("DELETE FROM responses WHERE fetched_at < ?", (_stamp(now - RESPONSE_MAX_AGE),))
         conn.execute("DELETE FROM cards WHERE stored_at < ?", (_stamp(now - CARD_MAX_AGE),))
         conn.execute("DELETE FROM checks WHERE checked_at < ?", (_stamp(now - CARD_MAX_AGE),))
@@ -194,7 +195,7 @@ class Cache:
             if row is None:
                 return None
             fetched_at = datetime.fromisoformat(row[2])
-            age = self._now() - fetched_at
+            age = self.now() - fetched_at
             if age > RESPONSE_MAX_AGE:
                 return None
             response = HttpResponse(row[0], json.loads(row[1]), fetched_at)
@@ -220,7 +221,7 @@ class Cache:
     # --- cards -------------------------------------------------------------
 
     def put_cards(self, cards: list[Card]) -> None:
-        stored_at = _stamp(self._now())
+        stored_at = _stamp(self.now())
 
         def work(conn: sqlite3.Connection) -> None:
             conn.executemany(
@@ -235,7 +236,7 @@ class Cache:
             row = conn.execute(
                 "SELECT card, stored_at FROM cards WHERE card_id = ?", (card_id,)
             ).fetchone()
-            if row is None or self._now() - datetime.fromisoformat(row[1]) > CARD_MAX_AGE:
+            if row is None or self.now() - datetime.fromisoformat(row[1]) > CARD_MAX_AGE:
                 return None
             try:
                 return Card.model_validate_json(row[0])
@@ -296,7 +297,7 @@ class Cache:
 
     def put_call(self, status: UpstreamStatus) -> None:
         """Remember how a request that was sent just now went. Not for answers from the cache."""
-        called_at = _stamp(self._now())
+        called_at = _stamp(self.now())
 
         def work(conn: sqlite3.Connection) -> None:
             conn.execute(
@@ -308,7 +309,7 @@ class Cache:
 
     def get_calls(self, upstream: str) -> list[Call]:
         """The upstream's calls within CALL_MAX_AGE, newest first."""
-        since = _stamp(self._now() - CALL_MAX_AGE)
+        since = _stamp(self.now() - CALL_MAX_AGE)
 
         def work(conn: sqlite3.Connection) -> list[Call]:
             rows = conn.execute(

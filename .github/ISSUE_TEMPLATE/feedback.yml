@@ -1,0 +1,47 @@
+name: 试用反馈
+description: 搜不到、搜错了、核验结果不对、装不上，或者有建议
+body:
+  - type: markdown
+    attributes:
+      value: issue 是公开的，别贴没发表的内容、密钥或私人信息。只有前两项必填，不知道的可以空着。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 哪一类
+      options:
+        - 搜不到，或者搜到的不对
+        - 卡片内容有错（陈述、编号、作者、链接）
+        - 核验结果不对
+        - 装不上或连不上
+        - 太慢
+        - 建议或其他
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 你问了什么，得到了什么
+      description: 最好贴你问的原话，和有问题的那张卡片（有 card_id 就够）。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望的答案
+      description: 比如正确的论文、定理编号或 Mathlib 名字，有链接更好。
+  - type: input
+    id: upstreams
+    attributes:
+      label: 结果末尾的 upstreams 那一行
+      placeholder: "upstreams: theoremsearch ok (3 results, 5.7 s) · leansearch timeout (…)"
+  - type: input
+    id: environment
+    attributes:
+      label: 系统和 agent
+      placeholder: Windows 11，Claude Code 2.1.353
+  - type: textarea
+    id: log
+    attributes:
+      label: 报错信息（装不上时）
+      description: 在终端跑 README 安装一节里的搜索命令，把输出贴过来。
+      render: text

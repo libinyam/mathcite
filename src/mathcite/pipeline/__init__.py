@@ -6,7 +6,7 @@ import asyncio
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from ..adapters import FORMAL_UPSTREAMS, Adapter, AdapterResult, Query, run_adapter
+from ..adapters import FORMAL_UPSTREAMS, Adapter, AdapterResult, Query, resting, run_adapter
 from ..http import Transport
 from ..ids import make_card_id
 from ..schema import Formal, FormalMatch, SearchResult
@@ -24,6 +24,9 @@ async def search(
 ) -> SearchResult:
     """Ask every adapter at once. An upstream that fails is reported, never fatal.
 
+    With a cache, one that kept failing slowly just now is skipped, so that the others' results
+    do not wait for it; never when it is the only one to ask.
+
     With a cache, cards whose source was checked before carry that result, while it still holds,
     and cards of a paper whose publication was looked up before carry that.
     """
@@ -33,7 +36,10 @@ async def search(
 async def _ask(
     adapters: Sequence[Adapter], query: Query, transport: Transport, cache: Cache | None
 ) -> list[AdapterResult]:
-    return await asyncio.gather(*(run_adapter(a, query, transport, cache) for a in adapters))
+    skips = {a.name: resting(a, cache) for a in adapters} if cache is not None else {}
+    if all(skips.values()):  # nobody else to answer
+        skips = {}
+    return await asyncio.gather(*(run_adapter(a, query, transport, cache, skips.get(a.name)) for a in adapters))
 
 
 def _merged(query: Query, results: list[AdapterResult], cache: Cache | None) -> SearchResult:

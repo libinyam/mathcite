@@ -30,6 +30,5 @@ def test_the_readme_and_the_skill_give_the_same_command():
     for text in (readme, skill):
         assert f"claude mcp add --scope user mathcite -- {shlex.join(UVX)}\n" in text
         assert f"codex mcp add mathcite -- {shlex.join(UVX)}\n" in text
-    # The CLI and the warm-up line use the same source.
-    assert f"{shlex.join(UVX[:4])} -m mathcite search" in readme
-    assert f"{shlex.join(UVX[:4])} -m mathcite upstreams" in readme
+        # What to run once before that: the first start takes longer than the clients wait.
+        assert f"{shlex.join(UVX[:4])} -m mathcite search" in text

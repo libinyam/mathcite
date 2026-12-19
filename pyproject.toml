@@ -8,6 +8,7 @@ version = "0.0.1"
 description = "One card format over existing math search services: statements, hypotheses, citable sources and Lean names, for agents."
 readme = "README.md"
 license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7",
@@ -17,6 +18,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "jsonschema>=4.20", "ruff>=0.15", "ty>=1.0"]
+
+[project.urls]
+Repository = "https://github.com/libinyam/mathcite"
+Issues = "https://github.com/libinyam/mathcite/issues"
 
 [project.scripts]
 mathcite = "mathcite.cli:main"

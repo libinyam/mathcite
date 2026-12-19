@@ -394,6 +394,7 @@ class UpstreamState(StrEnum):
     timeout = "timeout"
     rate_limited = "rate_limited"
     error = "error"
+    skipped = "skipped"  # not asked: it kept failing just now, and others were asked
 
 
 class UpstreamStatus(_Model):
@@ -407,7 +408,7 @@ class UpstreamStatus(_Model):
         None,
         description="Set when the results came from the local cache: when the upstream gave "
         "them. With state 'ok' the cached answer was still fresh; with any other state the "
-        "upstream failed just now and an older answer is shown instead.",
+        "upstream failed just now, or was skipped, and an older answer is shown instead.",
     )
 
 
