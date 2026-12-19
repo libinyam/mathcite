@@ -17,22 +17,26 @@ _COPIED_FIELDS = (
 )
 
 
-def _provenance(record: SourceRecord) -> list[Provenance]:
-    return [
-        Provenance(field=name, upstream=record.upstream, fetched_at=record.fetched_at)
-        for name in _COPIED_FIELDS
-        if getattr(record, name) not in (None, [])
-    ]
+def _provenance(record: SourceRecord, stated_by: SourceRecord) -> list[Provenance]:
+    """Where each field of `record` is from: `stated_by` for the statement, itself for the others."""
+    provenance = []
+    for name in _COPIED_FIELDS:
+        if getattr(record, name) not in (None, []):
+            origin = stated_by if name == "statement_latex" else record
+            provenance.append(Provenance(field=name, upstream=origin.upstream, fetched_at=origin.fetched_at))
+    return provenance
 
 
-def _with_whole_type(primary: SourceRecord, rest: list[SourceRecord]) -> tuple[SourceRecord, str]:
+def _with_whole_type(
+    primary: SourceRecord, rest: list[SourceRecord]
+) -> tuple[SourceRecord, SourceRecord]:
     """A Lean type that LeanSearch cut, replaced by another upstream's whole one if there is one;
-    and the upstream the type is from."""
+    and the record the type is from."""
     if primary.source.type == SourceType.lean and cut_off(primary.statement_latex):
         for other in rest:
-            if not cut_off(other.statement_latex):
-                return primary.model_copy(update={"statement_latex": other.statement_latex}), other.upstream
-    return primary, primary.upstream
+            if other.statement_latex.strip() and not cut_off(other.statement_latex):
+                return primary.model_copy(update={"statement_latex": other.statement_latex}), other
+    return primary, primary
 
 
 def build_cards(records: list[SourceRecord]) -> list[Card]:
@@ -46,10 +50,6 @@ def build_cards(records: list[SourceRecord]) -> list[Card]:
         primary, stated_by = _with_whole_type(first, rest)
         card_id = make_card_id(primary.source, primary.statement_latex)
         also_in = []
-        provenance = [
-            p.model_copy(update={"upstream": stated_by}) if p.field == "statement_latex" else p
-            for p in _provenance(primary)
-        ]
         for other in rest:
             other_id = make_card_id(other.source, other.statement_latex)
             if other_id != card_id and all(a.card_id != other_id for a in also_in):
@@ -67,7 +67,7 @@ def build_cards(records: list[SourceRecord]) -> list[Card]:
                 license=primary.license,
                 formal=primary.formal,
                 also_in=also_in,
-                provenance=provenance,
+                provenance=_provenance(primary, stated_by),
                 answers=primary.answers,
                 ai_origin=primary.ai_origin,
             )

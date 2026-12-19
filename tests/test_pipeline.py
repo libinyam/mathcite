@@ -1,7 +1,17 @@
 import asyncio
+import dataclasses
+import json
 from datetime import UTC, datetime
 
-from mathcite.adapters import LEANSEARCH, MATHOVERFLOW, THEOREMGRAPH, THEOREMSEARCH, Query
+from mathcite.adapters import (
+    AI_RESULTS,
+    HEXAGON,
+    LEANSEARCH,
+    MATHOVERFLOW,
+    THEOREMGRAPH,
+    THEOREMSEARCH,
+    Query,
+)
 from mathcite.cache import Cache
 from mathcite.http import LiveTransport, ReplayTransport
 from mathcite.pipeline import find_formal, search
@@ -45,6 +55,17 @@ def test_one_upstream_failing_does_not_sink_the_others():
     assert len(result.cards) == 3
     assert result.upstreams[1].state == UpstreamState.timeout
     assert "leansearch timeout" in render_search(result)
+
+
+def test_a_broken_local_source_does_not_sink_the_others():
+    broken = dataclasses.replace(AI_RESULTS, local_search=lambda query: json.loads("{bad"))
+    fixture = load_fixture(HEXAGON, "happy")
+    transport = ReplayTransport({HEXAGON.name: fixture})
+
+    result = asyncio.run(search([broken, HEXAGON], Query(**fixture.query), transport))
+
+    assert [s.state for s in result.upstreams] == [UpstreamState.error, UpstreamState.ok]
+    assert result.cards and all(p.upstream == HEXAGON.name for c in result.cards for p in c.provenance)
 
 
 def test_formal_only_leaves_papers_and_mathlib_alone():
@@ -112,6 +133,19 @@ def test_a_type_leansearch_cut_is_taken_whole_from_the_other_upstream():
     assert card.statement_latex == whole.statement_latex and stated.upstream == "theoremgraph"
     assert card.source == cut.source  # with the module, which the other does not give
     assert all(p.upstream == "leansearch" for p in card.provenance if p.field != "statement_latex")
+    # Each field has the time of the answer it is from, and the two were not fetched together.
+    assert cut.fetched_at != whole.fetched_at
+    assert stated.fetched_at == whole.fetched_at
+    assert all(p.fetched_at == cut.fetched_at for p in card.provenance if p.field != "statement_latex")
+
+    # A blank type is not a whole one: the cut one stays, unless a third upstream has it whole.
+    blank = _lean("other", name, " \n")
+    [card] = build_cards([cut, blank])
+    stated = next(p for p in card.provenance if p.field == "statement_latex")
+    assert card.statement_latex == cut.statement_latex
+    assert (stated.upstream, stated.fetched_at) == ("leansearch", cut.fetched_at)
+    [card] = build_cards([cut, blank, whole])
+    assert card.statement_latex == whole.statement_latex
 
     # Nothing is replaced when LeanSearch gave the type whole.
     [card] = build_cards([_lean("leansearch", name, "∀ {E : Type}, True"), whole])

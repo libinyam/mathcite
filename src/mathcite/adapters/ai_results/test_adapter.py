@@ -3,6 +3,8 @@ import dataclasses
 import json
 from pathlib import Path
 
+import pytest
+
 from mathcite.adapters.ai_results import adapter as ai
 from mathcite.adapters.base import Query, run_adapter
 from mathcite.ai_results.ingest import CATALOG_FORMAT, CATALOG_PATH, load_manifest
@@ -49,11 +51,37 @@ def test_formal_only_drops_paper_only_results():
     assert formal and all(r.ai_origin.claim_status == ClaimStatus.formal for r in formal)
 
 
+def run_with_catalog(path: Path):
+    adapter = dataclasses.replace(ai.ADAPTER, local_search=lambda q: ai.search_catalog(q, path=path))
+    return asyncio.run(run_adapter(adapter, Query(text="anything"), ReplayTransport({})))
+
+
 def test_missing_catalog_is_data_not_an_exception():
-    missing = dataclasses.replace(
-        ai.ADAPTER, local_search=lambda q: ai.search_catalog(q, path=Path("/nonexistent/catalog.json"))
-    )
-    result = asyncio.run(run_adapter(missing, Query(text="anything"), ReplayTransport({})))
+    result = run_with_catalog(Path("/nonexistent/catalog.json"))
 
     assert result.status.state == UpstreamState.error
+    assert result.status.detail.startswith("cannot read its local data (FileNotFoundError: ")
+    assert result.records == []
+
+
+@pytest.mark.parametrize(
+    ("content", "problem"),
+    [
+        (b"{bad", "JSONDecodeError"),  # cut short, or not JSON
+        (b"\xff\xfe", "UnicodeDecodeError"),
+        (b"{}", "KeyError: 'entries'"),  # another format
+        (b"[]", "TypeError"),
+        (b'{"entries": [{}], "read_at": "2026-12-09T00:00:00+00:00"}', "KeyError: 'ai_origin'"),
+        (b'{"entries": []}', "KeyError: 'read_at'"),
+        (b'{"entries": [], "read_at": "yesterday"}', "ValueError"),
+    ],
+)
+def test_broken_catalog_is_data_not_an_exception(tmp_path, content, problem):
+    path = tmp_path / "catalog.json"
+    path.write_bytes(content)
+
+    result = run_with_catalog(path)
+
+    assert result.status.state == UpstreamState.error
+    assert result.status.detail.startswith(f"cannot read its local data ({problem}")
     assert result.records == []
