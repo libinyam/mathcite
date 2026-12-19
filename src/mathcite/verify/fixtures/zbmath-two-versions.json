@@ -1,0 +1,283 @@
+{
+  "name": "zbmath-two-versions",
+  "description": "live call to zbmath for arxiv:2209.13599; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T02:09:18.060461+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "arxiv:2209.13599"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.zbmath.org/v1/document/_search",
+        "params": {
+          "search_string": "arxiv:2209.13599",
+          "results_per_page": "20"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "result": [
+            {
+              "contributors": {
+                "authors": [
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "blanc.manon"
+                    ],
+                    "name": "Blanc, Manon"
+                  },
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "bournez.olivier"
+                    ],
+                    "name": "Bournez, Olivier"
+                  }
+                ]
+              },
+              "database": "Zbl",
+              "document_type": {
+                "code": "a"
+              },
+              "identifier": "1581.03058",
+              "links": [
+                {
+                  "identifier": "10.4230/LIPIcs.MFCS.2023.21",
+                  "type": "doi",
+                  "url": "https://doi.org/10.4230/LIPIcs.MFCS.2023.21"
+                },
+                {
+                  "identifier": "2209.13599",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/2209.13599"
+                },
+                {
+                  "identifier": "hal-04259380",
+                  "type": "hal",
+                  "url": "https://hal.science/hal-04259380"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "03D78",
+                  "scheme": "msc2020",
+                  "text": "Computation over the reals, computable analysis"
+                },
+                {
+                  "code": "03D10",
+                  "scheme": "msc2020",
+                  "text": "Turing machines and related notions"
+                },
+                {
+                  "code": "39A12",
+                  "scheme": "msc2020",
+                  "text": "Discrete version of topics in analysis"
+                },
+                {
+                  "code": "68Q09",
+                  "scheme": "msc2020",
+                  "text": "Other nonclassical models of computation"
+                },
+                {
+                  "code": "34A99",
+                  "scheme": "msc2020",
+                  "text": "General theory for ordinary differential equations"
+                }
+              ],
+              "source": {
+                "series": [],
+                "source": "Leroux, Jérôme (ed.) et al., 48th international symposium on mathematical foundations of computer science, MFCS 2023, Bordeaux, France, August 28 -- September 1, 2023. Wadern: Schloss Dagstuhl -- Leibniz-Zentrum für Informatik. LIPIcs -- Leibniz Int. Proc. Inform. 272, Article 21, 15 p. (2023)."
+              },
+              "title": {
+                "title": "A characterisation of functions computable in polynomial time and space over the reals with discrete ordinary differential equations: simulation of Turing machines with analytic discrete ODEs"
+              },
+              "year": "2023",
+              "zbmath_url": "https://zbmath.org/7953270"
+            },
+            {
+              "contributors": {
+                "authors": [
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "blanc.manon"
+                    ],
+                    "name": "Blanc, Manon"
+                  },
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "bournez.olivier"
+                    ],
+                    "name": "Bournez, Olivier"
+                  }
+                ]
+              },
+              "database": "Zbl",
+              "document_type": {
+                "code": "j"
+              },
+              "identifier": null,
+              "links": [
+                {
+                  "identifier": "10.1142/S0129054124470014",
+                  "type": "doi",
+                  "url": "https://doi.org/10.1142/S0129054124470014"
+                },
+                {
+                  "identifier": "2209.13599",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/2209.13599"
+                },
+                {
+                  "identifier": "hal-04259376",
+                  "type": "hal",
+                  "url": "https://hal.science/hal-04259376"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "03D78",
+                  "scheme": "msc2020",
+                  "text": "Computation over the reals, computable analysis"
+                },
+                {
+                  "code": "39A12",
+                  "scheme": "msc2020",
+                  "text": "Discrete version of topics in analysis"
+                },
+                {
+                  "code": "34A99",
+                  "scheme": "msc2020",
+                  "text": "General theory for ordinary differential equations"
+                }
+              ],
+              "source": {
+                "series": [
+                  {
+                    "acronym": null,
+                    "issn": [
+                      {
+                        "number": "0129-0541",
+                        "type": "print"
+                      },
+                      {
+                        "number": "1793-6373",
+                        "type": "electronic"
+                      }
+                    ],
+                    "issue": "7",
+                    "issue_id": 535411,
+                    "parallel_title": null,
+                    "part": null,
+                    "publisher": "World Scientific, Singapore",
+                    "series_id": 1382,
+                    "short_title": "Int. J. Found. Comput. Sci.",
+                    "title": "International Journal of Foundations of Computer Science",
+                    "volume": "36",
+                    "year": "2025"
+                  }
+                ],
+                "source": "Int. J. Found. Comput. Sci. 36, No. 7, 989-1016 (2025)"
+              },
+              "title": {
+                "title": "A characterization of polynomial time computable functions from the integers to the reals using discrete ordinary differential equations"
+              },
+              "year": "2025",
+              "zbmath_url": "https://zbmath.org/8118951"
+            },
+            {
+              "contributors": {
+                "authors": [
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "blanc.manon"
+                    ],
+                    "name": "Blanc, Manon"
+                  },
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "bournez.olivier"
+                    ],
+                    "name": "Bournez, Olivier"
+                  }
+                ]
+              },
+              "database": "Zbl",
+              "document_type": {
+                "code": "a"
+              },
+              "identifier": "1581.03057",
+              "links": [
+                {
+                  "identifier": "10.1007/978-3-031-13502-6_4",
+                  "type": "doi",
+                  "url": "https://doi.org/10.1007/978-3-031-13502-6_4"
+                },
+                {
+                  "identifier": "2209.13599",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/2209.13599"
+                },
+                {
+                  "identifier": "hal-04259376",
+                  "type": "hal",
+                  "url": "https://hal.science/hal-04259376"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "03D78",
+                  "scheme": "msc2020",
+                  "text": "Computation over the reals, computable analysis"
+                },
+                {
+                  "code": "39A12",
+                  "scheme": "msc2020",
+                  "text": "Discrete version of topics in analysis"
+                },
+                {
+                  "code": "34A99",
+                  "scheme": "msc2020",
+                  "text": "General theory for ordinary differential equations"
+                }
+              ],
+              "source": {
+                "series": [],
+                "source": "Durand-Lose, Jérôme (ed.) et al., Machines, computations, and universality. 9th international conference, MCU 2022, Debrecen, Hungary, August 31 -- September 2, 2022. Proceedings. Cham: Springer. Lect. Notes Comput. Sci. 13419, 58-74 (2022)."
+              },
+              "title": {
+                "title": "A characterization of polynomial time computable functions from the integers to the reals using discrete ordinary differential equations"
+              },
+              "year": "2022",
+              "zbmath_url": "https://zbmath.org/7630821"
+            }
+          ],
+          "status": {
+            "execution": "successful request",
+            "execution_bool": true,
+            "internal_code": "ok",
+            "last_id": null,
+            "nr_total_results": 3,
+            "nr_request_results": 3,
+            "query_execution_time_in_seconds": 0.14019227027893066,
+            "status_code": 200,
+            "time_stamp": "2026-12-19T02:09:16Z"
+          }
+        }
+      }
+    }
+  ]
+}

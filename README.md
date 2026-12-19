@@ -38,6 +38,8 @@ MCP 工具：`search_theorems`、`get_card`、`find_formal`、`search_lean`、`s
 
 **核验出处：** `verify_source`（命令行 `mathcite verify <card_id>`）打开 arXiv 那个版本的 HTML，找到卡片上的定理编号，逐词核对陈述、规范化后核对公式。对上了是 `passed`，并链接到原文那条定理；对不上是 `unverified`，说明开头先给结论，再写差在哪：比如 `statement differs:`（缺了哪个词）、`formulas may differ:`（哪个公式不同）；陈述逐词在原文里、只是编号不同时是 `number may be wrong:`，提示引用编号前先看 PDF（arXiv 的 HTML 编号可能和 PDF 不同，所以不判错）。它只核“卡片有没有如实引用原文”，不核定理对不对，也不核写在论文别处的全局约定。arXiv 要求请求间隔 15 秒，所以一次核验可能要等这么久；结果会存下来，之后搜到同一张卡片直接显示。
 
+核验 arXiv 卡片时还会同时问 zbMATH Open 这篇论文发表在哪，查到就多一行 `published:`：期刊或书、DOI 和链接。卡片上的编号仍是 arXiv 版的，正式版可能重新编号。`lists no published version` 只说明 zbMATH Open 没列出，不等于没发表。
+
 Lean 卡片的 `verify_source` 打开 Mathlib 文档里那个模块的页面，找到声明（卡片没写模块的，先在文档的索引里按名字查出模块），把卡片上的类型和文档里的逐个参数比（只是写法不同的地方，比如名字、`∀` 和参数写在冒号前，会先规范化；放过的打印差别写进说明）。找到且类型相同是 `passed`，链接到生成文档的那个 commit 的源码；类型不同是 `type may differ:`，写出第一处不同，再给出文档里的完整声明，引用它；`not compared:` 是没有比（卡片的类型被 LeanSearch 截断了，或者它是结构的字段），后面给出文档里的写法，引用它；`not found:` 说明这个名字在当前 Mathlib 里找不到了（改名、挪走或删了）。文档跟着 Mathlib 更新，所以这类结果只保留 7 天。
 
 **缓存：** 上游的响应和卡片存在本地 SQLite 里（Windows 是 `%LOCALAPPDATA%\mathcite\cache.sqlite3`，Linux 是 `~/.cache/mathcite/`，macOS 是 `~/Library/Caches/mathcite/`）。同一个查询在有效期内（TheoremSearch、LeanSearch 和 TheoremGraph 7 天，其余 1 天）直接用缓存；上游挂掉时退回到 30 天内的旧结果，并写明是哪天取的；`get_card` 能打开 180 天内搜到过的卡片。`mathcite cache` 看占用，`mathcite cache --clear` 清空，`--no-cache` 单次不用；设 `MATHCITE_CACHE=off` 关掉，或设成一个文件路径换位置。
@@ -65,6 +67,7 @@ Lean 卡片的 `verify_source` 打开 Mathlib 文档里那个模块的页面，�
 | anthropics/formal-math | Anthropic 公开的 Lean 项目（Apache-2.0），读固定 commit | https://github.com/anthropics/formal-math |
 | google/gemini-math | Google 公开的 Gemini 数学论文和 Lean 包（Apache-2.0），读固定 commit | https://github.com/google/gemini-math |
 | Hexagon | AI 辅助数学论文的预印本平台（每篇自带 CC 许可） | https://hexagonmath.org |
+| zbMATH Open（FIZ Karlsruhe） | arXiv 论文的正式版：期刊、DOI、MSC 分类（CC BY-SA 4.0），`verify_source` 用 | https://zbmath.org |
 
 这些服务都由各自团队维护。在线服务只在查询时实时调用；三个 GitHub 仓库是按固定 commit 读成本地目录（`src/mathcite/ai_results/catalog.json`），并按各家的许可在卡片里给出署名。
 

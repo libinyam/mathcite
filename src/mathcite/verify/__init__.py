@@ -28,11 +28,16 @@ says 3.7. Which one the PDF has cannot be told from here, so the difference is
 reported, not judged.
 
 The check reads the original only: no model, no guessing.
+
+With an arXiv check, zbMATH Open is asked where the paper was published (zbmath.py). That is
+not part of the check: it changes no status, and when it fails the check stands.
 """
 
 from __future__ import annotations
 
+import asyncio
 import re
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -40,10 +45,11 @@ import httpx
 
 from ..http import Transport
 from ..schema import Card, Provenance, SourceCheck, SourceType, Status
-from . import arxiv_html, mathlib_docs
+from . import arxiv_html, mathlib_docs, zbmath
 from .arxiv_html import Block, same_label, theorem_blocks
 from .compare import Comparable, formula_differences, from_latex, similarity, word_differences
 from .outcome import Outcome
+from .zbmath import with_kept as with_kept_publication
 
 if TYPE_CHECKING:
     from ..cache import Cache
@@ -156,24 +162,26 @@ def judge(card: Card, blocks: list[Block], url: str) -> Outcome:
     )
 
 
+def _why_not(card: Card) -> str | None:
+    """Why there is nothing to check on this card, or None."""
+    source = card.source
+    if source.type == SourceType.lean:
+        return None
+    if source.type != SourceType.arxiv:
+        return f"no source check for {source.type} cards yet; only arXiv papers and Lean declarations"
+    if not source.version:
+        return "the card names no arXiv version, and numbering can change between versions"
+    if not source.label and not card.statement_latex.strip():
+        return "the card has no theorem number or statement to look for"
+    return None
+
+
 async def check_source(card: Card, transport: Transport, cache: Cache | None = None) -> Outcome:
+    if why_not := _why_not(card):
+        return Outcome(Status.unverified, why_not, lasting=False)
     source = card.source
     if source.type == SourceType.lean:
         return await mathlib_docs.check(card, transport, cache)
-    if source.type != SourceType.arxiv:
-        return Outcome(
-            Status.unverified,
-            f"no source check for {source.type} cards yet; only arXiv papers and Lean declarations",
-            lasting=False,
-        )
-    if not source.version:
-        return Outcome(
-            Status.unverified,
-            "the card names no arXiv version, and numbering can change between versions",
-            lasting=False,
-        )
-    if not source.label and not card.statement_latex.strip():
-        return Outcome(Status.unverified, "the card has no theorem number or statement to look for", lasting=False)
 
     request = arxiv_html.build_request(source)
     url = request.url
@@ -221,11 +229,19 @@ def with_source_check(card: Card, status: Status, check: SourceCheck) -> Card:
 async def verify_source(
     card: Card, transport: Transport, now: datetime | None = None, cache: Cache | None = None
 ) -> tuple[Card, Outcome]:
-    """Check the card's source. The card comes back unchanged when nothing could be checked.
+    """Check the card's source, and look up where an arXiv paper was published at the same time.
+    The card comes back unchanged when there is nothing to check.
 
-    `cache` keeps only the docs' index of declarations (mathlib_docs.py), never the result.
+    `cache` keeps the docs' index of declarations (mathlib_docs.py) and zbMATH Open's answer
+    (zbmath.py), never the result of the check.
     """
-    outcome = await check_source(card, transport, cache)
+    if card.source.type == SourceType.arxiv and _why_not(card) is None:
+        outcome, (card, note) = await asyncio.gather(
+            check_source(card, transport, cache), zbmath.look_up(card, transport, cache)
+        )
+        outcome = replace(outcome, note=note)
+    else:
+        outcome = await check_source(card, transport, cache)
     if outcome.method is None:
         return card, outcome
     check = SourceCheck(
@@ -238,8 +254,8 @@ async def verify_source(
 
 
 def for_fixture(card: Card, body: Any) -> tuple[str, Any]:
-    """The source's answer cut down to what the check reads, and the endpoint it came from:
-    what a fixture keeps."""
+    """The answer of the card's source cut down to what the check reads, and the endpoint it came
+    from: what a fixture keeps."""
     if card.source.type == SourceType.lean:
         name = mathlib_docs.declaration_name(card.source) or ""
         if isinstance(body, dict):  # the index had no such name, so no page was opened
@@ -258,6 +274,7 @@ __all__ = [
     "judge",
     "still_holds",
     "verify_source",
+    "with_kept_publication",
     "with_source_check",
     "without_expired_check",
 ]

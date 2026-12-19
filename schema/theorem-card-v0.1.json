@@ -486,6 +486,121 @@
       "title": "Provenance",
       "type": "object"
     },
+    "Publication": {
+      "additionalProperties": false,
+      "description": "Where an arXiv paper was published, as zbMATH Open lists it under the arXiv number.\n\nThe card's `source` stays the arXiv version: the statement and its number are from there, and\nthe published version can number its theorems differently.",
+      "properties": {
+        "versions": {
+          "description": "Journal versions first. Empty: zbMATH Open lists none, which does not show that there is none.",
+          "items": {
+            "$ref": "#/$defs/PublishedVersion"
+          },
+          "title": "Versions",
+          "type": "array"
+        },
+        "msc": {
+          "description": "Codes of the Mathematics Subject Classification 2020, the main one first.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Msc",
+          "type": "array"
+        },
+        "license": {
+          "$ref": "#/$defs/License",
+          "description": "Of this block; the card's own `license` is the statement's."
+        }
+      },
+      "required": [
+        "license"
+      ],
+      "title": "Publication",
+      "type": "object"
+    },
+    "PublishedVersion": {
+      "additionalProperties": false,
+      "description": "One published version of a paper. What the index does not give, or may not, is null.",
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its title, which can differ from the preprint's.",
+          "title": "Title"
+        },
+        "citation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where it appeared, e.g. 'J. Geom. Anal. 19, No. 2, 452-479 (2009).'.",
+          "title": "Citation"
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
+        },
+        "zbmath_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "zbMATH Open's number for it, e.g. '1200.54013'.",
+          "title": "Zbmath Id"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its page on zbMATH Open.",
+          "title": "Url"
+        }
+      },
+      "title": "PublishedVersion",
+      "type": "object"
+    },
     "Source": {
       "additionalProperties": false,
       "properties": {
@@ -837,6 +952,18 @@
       },
       "title": "Answers",
       "type": "array"
+    },
+    "publication": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Publication"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "arXiv cards only, once verify_source has looked it up: the paper's published versions. Null when nobody has looked, or the look-up failed."
     },
     "ai_origin": {
       "anyOf": [

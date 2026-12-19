@@ -33,7 +33,7 @@ from .pipeline import search
 from .render import (
     FORMAL_BRIEF,
     card_json,
-    render_card,
+    render_checked,
     render_formal,
     render_search,
     render_upstream_list,
@@ -156,8 +156,10 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "named. 'type may differ': the evidence names the first difference. 'not compared': LeanSearch "
             "cut the card's type, or the declaration is a field of a structure. For both, quote the docs' "
             "version, which the evidence gives, not the card's. 'not found': renamed, moved or removed "
-            "since it was indexed. Other kinds of cards (forums, AI results) are not checked yet. Results "
-            "are kept, so later searches show them."
+            "since it was indexed. For an arXiv card it also asks zbMATH Open where the paper was "
+            "published, which adds a 'published' line: journal or book, DOI and link. Theorem numbers "
+            "there can differ from the card's, which are arXiv's. Other kinds of cards (forums, AI "
+            "results) are not checked yet. Results are kept, so later searches show them."
         )
     )
     async def verify_source(card_id: str) -> str:
@@ -169,7 +171,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             cache.put_check(card)
         if outcome.method is None:
             return f"Not checked: {outcome.evidence}."
-        return render_card(1, card)
+        return render_checked(card, outcome.note)
 
     @server.tool(
         title="Find Lean candidates",

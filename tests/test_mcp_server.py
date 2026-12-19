@@ -262,6 +262,7 @@ def test_verify_source_checks_a_card_found_in_the_same_session():
             THEOREMSEARCH.name: load_fixture(THEOREMSEARCH, "happy"),
             LEANSEARCH.name: load_fixture(LEANSEARCH, "happy"),
             "arxiv-html": Fixture.load(VERIFY_FIXTURES / "happy.json"),
+            "zbmath": Fixture.load(VERIFY_FIXTURES / "zbmath-preprint.json"),
         }
     )
 
@@ -277,6 +278,10 @@ def test_verify_source_checks_a_card_found_in_the_same_session():
     assert "- verified: source passed" in text(checked)
     # The result is recorded on the card, so get_card shows it too.
     assert card.structured_content["verification"]["source"] == "passed"
+    # So is what zbMATH Open said of the paper.
+    assert "- published: zbMATH Open lists no published version (asked 2026-12-19)" in text(checked)
+    assert card.structured_content["publication"]["versions"] == []
+    jsonschema.validate(card.structured_content, CARD_SCHEMA)
 
 
 def test_verify_source_checks_a_lean_card_against_the_mathlib_docs():
@@ -515,7 +520,8 @@ def test_get_card_shows_an_earlier_source_check_only_while_it_holds(tmp_path, ca
     found = asyncio.run(search(THEOREM_UPSTREAMS, Query(text=THEOREM_QUERY, limit=3), theorem_fixtures()))
     [card] = [c for c in found.cards if c.card_id == card_id]
     source = Fixture.load(VERIFY_FIXTURES / f"{page}.json")
-    transport = ReplayTransport({"arxiv-html": source, "mathlib-docs": source})
+    zbmath = Fixture.load(VERIFY_FIXTURES / "zbmath-preprint.json")
+    transport = ReplayTransport({"arxiv-html": source, "mathlib-docs": source, "zbmath": zbmath})
     then = datetime.now(UTC) - timedelta(days=days_ago)
     checked, _ = asyncio.run(verify_source(card, transport, now=then))
     assert checked.verification.source == Status.passed

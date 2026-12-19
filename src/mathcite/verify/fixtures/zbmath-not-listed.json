@@ -1,0 +1,38 @@
+{
+  "name": "zbmath-not-listed",
+  "description": "live call to zbmath for arxiv:9999.99999; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T02:09:26.407418+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "arxiv:9999.99999"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.zbmath.org/v1/document/_search",
+        "params": {
+          "search_string": "arxiv:9999.99999",
+          "results_per_page": "20"
+        }
+      },
+      "res": {
+        "status": 404,
+        "body": {
+          "result": null,
+          "status": {
+            "execution": "Entry not found!...",
+            "execution_bool": false,
+            "internal_code": "successful access. No results found.",
+            "last_id": null,
+            "nr_total_results": null,
+            "nr_request_results": null,
+            "query_execution_time_in_seconds": 1.430511474609375e-06,
+            "status_code": 404,
+            "time_stamp": "2026-12-19 03:09:25.512637"
+          }
+        }
+      }
+    }
+  ]
+}

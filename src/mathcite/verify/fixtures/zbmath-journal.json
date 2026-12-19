@@ -1,0 +1,125 @@
+{
+  "name": "zbmath-journal",
+  "description": "live call to zbmath for arxiv:0807.3377; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T02:09:24.616507+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "arxiv:0807.3377"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.zbmath.org/v1/document/_search",
+        "params": {
+          "search_string": "arxiv:0807.3377",
+          "results_per_page": "20"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "result": [
+            {
+              "contributors": {
+                "authors": [
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "xia.qinglan"
+                    ],
+                    "name": "Xia, Qinglan"
+                  }
+                ]
+              },
+              "database": "Zbl",
+              "document_type": {
+                "code": "j"
+              },
+              "identifier": "1200.54013",
+              "links": [
+                {
+                  "identifier": "10.1007/s12220-008-9065-4",
+                  "type": "doi",
+                  "url": "https://doi.org/10.1007/s12220-008-9065-4"
+                },
+                {
+                  "identifier": "0807.3377",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/0807.3377"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "54E25",
+                  "scheme": "msc2020",
+                  "text": "Semimetric spaces"
+                },
+                {
+                  "code": "51F99",
+                  "scheme": "msc2020",
+                  "text": "Metric geometry"
+                },
+                {
+                  "code": "49Q20",
+                  "scheme": "msc2020",
+                  "text": "Variational problems in a geometric measure-theoretic setting"
+                },
+                {
+                  "code": "90B18",
+                  "scheme": "msc2020",
+                  "text": "Communication networks in operations research"
+                }
+              ],
+              "source": {
+                "series": [
+                  {
+                    "acronym": null,
+                    "issn": [
+                      {
+                        "number": "1050-6926",
+                        "type": "print"
+                      },
+                      {
+                        "number": "1559-002X",
+                        "type": "electronic"
+                      }
+                    ],
+                    "issue": "2",
+                    "issue_id": 247113,
+                    "parallel_title": null,
+                    "part": null,
+                    "publisher": "Springer US, New York, NY; Mathematica Josephina, St. Louis, MO",
+                    "series_id": 1392,
+                    "short_title": "J. Geom. Anal.",
+                    "title": "The Journal of Geometric Analysis",
+                    "volume": "19",
+                    "year": "2009"
+                  }
+                ],
+                "source": "J. Geom. Anal. 19, No. 2, 452-479 (2009)."
+              },
+              "title": {
+                "title": "The geodesic problem in quasimetric spaces"
+              },
+              "year": "2009",
+              "zbmath_url": "https://zbmath.org/5600407"
+            }
+          ],
+          "status": {
+            "execution": "successful request",
+            "execution_bool": true,
+            "internal_code": "ok",
+            "last_id": null,
+            "nr_total_results": 1,
+            "nr_request_results": 1,
+            "query_execution_time_in_seconds": 0.10285305976867676,
+            "status_code": 200,
+            "time_stamp": "2026-12-19T02:09:23Z"
+          }
+        }
+      }
+    }
+  ]
+}

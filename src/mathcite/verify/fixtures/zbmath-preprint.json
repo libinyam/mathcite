@@ -1,0 +1,91 @@
+{
+  "name": "zbmath-preprint",
+  "description": "live call to zbmath for arxiv:2509.14676; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T02:09:22.998250+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "arxiv:2509.14676"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.zbmath.org/v1/document/_search",
+        "params": {
+          "search_string": "arxiv:2509.14676",
+          "results_per_page": "20"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "result": [
+            {
+              "contributors": {
+                "authors": [
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "mensah.yaogan"
+                    ],
+                    "name": "Yaogan Mensah"
+                  }
+                ]
+              },
+              "database": "arXiv",
+              "document_type": {
+                "code": null
+              },
+              "identifier": "arXiv:2509.14676",
+              "links": [
+                {
+                  "identifier": "2509.14676",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/2509.14676"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "47B90",
+                  "scheme": "msc2020",
+                  "text": "Operator theory and harmonic analysis"
+                },
+                {
+                  "code": "43A25",
+                  "scheme": "msc2020",
+                  "text": "Fourier and Fourier-Stieltjes transforms on locally compact and other abelian groups"
+                },
+                {
+                  "code": "47D08",
+                  "scheme": "msc2020",
+                  "text": "Schrödinger and Feynman-Kac semigroups"
+                }
+              ],
+              "source": {
+                "series": [],
+                "source": "Preprint, arXiv:2509.14676 [math.FA] (2025)"
+              },
+              "title": {
+                "title": "Spectral Barron spaces arising from quantum harmonic analysis"
+              },
+              "year": "2025",
+              "zbmath_url": "https://zbmath.org/902833638"
+            }
+          ],
+          "status": {
+            "execution": "successful request",
+            "execution_bool": true,
+            "internal_code": "ok",
+            "last_id": null,
+            "nr_total_results": 1,
+            "nr_request_results": 1,
+            "query_execution_time_in_seconds": 0.09174346923828125,
+            "status_code": 200,
+            "time_stamp": "2026-12-19T02:09:22Z"
+          }
+        }
+      }
+    }
+  ]
+}

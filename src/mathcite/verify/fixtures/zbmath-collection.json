@@ -1,0 +1,141 @@
+{
+  "name": "zbmath-collection",
+  "description": "live call to zbmath for arxiv:2208.07258; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T02:09:21.387458+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "arxiv:2208.07258"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.zbmath.org/v1/document/_search",
+        "params": {
+          "search_string": "arxiv:2208.07258",
+          "results_per_page": "20"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "result": [
+            {
+              "contributors": {
+                "authors": []
+              },
+              "database": "Zbl",
+              "document_type": {
+                "code": "b"
+              },
+              "identifier": "1545.05002",
+              "links": [
+                {
+                  "identifier": "10.1090/pspum/110",
+                  "type": "doi",
+                  "url": "https://doi.org/10.1090/pspum/110"
+                },
+                {
+                  "identifier": "1912.05203",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/1912.05203"
+                },
+                {
+                  "identifier": "2208.07258",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/2208.07258"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "05-06",
+                  "scheme": "msc2020",
+                  "text": "Proceedings, conferences, collections, etc. pertaining to combinatorics"
+                },
+                {
+                  "code": "13-06",
+                  "scheme": "msc2020",
+                  "text": "Proceedings, conferences, collections, etc. pertaining to commutative algebra"
+                },
+                {
+                  "code": "14-06",
+                  "scheme": "msc2020",
+                  "text": "Proceedings, conferences, collections, etc. pertaining to algebraic geometry"
+                },
+                {
+                  "code": "00A27",
+                  "scheme": "msc2020",
+                  "text": "Lists of open problems"
+                },
+                {
+                  "code": "05E14",
+                  "scheme": "msc2020",
+                  "text": "Combinatorial aspects of algebraic geometry"
+                },
+                {
+                  "code": "05E16",
+                  "scheme": "msc2020",
+                  "text": "Combinatorial aspects of groups and algebras"
+                },
+                {
+                  "code": "13F55",
+                  "scheme": "msc2020",
+                  "text": "Commutative rings defined by monomial ideals; Stanley-Reisner face rings; simplicial complexes"
+                },
+                {
+                  "code": "14Nxx",
+                  "scheme": "msc2020",
+                  "text": "Projective and enumerative algebraic geometry"
+                }
+              ],
+              "source": {
+                "series": [
+                  {
+                    "acronym": null,
+                    "issn": [
+                      {
+                        "number": "0082-0717",
+                        "type": "print"
+                      },
+                      {
+                        "number": "2324-707X",
+                        "type": "electronic"
+                      }
+                    ],
+                    "issue": null,
+                    "issue_id": 516143,
+                    "parallel_title": null,
+                    "part": null,
+                    "publisher": "American Mathematical Society (AMS), Providence, RI",
+                    "series_id": 4212,
+                    "short_title": "Proc. Symp. Pure Math.",
+                    "title": "Proceedings of Symposia in Pure Mathematics",
+                    "volume": "110",
+                    "year": "2024"
+                  }
+                ],
+                "source": "Proceedings of Symposia in Pure Mathematics 110. Providence, RI: American Mathematical Society (AMS) (ISBN 978-1-4704-7333-4/pbk; 978-1-4704-7797-4/ebook). vii, 371~p. (2024)."
+              },
+              "title": {
+                "title": "Open problems in algebraic combinatorics. Conference, University of Minnesota, Twin Cities, Minneapolis, Minnesota, May 16--22, 2022"
+              },
+              "year": "2024",
+              "zbmath_url": "https://zbmath.org/7898077"
+            }
+          ],
+          "status": {
+            "execution": "successful request",
+            "execution_bool": true,
+            "internal_code": "ok",
+            "last_id": null,
+            "nr_total_results": 1,
+            "nr_request_results": 1,
+            "query_execution_time_in_seconds": 0.10322070121765137,
+            "status_code": 200,
+            "time_stamp": "2026-12-19T02:09:20Z"
+          }
+        }
+      }
+    }
+  ]
+}

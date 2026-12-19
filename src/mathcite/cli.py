@@ -11,14 +11,15 @@ import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from . import bench
 from .adapters import ADAPTERS, THEOREM_UPSTREAMS, Query, run_adapter
 from .adapters.base import DAY, DEFAULT_LIMIT
 from .cache import CALL_MAX_AGE, CARD_MAX_AGE, RESPONSE_MAX_AGE, Cache
-from .http import Fixture, LiveTransport, RecordingTransport
+from .http import Fixture, HttpRequest, HttpResponse, LiveTransport, RecordingTransport
 from .pipeline import search
-from .render import render_card, render_search, render_upstream_list, render_upstreams
+from .render import render_checked, render_search, render_upstream_list, render_upstreams
 from .schema import SCHEMA_VERSION, card_json_schema
 
 DEFAULT_SCHEMA_PATH = Path("schema") / f"{SCHEMA_VERSION.replace('/', '-')}.json"
@@ -97,7 +98,7 @@ def _cmd_upstreams(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:
-    from .verify import for_fixture, verify_source
+    from .verify import for_fixture, verify_source, zbmath
 
     cache = Cache.default()
     if cache is None:
@@ -116,28 +117,40 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     cache.put_cards([checked])
     if outcome.lasting:
         cache.put_check(checked)
-    print(render_card(1, checked))
+    print(render_checked(checked, outcome.note))
     if recorder is not None:
-        if not recorder.calls:
-            print("nothing recorded: the source did not answer", file=sys.stderr)
+        asked_zbmath = zbmath.build_request(card.source)
+        source = [call for call in recorder.calls if call[0] != asked_zbmath]
+        publication = [call for call in recorder.calls if call[0] == asked_zbmath]
+        for request, response in publication:
+            _save_fixture(f"zbmath-{args.record}", zbmath.ENDPOINT.name, args.card_id, request, response,
+                          zbmath.trim(response.body))
+        if not source:
+            print("the check was not recorded: the source did not answer", file=sys.stderr)
             return 1
-        request, response = recorder.calls[-1]
+        request, response = source[-1]
         endpoint, body = for_fixture(card, response.body)
-        fixture = Fixture(
-            name=args.record,
-            description=(
-                f"live call to {endpoint} for {args.card_id}, recorded with `mathcite verify --record`; "
-                "the page is trimmed to what the check reads"
-            ),
-            recorded_at=response.fetched_at,
-            synthetic=False,
-            query={"card_id": args.card_id},
-            calls=[{"req": request.to_dict(), "res": {"status": response.status, "body": body}}],
-        )
-        path = VERIFY_FIXTURES / f"{args.record}.json"
-        fixture.save(path)
-        print(f"wrote {path}")
+        _save_fixture(args.record, endpoint, args.card_id, request, response, body)
     return 0
+
+
+def _save_fixture(
+    name: str, endpoint: str, card_id: str, request: HttpRequest, response: HttpResponse, body: Any
+) -> None:
+    fixture = Fixture(
+        name=name,
+        description=(
+            f"live call to {endpoint} for {card_id}, recorded with `mathcite verify --record`; "
+            "the answer is trimmed to what mathcite reads"
+        ),
+        recorded_at=response.fetched_at,
+        synthetic=False,
+        query={"card_id": card_id},
+        calls=[{"req": request.to_dict(), "res": {"status": response.status, "body": body}}],
+    )
+    path = VERIFY_FIXTURES / f"{name}.json"
+    fixture.save(path)
+    print(f"wrote {path}")
 
 
 def _cmd_bench_run(args: argparse.Namespace) -> int:

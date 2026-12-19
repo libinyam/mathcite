@@ -263,6 +263,38 @@ class Answer(_Model):
     license: License
 
 
+class PublishedVersion(_Model):
+    """One published version of a paper. What the index does not give, or may not, is null."""
+
+    title: str | None = Field(None, description="Its title, which can differ from the preprint's.")
+    citation: str | None = Field(
+        None, description="Where it appeared, e.g. 'J. Geom. Anal. 19, No. 2, 452-479 (2009).'."
+    )
+    year: int | None = None
+    doi: str | None = None
+    zbmath_id: str | None = Field(None, description="zbMATH Open's number for it, e.g. '1200.54013'.")
+    url: str | None = Field(None, description="Its page on zbMATH Open.")
+
+
+class Publication(_Model):
+    """Where an arXiv paper was published, as zbMATH Open lists it under the arXiv number.
+
+    The card's `source` stays the arXiv version: the statement and its number are from there, and
+    the published version can number its theorems differently.
+    """
+
+    versions: list[PublishedVersion] = Field(
+        default_factory=list,
+        description="Journal versions first. Empty: zbMATH Open lists none, which does not show "
+        "that there is none.",
+    )
+    msc: list[str] = Field(
+        default_factory=list,
+        description="Codes of the Mathematics Subject Classification 2020, the main one first.",
+    )
+    license: License = Field(description="Of this block; the card's own `license` is the statement's.")
+
+
 class Note(_Model):
     text: str
     url: str | None = None
@@ -308,6 +340,11 @@ class Card(_Model):
         default_factory=list,
         description="Forum cards only: the accepted answer and the top-scored ones, each with "
         "its own author and license. Empty for every other card.",
+    )
+    publication: Publication | None = Field(
+        None,
+        description="arXiv cards only, once verify_source has looked it up: the paper's published "
+        "versions. Null when nobody has looked, or the look-up failed.",
     )
     ai_origin: AiOrigin | None = Field(
         None,

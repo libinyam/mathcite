@@ -29,7 +29,7 @@ If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (resul
 2. Compare its hypotheses with the ones you need, one by one. mathcite does not check them, and a condition set elsewhere in the paper ("all rings are commutative") is not on the card.
 3. Run `verify_source` on the cards you will cite, and only on those: arXiv asks for 15 seconds between requests. For a name from `find_formal`, the `card_id` is `lean:mathlib4/<name>`.
 4. Read the `source check` line (next section) and cite what it supports.
-5. Give what the card gives: authors, title, arXiv id with its version, theorem number, link; for Mathlib, the full name and the link. A field the card leaves empty is one mathcite does not know, such as the license of an arXiv paper. Look it up or say it is unknown; do not fill it from memory.
+5. Give what the card gives: authors, title, arXiv id with its version, theorem number, link; for Mathlib, the full name and the link. If there is a `published:` line, give the journal and DOI too, but keep the theorem number with the arXiv version it is from: the published version can number differently. `lists no published version` means only that zbMATH Open has none, so do not call the paper unpublished. A field the card leaves empty is one mathcite does not know, such as the license of an arXiv paper. Look it up or say it is unknown; do not fill it from memory.
 
 `find_formal` marks every name `candidate`: similar, not judged, also when both of its indexes found it. Compare the types before you call one the formal version of a statement. The indexes behind it can be older than Mathlib, so only a passed check shows that a name is current.
 

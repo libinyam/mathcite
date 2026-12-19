@@ -15,7 +15,7 @@ src/mathcite/
   adapters/base.py       适配器约定 + 通用执行函数 run_adapter（缓存也在这里接入）
   adapters/<name>/       每个上游一个目录：adapter.py、fixtures/、test_adapter.py
   pipeline/              并发查询、合并成卡片
-  verify/                出处核验：arXiv HTML 里找编号、比陈述（compare.py 做规范化）；Mathlib 文档里找声明、比类型（mathlib_docs.py 读页面，lean_types.py 做规范化）；fixtures/ 里论文只放 CC 许可的、裁到定理块，Mathlib 页面裁到一个声明
+  verify/                出处核验：arXiv HTML 里找编号、比陈述（compare.py 做规范化）；Mathlib 文档里找声明、比类型（mathlib_docs.py 读页面，lean_types.py 做规范化）；核验 arXiv 卡片时同时查论文的正式版（zbmath.py，不算核验）；fixtures/ 里论文只放 CC 许可的、裁到定理块，Mathlib 页面裁到一个声明
   render.py              给 agent 的压缩 Markdown
   mcp_server.py, cli.py
 tests/                   跨模块的测试：架构不变量（test_architecture.py）、card_id 固定值、schema 一致、管线、MCP 协议层（test_mcp_server.py）
@@ -39,7 +39,7 @@ python -m mathcite record <upstream> <scenario> --query "..."   # 录一个 fixt
 python -m mathcite export-schema               # schema.py 改了以后重新导出
 python -m mathcite search "..." [--upstream name] [--no-cache]
 python -m mathcite cache [--clear]             # 看或清空本地缓存
-python -m mathcite verify <card_id> [--record SCENARIO]   # 核验出处；--record 把 arXiv 或 Mathlib 文档的回应裁剪后存成 fixture
+python -m mathcite verify <card_id> [--record SCENARIO]   # 核验出处；--record 把 arXiv 或 Mathlib 文档的回应裁剪后存成 fixture，zbMATH 的另存为 zbmath-<名字>
 python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 manifest.toml 的 commit 后重建 catalog.json
 ```
 
