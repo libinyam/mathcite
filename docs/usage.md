@@ -107,4 +107,5 @@ arXiv 要求请求间隔 15 秒，所以连着核对几篇会慢一些。Mathlib
 - **找不到 `uvx`：** 装完 uv 要重开终端和 agent。还找不到就把命令里的 `uvx` 换成完整路径（Windows 用 `where.exe uvx` 查，macOS 和 Linux 用 `which uvx`）。
 - **搜索很慢或少了结果：** 看末尾的 `upstreams:` 一行，多半是某家服务出了故障。
 - **为什么写 `python -m` 而不用 `mathcite-mcp`：** 后者在 Windows 上是没有签名的 `.exe`，开着“智能应用控制”时会被拦下。
-- **系统：** 安装步骤在 Windows 11 上完整走过；Linux 上只有自动测试；macOS 没试过。遇到问题，请[告诉我们](https://github.com/libinyam/mathcite/issues/new/choose)。
+- **Windows 提示“应用程序控制策略已阻止此文件”：** “智能应用控制”拦住了 uv 自己下载的 Python。从 [python.org](https://www.python.org/downloads/) 装一个 3.11 以上的 Python，再运行 `uv python uninstall --all` 删掉被拦的那份，uv 就会改用新装的。
+- **系统：** 安装步骤在 Windows 11 上完整走过；Linux 和 macOS 上只有自动测试。遇到问题，请[告诉我们](https://github.com/libinyam/mathcite/issues/new/choose)。

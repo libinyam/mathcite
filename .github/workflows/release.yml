@@ -1,0 +1,103 @@
+name: release
+
+# Pushing a tag like v0.1.0 publishes that version to PyPI, then lists it in the MCP Registry.
+# Running it by hand publishes to TestPyPI only, to try the package before the tag.
+# No token is stored anywhere: both sites trust this workflow in this repository (OIDC).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" build twine
+      - name: The tag is the version in the package
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(python -c 'import mathcite; print(mathcite.__version__)')"
+      - name: Lint, type-check and test
+        run: |
+          python -m ruff check
+          python -m ty check
+          python -m pytest
+      - name: Build, and check that PyPI can show the README
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Smoke test the wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install dist/mathcite-*.whl
+          "$RUNNER_TEMP/smoke/bin/python" -I scripts/smoke_wheel.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  testpypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  # The registry reads the package's README on PyPI, so this comes after it.
+  registry:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.38
+    steps:
+      - uses: actions/checkout@v7
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download mcp-publisher and verify its signature
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          release="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl -fsSLO "$release/$archive"
+          curl -fsSLO "$release/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Wait until PyPI shows the new version
+        timeout-minutes: 10
+        run: |
+          until curl -fsS "https://pypi.org/pypi/mathcite/${GITHUB_REF_NAME#v}/json" -o /dev/null; do sleep 10; done
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

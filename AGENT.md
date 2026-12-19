@@ -85,6 +85,16 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 - **工具的 `description`（`mcp_server.py`）：** agent 选工具看的就是它。写清三件事：它做什么，它不做什么，不合适时该改用哪一个。
 - **上游的 `summary` 和 `notes`（`adapter.py`）：** agent 在 `list_upstreams` 里看到。`summary` 一行说它搜什么；`notes` 一条一件事，写坑（例如“`label` 字段为空，定理编号在 `name` 里”），也写哪些文字是模型写的、什么时候换一家更合适。
 
+## 发布新版本
+
+发出去的版本撤不回来，也不能重传，所以每次都要先得到维护者同意。
+
+1. 改版本号，四处要一样：`pyproject.toml`、`src/mathcite/__init__.py`、`server.json` 里的两处。`tests/test_release.py` 会查。
+2. 合并到 main 后，先在 Actions 里手动运行 `release`：它只发到 TestPyPI。在干净环境里装一遍，看能不能起服务。
+3. 打标签 `v<版本号>` 并推送。`release` 会重新测试、发到 PyPI，再登记到 MCP Registry。然后在 GitHub 上写 Release 说明。
+
+不用存任何 token：PyPI、TestPyPI 和 Registry 都认这个仓库的 `release.yml`（OIDC）。
+
 ## 风格
 
 - 代码、docstring、工具描述用英文；面向维护者的文档用中文。

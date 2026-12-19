@@ -26,6 +26,15 @@ DEFAULT_SCHEMA_PATH = Path("schema") / f"{SCHEMA_VERSION.replace('/', '-')}.json
 VERIFY_FIXTURES = Path(__file__).parent / "verify" / "fixtures"
 
 
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    """The same server as `python -m mathcite.mcp_server`. Clients that install from the MCP
+    Registry run `uvx mathcite` with arguments, so it has to be a subcommand (server.json)."""
+    from .mcp_server import main as serve
+
+    serve()
+    return 0
+
+
 def _cmd_search(args: argparse.Namespace) -> int:
     adapters = [ADAPTERS[name] for name in args.upstream] if args.upstream else list(THEOREM_UPSTREAMS)
     query = Query(text=args.query, limit=args.limit, formal_only=args.formal_only)
@@ -237,6 +246,9 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")  # Lean types and LaTeX are full of non-ASCII
     parser = argparse.ArgumentParser(prog="mathcite", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("mcp", help="run the MCP server over stdio, for an agent to connect to")
+    p.set_defaults(run=_cmd_mcp)
 
     p = sub.add_parser("search", help="search upstreams and print cards")
     p.add_argument("query")

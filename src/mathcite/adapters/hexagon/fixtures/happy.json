@@ -1,7 +1,7 @@
 {
   "name": "happy",
   "description": "live call to hexagon, recorded with `mathcite record`",
-  "recorded_at": "2026-12-09T10:59:52.653701+00:00",
+  "recorded_at": "2026-12-19T03:21:39.297559+00:00",
   "synthetic": false,
   "query": {
     "text": "Hirsch conjecture",
@@ -37,7 +37,7 @@
               "orcid": "0009-0002-7698-8927",
               "status": "published",
               "createdAt": "2026-11-29 06:01:35",
-              "publishedAt": "2026-11-29 08:15:30",
+              "publishedAt": "2026-11-29T08:15:30.000Z",
               "versionNumber": 2,
               "versionCreatedAt": "2026-11-30 04:02:23",
               "comments": "Version 2: two bibliography entries corrected, the date of the edition (29 November 2026), and minor typesetting. No change to any result, data or proof. \n\nCertificates, exact-arithmetic checkers and Lean 4 proofs: https://github.com/valenvenk/solved-problems/tree/3f08bf673175f8b8c99de0d647678e62ed915da6/preprints/A-counterexample-to-the-Hirsch-conjecture-in-dimension-14-November-28-2026",
