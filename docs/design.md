@@ -185,7 +185,6 @@ monid 和本项目只在“接很多家上游”这一层重合：它每次挑�
 ADAPTER = Adapter(
     name="theoremsearch",
     summary="…",                  # 一行，给列表用
-    description="…",              # 做什么、不做什么、该改用哪家
     docs_url="https://theoremsearch.com",
     covers=(SourceType.arxiv, SourceType.wiki),
     terms="…",                    # 内容许可和服务条款，知道多少写多少
@@ -195,7 +194,7 @@ ADAPTER = Adapter(
     timeout_s=30.0,
     rate_limit=RateLimit(min_interval_s=1.0),
     auth=None,                    # 或 Auth(env="STACKEXCHANGE_KEY", param="key")
-    notes=("`label` 字段为空，定理编号在 `name` 里", ...),
+    notes=("`label` 字段为空，定理编号在 `name` 里", ...),  # 坑、哪些是模型写的、何时换一家
 )
 ```
 

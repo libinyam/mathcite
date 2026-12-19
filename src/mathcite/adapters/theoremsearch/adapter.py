@@ -107,13 +107,6 @@ def _attribution(source: Source) -> str:
 ADAPTER = Adapter(
     name=NAME,
     summary="Theorem statements from arXiv papers (about 9.2 million), ProofWiki and the Stacks Project.",
-    description=(
-        "Natural-language search over single theorem statements extracted from arXiv "
-        "papers, ProofWiki and the Stacks Project. Each hit is one numbered statement "
-        "(e.g. 'Theorem 1.1') with its LaTeX body, a one-line slogan written by "
-        "TheoremSearch, and the paper's metadata. Does not search Lean or Mathlib: use "
-        "leansearch. Does not cover journals or textbooks."
-    ),
     docs_url="https://theoremsearch.com",
     covers=(SourceType.arxiv, SourceType.wiki),
     terms=(
@@ -131,6 +124,7 @@ ADAPTER = Adapter(
     cache_ttl_s=7 * DAY,  # the index changes slowly and a search takes about 10 s
     notes=(
         "A search takes about 10 s.",
+        "The one-line slogan is written by TheoremSearch, not taken from the paper.",
         "Statements are copied as written: macros are not expanded, and a leading \\cite "
         "marks a result the paper quotes from elsewhere.",
         "`label` is null in responses; the theorem number is in `name`.",

@@ -117,15 +117,6 @@ def to_record(item: Any, fetched_at: datetime) -> SourceRecord | None:
 ADAPTER = Adapter(
     name=NAME,
     summary="Hexagon (hexagonmath.org): an arXiv-style preprint server for AI-assisted and AI-generated mathematics.",
-    description=(
-        "Searches Hexagon, a moderated preprint server for mathematics papers written with or by "
-        "AI systems, which arXiv mostly does not take. Each hit is a whole paper: title, abstract, "
-        "authors or sponsor, license, the AI tools the submitter declared and how much of the work "
-        "a human says they understand. Papers are not refereed and Hexagon does not require a formal "
-        "proof, so treat every hit as a claim to check. `q` is matched as a phrase and limited to 50 "
-        "bytes: query with a short name or key phrase ('Hirsch conjecture'), not a full statement. "
-        "For the AI labs' own repositories use ai_results; for established results use theoremsearch."
-    ),
     docs_url="https://hexagonmath.org/api/v1/openapi.json",
     covers=(SourceType.preprint,),
     terms=(
@@ -139,6 +130,9 @@ ADAPTER = Adapter(
     timeout_s=20.0,
     rate_limit=RateLimit(min_interval_s=1.0),
     notes=(
+        "Works are moderated, not refereed, and need no formal proof: every hit is a claim to check.",
+        "Each hit is a whole paper. It comes with the AI tools its submitter declared and how much of "
+        "the work a human says they understand.",
         "`q` is a LIKE pattern capped at 50 bytes; a longer query is cut to its leading words.",
         "The search list leaves out `formalizations`; only the single-work endpoint has them, so "
         "list hits read 'paper' even when the work links a Palomar or Mathlib proof.",

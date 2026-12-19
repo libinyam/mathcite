@@ -1,0 +1,2 @@
+# Git runs these with sh, which cannot read CRLF line endings.
+.githooks/* text eol=lf

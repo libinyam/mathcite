@@ -97,13 +97,6 @@ def lost_backslashes(text: str) -> bool:
 ADAPTER = Adapter(
     name=NAME,
     summary="Mathlib declarations by natural-language meaning.",
-    description=(
-        "Natural-language search over Mathlib theorems and definitions. Each hit is one "
-        "declaration with its full name, Lean type, module, and a name and description "
-        "in words written by LeanSearch. Use it to find the Lean counterpart of a "
-        "statement. Does not search papers: use theoremsearch. For a Lean type or "
-        "expression pattern, Loogle is more precise (not wired in yet)."
-    ),
     docs_url="https://leansearch.net/",
     covers=(SourceType.lean,),
     terms="No published terms of service or limits. Mathlib itself is Apache-2.0.",
@@ -115,6 +108,7 @@ ADAPTER = Adapter(
     rate_limit=RateLimit(min_interval_s=1.0),
     cache_ttl_s=7 * DAY,  # the Mathlib index changes slowly
     notes=(
+        "For a Lean type or an expression pattern, search_lean (loogle) is more precise.",
         "The response does not say which Mathlib version was indexed, so formal.version stays empty.",
         "The informal name and description are model-written by LeanSearch, not taken from Mathlib.",
         "Results are reranked: their order is not the order of `distance`. Keep the order given.",

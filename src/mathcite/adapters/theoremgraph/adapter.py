@@ -70,13 +70,6 @@ def to_record(item: Any, fetched_at: datetime) -> SourceRecord:
 ADAPTER = Adapter(
     name=NAME,
     summary="Mathlib declarations by natural-language meaning, from TheoremSearch's graph of statements.",
-    description=(
-        "Natural-language search over Mathlib theorems and definitions, a second index next to "
-        "leansearch. Each hit is one declaration with its full name, its whole signature (never cut) and "
-        "a description in words written by a model. It does not give the module. Use it with "
-        "leansearch, or alone when that one is down. Does not search papers: use theoremsearch, "
-        "from the same group."
-    ),
     docs_url="https://www.theoremsearch.com/docs",
     covers=(SourceType.lean,),
     terms="No published terms of service or limits. Mathlib itself is Apache-2.0.",
@@ -88,6 +81,7 @@ ADAPTER = Adapter(
     rate_limit=RateLimit(min_interval_s=1.0),
     cache_ttl_s=7 * DAY,  # the index holds Mathlib releases, so it changes slowly
     notes=(
+        "It gives the whole signature, never cut, but not the module.",
         "Indexed from Mathlib releases, not from its latest state: v4.27 whole, and what v4.28 and "
         "v4.29 added (seen 2026-12-18).",
         "Its Mathlib includes what Mathlib builds on, Lean's own Nat.add_comm for one, and does not say "
