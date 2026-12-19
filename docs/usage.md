@@ -57,6 +57,8 @@ mathcite upstreams -v
 | `not compared:` | 没有比（类型被截断，或者是结构的字段），附上文档里的写法，引用它 |
 | `not found:` | 当前的 Mathlib 里没有这个名字：改名、挪走或删了 |
 
+**`deprecated:` 一行**（在 `verified:` 上面）说明这个名字 Mathlib 已经弃用：现在还能用，但会有警告，以后会删。通过了核对也会有这一行。请改用它给的新名字；新旧类型不一样时，会附上新的声明。
+
 `could not check:` 是原文暂时打不开，过会儿再试。
 
 **`published:` 一行**写论文的正式版：期刊或书、DOI 和链接，来自 zbMATH Open。卡片上的编号仍是 arXiv 版的，正式版可能重新编号。`lists no published version` 只说明 zbMATH Open 没列出，不等于没发表。

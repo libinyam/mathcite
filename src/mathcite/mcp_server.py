@@ -156,10 +156,11 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "named. 'type may differ': the evidence names the first difference. 'not compared': LeanSearch "
             "cut the card's type, or the declaration is a field of a structure. For both, quote the docs' "
             "version, which the evidence gives, not the card's. 'not found': renamed, moved or removed "
-            "since it was indexed. For an arXiv card it also asks zbMATH Open where the paper was "
-            "published, which adds a 'published' line: journal or book, DOI and link. Theorem numbers "
-            "there can differ from the card's, which are arXiv's. Other kinds of cards (forums, AI "
-            "results) are not checked yet. Results are kept, so later searches show them."
+            "since it was indexed. A 'deprecated' line, also on a card that passed: Mathlib asks not to "
+            "use this name any more; use the one the line gives. For an arXiv card it also asks zbMATH "
+            "Open where the paper was published, which adds a 'published' line: journal or book, DOI "
+            "and link. Theorem numbers there can differ from the card's, which are arXiv's. Other kinds "
+            "of cards (forums, AI results) are not checked yet. Results are kept, so later searches show them."
         )
     )
     async def verify_source(card_id: str) -> str:
@@ -183,7 +184,7 @@ def build_server(transport: Transport, cache: Cache | None) -> MCPServer:
             "candidate, meaning retrieved by similarity and not judged: "
             "it may be more general, a special case, or only related, also when both found it. Do not "
             "present one as the formal version of the statement without comparing the types. Both "
-            "indexes can be older than Mathlib: to make sure a name is current, pass "
+            "indexes can be older than Mathlib and give names it has since deprecated: before using a name, pass "
             "'lean:mathlib4/<name>' to verify_source. `limit` is the number of candidates: 5 by "
             "default, at most 10. `upstreams` asks only the one named, to leave out one that keeps "
             "failing: ['theoremgraph'] or ['leansearch']."

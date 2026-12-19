@@ -168,6 +168,10 @@ flowchart TD
     - `not found:` 模块那页没有这个声明，或者文档里没有这个模块（改了名、挪了地方或删了）。
     - `not compared:` 不比，给出文档的写法。一种是结构或类的字段，文档把它列在结构下面，还没做；另一种是卡片的类型被 LeanSearch 截断了，比下去只会把缺的那截当成 Mathlib 的改动。
     - `could not check:` 超时、出错。
+  - **已弃用的名字（#67，2026-12-18）：** Mathlib 改名后，旧名会作为弃用的别名留几个月，类型不变，所以核对照样通过；上游的索引又比 Mathlib 旧，返回的正是旧名。文档在声明头部上面印着 `@[deprecated 新名字 (since := "日期")]`（少数写一句话，不给名字），读出来存进 `source_check.deprecated`，卡片上在 `verified:` 之前单独一行，写明改用哪个名字。
+    - **状态不变：** `passed` 说的是卡片如实引用了原文，这一点没有错；名字该不该用是另一回事，所以单独写，不改判。
+    - **新名字只在同一页里找：** 抽了 73 个模块、410 个弃用的名字，407 个给了新名字，其中 398 个在同一页，比完 391 个类型相同、7 个不同。不同时附上新声明；不在同一页的写明没比，不为这 2% 再开一页。
+    - **不做的：** 搜索结果里不标（要先打开文档才知道），也不改排序。
   - **Mathlib 卡片也从不判 failed：** 文档是当前 master 生成的，卡片来自上游的索引，可能是旧版 Mathlib。对不上只说明 Mathlib 变了或写法不同，不说明卡片当初写错。
   - **Mathlib 实测（2026-12-09，20 个查询、LeanSearch 返回的 60 张卡片，对 mathlib4 58222e8 的文档）：** 46 张 passed，其中 8 张靠两处放过（约束变量的类型、实例参数顺序）。放过的 8 张逐条看过，都只是打印不同；其余 passed 是规范化后逐个记号相同。5 张 `type may differ:`：4 张是 Mathlib 改了陈述（`Continuous.add`、`ContinuousOn.add` 的结论现在是 `f + g`，`HasDerivAtFilter.comp` 的滤子换成了点对上的，`LinearMap.finrank_range_add_finrank_ker` 从 `DivisionRing` 放宽到 `Ring`），1 张是 `Module.End R M` 和 `M →ₗ[R] M` 写法不同，没放过。7 张 `not found:`，手工看了其中 5 张的页面，确实没有这个名字；挪到了哪里，现在查不到。2 张是类的字段（`not compared:`）。
   - **TheoremGraph 实测（2026-12-18，10 个查询返回的 200 个声明，对 mathlib4 33aea43 的文档）：** 164 条 passed，22 条 `type may differ:`，14 条 `not found:`。14 个名字文档的索引里确实都没有，其中 1 个查到了新名字。22 条里至少 6 条只是打印不同（连着的 `∃` 怎么分组，`.comp` 现在写成 `∘SL`，集合 `{f | …}` 里 `f` 的类型卡片没写），照旧报成不同；其余大多是 Mathlib 改了陈述（如 `Ring` 放宽成 `Semiring`）或参数顺序。

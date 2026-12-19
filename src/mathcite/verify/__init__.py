@@ -10,6 +10,8 @@ Two checks so far:
   'not compared:' (a structure field, or a type LeanSearch cut) or 'could not
   check:'. With 'type may differ:' and 'not compared:' the evidence gives the docs'
   version, to quote instead. It never says failed either; mathlib_docs.py says why.
+  A name that Mathlib has deprecated is found like any other: that it is deprecated, and
+  what to use instead, is `source_check.deprecated`, whatever the status.
 
 What the arXiv check's results mean:
 
@@ -249,6 +251,7 @@ async def verify_source(
         checked_at=now or datetime.now(UTC),
         url=outcome.url,
         evidence=outcome.evidence,
+        deprecated=outcome.deprecated,
     )
     return with_source_check(card, outcome.status, check), outcome
 

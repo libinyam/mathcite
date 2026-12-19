@@ -18,6 +18,7 @@ from .cache import Call
 from .schema import (
     Answer,
     Card,
+    Deprecation,
     Formal,
     Kind,
     SearchResult,
@@ -134,12 +135,31 @@ def _same_title(a: str, b: str | None) -> bool:
     return b is not None and _TITLE_PUNCTUATION.sub("", a).lower() == _TITLE_PUNCTUATION.sub("", b).lower()
 
 
+def _deprecated_line(old: Deprecation) -> str:
+    """Goes before 'verified:', as 'source passed' alone reads as if the name were fine to use."""
+    line = "- deprecated: Mathlib asks not to use this name any more"
+    if old.since:
+        line += f" (since {old.since})"
+    if old.replacement is None:
+        line += "" if old.message else ", and gives no other"
+    elif old.same_type:
+        line += f": use `{old.replacement}`, which has the same type"
+    elif old.declaration is not None:
+        differs = "has a different type" if old.same_type is False else "has a type that could not be compared"
+        line += f": use `{old.replacement}`, which {differs}, so quote that one: `{old.declaration}`"
+    else:
+        line += f": use `{old.replacement}`; its type was not compared, so read it in the Mathlib docs first"
+    return f"{line}. Mathlib says: “{_clip(old.message, 300)}”" if old.message else line
+
+
 def _verification_lines(card: Card) -> list[str]:
     v = card.verification
     checks = {"source": v.source, "hypotheses": v.hypotheses, "formal": v.formal}
     if all(state == Status.unverified for state in checks.values()) and v.source_check is None:
         return ["- verified: nothing yet"]
     lines = ["- verified: " + " · ".join(f"{name} {state}" for name, state in checks.items())]
+    if v.source_check is not None and v.source_check.deprecated is not None:
+        lines.insert(0, _deprecated_line(v.source_check.deprecated))
     if v.source_check is not None:
         check = v.source_check
         line = f"- source check ({check.checked_at.astimezone(UTC):%Y-%m-%d}): {check.evidence}"

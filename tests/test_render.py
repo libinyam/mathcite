@@ -14,6 +14,7 @@ from mathcite.schema import (
     Answer,
     Card,
     ClaimStatus,
+    Deprecation,
     Formal,
     FormalMatch,
     Kind,
@@ -22,6 +23,7 @@ from mathcite.schema import (
     Source,
     SourceCheck,
     SourceType,
+    Status,
     UpstreamState,
     UpstreamStatus,
     Verification,
@@ -111,6 +113,25 @@ def test_a_cut_type_points_to_the_source_check_only_if_that_has_the_answer(findi
     card = cut.model_copy(update={"verification": Verification(source_check=check)})
 
     assert f"[incomplete: cut by LeanSearch, {pointer}]\n" in render_card(1, card)
+
+
+@pytest.mark.parametrize(
+    ("old", "line"),
+    [
+        (Deprecation(), "- deprecated: Mathlib asks not to use this name any more, and gives no other\n"),
+        (
+            Deprecation(since="2026-10-31", replacement="Foo.new"),
+            "any more (since 2026-10-31): use `Foo.new`; its type was not compared, so read it in the Mathlib "
+            "docs first\n",
+        ),
+    ],
+)
+def test_a_deprecated_name_comes_before_the_result_of_the_check(old, line):
+    [card] = build_cards(replay(LEANSEARCH, "cut-type").records)
+    check = SourceCheck(evidence="found", method="mathlib-docs", checked_at=datetime.now(UTC), deprecated=old)
+    verification = Verification(source=Status.passed, source_check=check)
+
+    assert f"{line}- verified: source passed" in render_card(1, card.model_copy(update={"verification": verification}))
 
 
 @pytest.mark.parametrize(

@@ -150,6 +150,23 @@ class Provenance(_Model):
     fetched_at: datetime
 
 
+class Deprecation(_Model):
+    """A Lean name that Mathlib still has but asks not to use: it compiles with a warning, and is
+    deleted some months later."""
+
+    since: str | None = Field(None, description="The date Mathlib gives, e.g. '2026-10-31'.")
+    replacement: str | None = Field(None, description="The name to use instead, when Mathlib gives one.")
+    message: str | None = Field(None, description="What Mathlib says about it, when it says it in words.")
+    same_type: bool | None = Field(
+        None,
+        description="Whether the replacement has the same type as this declaration in the docs; null "
+        "when the two were not compared.",
+    )
+    declaration: str | None = Field(
+        None, description="The replacement as the docs print it, with its type, when it was read."
+    )
+
+
 class SourceCheck(_Model):
     """What mathcite's check of the source found, so the result can be judged and redone."""
 
@@ -164,6 +181,11 @@ class SourceCheck(_Model):
         "'https://arxiv.org/html/1703.00771v2#S1.Thmtheorem1'.",
     )
     evidence: str = Field(description="What was found, including every difference noticed.")
+    deprecated: Deprecation | None = Field(
+        None,
+        description="Set when the declaration was found, but Mathlib has deprecated its name. This is "
+        "apart from the status: 'passed' still means that the card quotes the declaration as it is.",
+    )
 
 
 class Verification(_Model):

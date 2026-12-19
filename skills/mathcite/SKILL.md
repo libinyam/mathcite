@@ -52,6 +52,8 @@ If nothing fits, rephrase, try the theorem's usual name, or raise `limit` (resul
 | `not found:` | Current Mathlib does not have that name there. Find the new one before using it. |
 | `could not check:` | Nothing was learned. Try again later, or open the source. |
 
+A `deprecated:` line above `verified:` means that Mathlib still has the name but asks not to use it, even when the check passed: write the name the line gives. If the line says that the new one has a different type, check that your proof still fits it.
+
 `verified: nothing yet` means no check has run. Forum posts, AI results and ProofWiki pages have no check yet, so report them as unchecked.
 
 ## Forum posts and AI results
