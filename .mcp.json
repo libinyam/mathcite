@@ -3,7 +3,8 @@
     "mathcite": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "mathcite", "python", "-m", "mathcite.mcp_server"]
+      "args": ["--from", "mathcite", "python", "-m", "mathcite.mcp_server"],
+      "startup_timeout_sec": 60
     }
   }
 }

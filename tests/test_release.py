@@ -14,10 +14,12 @@ from mathcite import cli, mcp_server
 ROOT = Path(__file__).parents[1]
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 SERVER = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+PLUGIN = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
 
 
 def test_one_version_everywhere():
     versions = {PROJECT["project"]["version"], SERVER["version"], *(p["version"] for p in SERVER["packages"])}
+    versions.add(PLUGIN["version"])  # clients give out a new copy of the plugin only when this changes
 
     assert versions == {mathcite.__version__}
 
