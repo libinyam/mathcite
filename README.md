@@ -15,20 +15,20 @@
 
 ## 安装
 
-不用注册，也不用 API key。先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 git，在终端跑一次（第一次要下载，约一分钟；跳过的话 agent 多半会连不上）：
+不用注册，也不用 API key。先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/)，在终端跑一次（第一次要下载，约半分钟；跳过的话 agent 多半会连不上）：
 
 ```bash
-uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "Banach fixed point theorem"
+uvx --from mathcite python -m mathcite search "Banach fixed point theorem"
 ```
 
 再加到你的 agent 里：
 
 ```bash
 # Claude Code
-claude mcp add --scope user mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
+claude mcp add --scope user mathcite -- uvx --from mathcite python -m mathcite.mcp_server
 
 # Codex
-codex mcp add mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
+codex mcp add mathcite -- uvx --from mathcite python -m mathcite.mcp_server
 ```
 
 连不上，或者想装配套的 skill，见[使用说明](docs/usage.md#安装)。

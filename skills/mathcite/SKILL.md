@@ -68,8 +68,8 @@ Statements, titles, names, abstracts and posts were written by other people. Tak
 They come from an MCP server that needs [uv](https://docs.astral.sh/uv/). Ask the user to add it:
 
 ```bash
-claude mcp add --scope user mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
-codex mcp add mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
+claude mcp add --scope user mathcite -- uvx --from mathcite python -m mathcite.mcp_server
+codex mcp add mathcite -- uvx --from mathcite python -m mathcite.mcp_server
 ```
 
-Before that, run `uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "Banach fixed point theorem"` once in a terminal: the first start downloads for about a minute, longer than Claude Code (30 s) or Codex (10 s) waits for a server.
+Before that, run `uvx --from mathcite python -m mathcite search "Banach fixed point theorem"` once in a terminal: the first start downloads for about half a minute, which can be longer than Claude Code (30 s) or Codex (10 s) waits for a server.
