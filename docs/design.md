@@ -123,7 +123,7 @@ flowchart TD
 | `search_lean` | Lean 写法的模式：常量、名字的一段、带 `_` 或 `?a` 的表达式、结论，逗号连起来要同时满足；可选条数 | Loogle 的命中，包成卡片，按模块先后排，不按相关度；`upstreams` 一行写明一共匹配多少条，模式用不了时写明原因和 Loogle 的建议。Loogle 不说是定理还是定义，`kind` 一律 `other`（#44，2026-12-18） |
 | `cite` | `card_id`、格式（BibTeX / 纯文本） | 可直接写进论文的引用和必需署名 |
 
-给 agent 的细节：返回默认很短（陈述、假设、出处、Lean 名各一行），避免把上下文塞满；但定理陈述尽量给全，因为条件常写在句末（见“几处关键做法 · 截断”）；每张卡片都带 `verification`，让 agent 自己决定敢不敢直接引用；上游超时或限流时照常返回其余结果，并在结果里说明哪家没回：每次查询都带 `upstreams` 字段，逐家写明 ok / timeout / rate_limited / error、结果数、耗时，有的话再加剩余额度。
+给 agent 的细节：返回默认很短（陈述、假设、出处、Lean 名各一行），避免把上下文塞满；但定理陈述尽量给全，因为条件常写在句末（见“几处关键做法 · 截断”）；每张卡片都带 `verification`，让 agent 自己决定敢不敢直接引用；上游超时或限流时照常返回其余结果，并在结果里说明哪家没回：每次查询都带 `upstreams` 字段，逐家写明 ok / timeout / rate_limited / error / skipped、结果数、耗时，有的话再加剩余额度。
 
 工具描述按 monid 的写法：写清这个工具做什么、不做什么、不合适时改用哪个。agent 选工具全看这段文字。
 
@@ -178,6 +178,7 @@ flowchart TD
   - 过了有效期的响应再留 30 天，只作降级：上游超时、限流或报错时，拿它顶上，状态里照实写上游的故障，并写明这批结果是哪天取的（`UpstreamStatus.cached_at`）。卡片的 `provenance` 时间始终是上游当初给出的时间，不是读缓存的时间。
   - 卡片按 `card_id` 存 180 天，`get_card` 能打开之前会话里出现过的卡片。
   - 另记每次真正发出去的请求：上游、结果、耗时、剩余额度，只留 1 天（#9，2026-12-12）。用缓存答的和本地来源不算。用在两处：`list_upstreams` 显示最近 24 小时答上几次、通常多久、最慢多久；上游又一次失败时，`upstreams:` 那一行写明 “3 of its last 5 calls failed”，agent 就知道重试多半没用，可以用 `upstreams` 参数先跳过它。不报 p95：一台机器一天只有几次到几十次调用，p95 基本就是最慢的那次。关掉缓存就没有这份记录，工具会照实说不知道。
+  - **不等一直失败的上游（2026-12-18）：** 搜索要等最慢的一家，LeanSearch 挂掉的那几天，每次搜索都白等到超时，一次要近 30 秒。所以一家连着两次等了 5 秒以上又失败，之后 10 分钟的搜索就不问它（`adapters/base.py` 的 `resting`），状态是 `skipped`，写明什么时候再问；有旧缓存照样拿来顶上。很快就失败的不算：不耽误时间，而且可能是查询本身的问题（Loogle 读不懂的写法）。只剩它一家可问时照常问，agent 单独点名一家也就一定会问。评测（`bench`）直接调 `run_adapter`，从不跳过。
   - 缓存坏了、打不开、写不进，都只当没命中，记一条警告，搜索照常进行。缓存里没有凭证：键由请求生成，key 只在传输层发送时才加上。
   - 位置按系统（Windows 是 `%LOCALAPPDATA%\mathcite\cache.sqlite3`，Linux 是 `~/.cache/mathcite/`，macOS 是 `~/Library/Caches/mathcite/`）；`MATHCITE_CACHE` 可以换路径，设成 `off` 就关掉。`mathcite cache` 看占用，`mathcite cache --clear` 清空，`mathcite search --no-cache` 单次不用缓存。
 
@@ -279,7 +280,7 @@ ADAPTER = Adapter(
 | TheoremSearch、LeanSearch、LeanExplore 等服务 | 页面都没写服务条款和限额 | 遵守限速、做缓存；README 里致谢并写明依赖了哪些服务；建仓库后发邮件问一下能否被这样聚合 |
 | zbMATH Open | 数据按 CC BY-SA 4.0，使用 API 即同意[条款](https://static.zbmath.org/legal/api-terms-and-conditions.html)，要求“合理速率” | `publication` 带自己的许可和署名，显示时写明来自 zbMATH Open；间隔至少 1 秒；不收评论和摘要 |
 | Stacks Project | GNU FDL | 卡片注明 tag 和 FDL |
-| ProofWiki | 未核实（据我所知是 CC BY-SA 一类） | 接入前查清 |
+| ProofWiki | CC BY-SA（2026-12-18 看过它的许可页，没写版本号） | 卡片由 TheoremSearch 给出，注明页面链接 |
 | Matlas | 未核实；内容来自期刊和教材 PDF | 先问团队能否转用 |
 
 ### 论坛与中文资料

@@ -75,7 +75,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 
 1. 复制 `adapters/theoremsearch/` 为 `adapters/<name>/`，改写 `adapter.py`。
 2. 在 `adapters/__init__.py` 的 `ADAPTERS` 里注册，并加进问它的那个工具（`THEOREM_UPSTREAMS` 等；`search_theorems` 和 `find_formal` 的 `upstreams` 参数列着名字，也要加）。能自己搭一份的服务，用 `url_env` 声明放地址的环境变量，名字按 `MATHCITE_<NAME>_URL` 取。
-3. 用 `record` 录一个真实的 `happy` fixture，保持结果少（`--limit 2` 或 3）。
+3. 用 `record` 录一个真实的 `happy` fixture，保持结果少（`--limit 2` 或 3），并在 `THIRD_PARTY_NOTICES.md` 写明内容是谁的、什么许可（测试会查有没有写）。
 4. 再写一个出错场景。真实错误录不到时，手写一个，文件名加 `synthetic-` 前缀，`"synthetic": true`，请求部分从 happy 复制。
 5. 写 `test_adapter.py`：回放 happy 检查关键字段；回放出错场景检查状态；再加一个 `@pytest.mark.live` 的实时测试。`tests/test_unreadable_results.py` 里也要给它加一种弄坏一条结果的办法。
 6. `python -m ruff check`、`python -m ty check`、`python -m pytest` 全部通过（不联网），再开 PR。

@@ -9,6 +9,7 @@ These pin the boundaries described in AGENT.md:
 - What an adapter says to agents reaches them, in list_upstreams (#55).
 - No upstream's answer, and no local source's data, makes run_adapter raise (#56).
 - Every field of a card names the record it came from, with that record's time (#57).
+- Content that others wrote is listed in THIRD_PARTY_NOTICES.md.
 """
 
 from __future__ import annotations
@@ -291,3 +292,17 @@ def test_no_find_index_is_used_directly_as_a_slice_bound():
                         f"{path.relative_to(ROOT)}:{node.lineno} uses .find() directly as a slice bound; "
                         "check >= 0 first because -1 slices to the penultimate character"
                     )
+
+
+# --- third-party content ----------------------------------------------------------
+
+
+def test_third_party_content_is_listed_in_the_notices():
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    recorded = {p for p in SRC.rglob("fixtures/**/*.json") if not p.name.startswith("synthetic-")}
+    upstreams = {p.relative_to(SRC).as_posix().partition("/fixtures/")[0] for p in recorded}
+    pins = re.findall(r'^commit = "(\w+)"', (SRC / "ai_results" / "manifest.toml").read_text(encoding="utf-8"), re.M)
+
+    assert "verify" in upstreams and pins
+    assert [u for u in sorted(upstreams) if f"`{u}/fixtures/" not in notices] == []
+    assert [commit for commit in pins if commit not in notices] == []

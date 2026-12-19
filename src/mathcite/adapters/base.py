@@ -18,7 +18,7 @@ import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 
 DAY = 24 * 3600.0
 LAST_CALLS = 5  # how far back to look when an upstream fails
+REST_AFTER = 2  # slow failures in a row, after which searches stop waiting for an upstream
+REST_FOR = timedelta(minutes=10)  # and for how long, before it is asked again
+SLOW_S = 5.0  # a failure that comes sooner costs no wait worth saving
 DEFAULT_LIMIT = 3  # results per upstream; what 3 instead of 5 loses is in docs/design.md (默认条数)
 
 
@@ -217,8 +220,27 @@ def _failing(calls: list[Call]) -> str | None:
     return f"{failed} of its last {len(last)} calls failed" if failed > 1 else None
 
 
+def resting(adapter: Adapter, cache: Cache) -> str | None:
+    """Why a search that asks others too should not wait for this one now, or None.
+
+    Only slow failures count. A quick one costs nothing to run into again, and can be about the
+    query and not the service, like a pattern Loogle cannot read.
+    """
+    last = cache.get_calls(adapter.name)[:REST_AFTER]
+    waits = [c.latency_ms / 1000 for c in last if c.state != UpstreamState.ok and c.latency_ms is not None]
+    if len(waits) < REST_AFTER or min(waits) < SLOW_S:
+        return None
+    until = last[0].called_at + REST_FOR
+    if cache.now() >= until:
+        return None
+    return (
+        f"not asked: its last {REST_AFTER} calls failed after {' and '.join(f'{w:.0f} s' for w in reversed(waits))}; "
+        f"it is asked again after {until.astimezone(UTC):%H:%M} UTC, or now by a search that asks only it"
+    )
+
+
 async def run_adapter(
-    adapter: Adapter, query: Query, transport: Transport, cache: Cache | None = None
+    adapter: Adapter, query: Query, transport: Transport, cache: Cache | None = None, skip: str | None = None
 ) -> AdapterResult:
     """Run one upstream. Its failures come back as data in `status`, never as exceptions.
 
@@ -227,6 +249,8 @@ async def run_adapter(
     cached answer is returned instead of nothing, with the failure still in
     `status` and `status.cached_at` saying when that answer was fetched. The cache
     also remembers how each request went, so a failure says if it is not the first.
+
+    `skip` says why the upstream is not to be asked now (see `resting`). The cache still answers.
     """
     started = time.perf_counter()
 
@@ -282,14 +306,26 @@ async def run_adapter(
             return done(outcome, cached_at=cached.response.fetched_at)
         # The adapter cannot read its own cached answer any more: ask the upstream.
 
-    finish = asked
+    def without_an_answer(
+        outcome: _Outcome, finish: Callable[[_Outcome, datetime | None], AdapterResult]
+    ) -> AdapterResult:
+        """What stopped it, with an older cached answer instead of nothing when there is one."""
+        if cached is not None:
+            fallback = _read(adapter, cached.response, query)
+            if fallback.records is not None:
+                outcome.records, outcome.unreadable = fallback.records, fallback.unreadable
+                outcome.remark = fallback.remark
+                return finish(outcome, cached.response.fetched_at)
+        return finish(outcome, None)
+
+    if skip is not None:
+        return without_an_answer(_Outcome(state=UpstreamState.skipped, detail=skip), done)
     try:
         response = await transport.send(adapter, request)
     except httpx.TimeoutException:
         outcome = _Outcome(state=UpstreamState.timeout, detail=f"no answer within {adapter.timeout_s:g} s")
-    except MissingCredential as exc:
-        finish = done  # nothing was sent
-        outcome = _Outcome(state=UpstreamState.error, detail=str(exc))
+    except MissingCredential as exc:  # nothing was sent
+        return without_an_answer(_Outcome(state=UpstreamState.error, detail=str(exc)), done)
     except httpx.HTTPError as exc:
         outcome = _Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}")
     else:
@@ -297,12 +333,5 @@ async def run_adapter(
         if outcome.records is not None:
             if cache is not None:
                 cache.put_response(adapter.name, request, response)
-            return finish(outcome)
-
-    if cached is not None:
-        fallback = _read(adapter, cached.response, query)
-        if fallback.records is not None:
-            outcome.records, outcome.unreadable = fallback.records, fallback.unreadable
-            outcome.remark = fallback.remark
-            return finish(outcome, cached_at=cached.response.fetched_at)
-    return finish(outcome)
+            return asked(outcome)
+    return without_an_answer(outcome, asked)

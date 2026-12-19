@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .ai_results.adapter import ADAPTER as AI_RESULTS
-from .base import Adapter, AdapterResult, Query, run_adapter
+from .base import Adapter, AdapterResult, Query, resting, run_adapter
 from .hexagon.adapter import ADAPTER as HEXAGON
 from .leansearch.adapter import ADAPTER as LEANSEARCH
 from .loogle.adapter import ADAPTER as LOOGLE
@@ -44,5 +44,6 @@ __all__ = [
     "Adapter",
     "AdapterResult",
     "Query",
+    "resting",
     "run_adapter",
 ]
