@@ -19,6 +19,12 @@ The card's `source.title` is the module, which says what page to open. When the 
 does not give it (TheoremGraph), the docs' own index of every declaration does: one file, 6 MB
 compressed and 70 MB when read, so what is needed of it is kept in the cache for a day.
 
+A name that Mathlib has renamed stays for some months as a deprecated alias, so it is found with
+the same type; upstreams keep returning such names for as long (#67). The docs print the attribute
+above the header: `@[deprecated Foo.new (since := "2026-10-31")]`, or a message in quotes instead of
+the name. The new name is on the same page nearly always (398 of 407, in 73 modules read on
+2026-12-19), so its type is compared there and no other page is opened.
+
 A structure's fields are listed under the structure, not as declarations of their own;
 the check finds them there but does not compare their types yet.
 
@@ -29,7 +35,7 @@ KB; fixtures keep only the card's declaration.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
@@ -39,8 +45,8 @@ import httpx
 from ..adapters.base import DAY, RateLimit
 from ..adapters.leansearch.adapter import cut_off
 from ..http import HttpRequest, HttpResponse, Transport
-from ..schema import Card, Source, Status
-from .lean_types import Token, binder_group, compare, show, signature, telescope, tokens
+from ..schema import Card, Deprecation, Source, Status
+from .lean_types import Telescope, Token, binder_group, compare, show, signature, telescope, tokens
 from .outcome import VOID_TAGS, HTMLOffsetParser, Outcome, SourceEndpoint
 
 if TYPE_CHECKING:
@@ -120,6 +126,7 @@ class Declaration:
     groups: list[list[Token]] = field(default_factory=list)  # one per binder group before the colon
     type: list[Token] = field(default_factory=list)
     source_url: str | None = None  # the declaration's lines on GitHub, at the commit the docs were built from
+    deprecated: Deprecation | None = None  # as the attribute says it, before the new name is looked at
 
     @property
     def shown(self) -> str:
@@ -128,11 +135,30 @@ class Declaration:
         return " ".join([self.kind, self.name, *binders, ":", show(self.type, limit=None)])
 
 
+# @[simp, deprecated Foo.new "in words" (since := "2026-10-31")]: every part after the word is optional.
+_DEPRECATED = re.compile(
+    r"""(?:@\[|,)\s*deprecated\b
+        (?:\s+(?P<replacement>(?:«[^»]*»|[^\s"(),\]«])+))?
+        (?:\s+"(?P<message>(?:[^"\\]|\\.)*)")?
+        (?:\s+\(since\s*:=\s*"(?P<since>[^"]*)"\))?""",
+    re.VERBOSE,
+)
+
+
+def read_deprecation(attributes: str) -> Deprecation | None:
+    """What a declaration's attributes, as the docs print them, say about its name."""
+    match = _DEPRECATED.search(attributes)
+    if match is None:
+        return None
+    message = " ".join((match["message"] or "").replace('\\"', '"').split())
+    return Deprecation(since=match["since"] or None, replacement=match["replacement"], message=message or None)
+
+
 _PARTS = {"decl_kind": "kind", "decl_args": "args", "decl_type": "type"}  # the parts of a header that are read
 
 
 class _DeclarationParser(HTMLParser):
-    """Reads the header of one declaration: kind, binder groups, type, source link."""
+    """Reads one declaration: its attributes, then its header: kind, binder groups, type, source link."""
 
     def __init__(self, name: str) -> None:
         super().__init__(convert_charrefs=True)
@@ -140,7 +166,8 @@ class _DeclarationParser(HTMLParser):
         self._name = name
         self._depth = 0  # depth inside the declaration's div; 0 outside it
         self._header_depth: int | None = None
-        self._part: str | None = None  # 'kind', 'args' or 'type'
+        self._header_seen = False
+        self._part: str | None = None  # 'attributes', 'kind', 'args' or 'type'
         self._part_depth = 0
         self._text = ""
         self._links: list[tuple[int, int, str]] = []
@@ -164,7 +191,11 @@ class _DeclarationParser(HTMLParser):
         if tag == "a" and found.source_url is None and href.startswith("https://github.com/"):
             found.source_url = href
         if tag == "div" and "decl_header" in classes:
-            self._header_depth = self._depth
+            self._header_depth, self._header_seen = self._depth, True
+        if tag == "div" and "attributes" in classes and not self._header_seen:
+            self._part, self._part_depth = "attributes", self._depth
+            self._text, self._links = "", []
+            return
         if self._header_depth is None or self._part is not None:
             if tag == "a" and self._part is not None and "#" in href:
                 self._link = (len(self._text), unquote(href.split("#", 1)[1]))
@@ -197,7 +228,9 @@ class _DeclarationParser(HTMLParser):
         found = self.found
         if found is None:
             return
-        if self._part == "kind":
+        if self._part == "attributes":
+            found.deprecated = read_deprecation(self._text)
+        elif self._part == "kind":
             found.kind = " ".join(self._text.split())
         elif self._part == "args" and self._text.strip() != ":":
             found.groups.append(tokens(self._text, self._links))
@@ -311,15 +344,23 @@ def find_field(html: str, name: str) -> FieldOf | None:
 
 
 def trim(html: str, name: str) -> str:
-    """The page cut down to the one declaration the check reads (for a field, its structure),
-    for a fixture."""
-    layout = _LayoutParser(html, name)
-    layout.feed(html)
-    layout.close()
-    if layout.decl_span is None:
+    """The page cut down to the one declaration the check reads (for a field, its structure; for a
+    deprecated name, also the new one), for a fixture."""
+    names = [name]
+    declaration = find_declaration(html, name)
+    if declaration is not None and declaration.deprecated and declaration.deprecated.replacement:
+        names.append(declaration.deprecated.replacement)
+    spans = set()
+    for wanted in names:
+        layout = _LayoutParser(html, wanted)
+        layout.feed(html)
+        layout.close()
+        if layout.decl_span is not None:
+            spans.add(layout.decl_span)
+    if not spans:
         return "<html><body></body></html>\n"
-    start, end = layout.decl_span
-    return f"<html><body>\n{html[start:end]}\n</body></html>\n"
+    kept = "\n".join(html[start:end] for start, end in sorted(spans))
+    return f"<html><body>\n{kept}\n</body></html>\n"
 
 
 _GITHUB = re.compile(r"https://github\.com/[^/]+/([^/]+)/blob/([0-9a-f]{7,40})/")
@@ -330,10 +371,38 @@ def _built_from(source_url: str | None) -> str:
     return f"{match.group(1)} at {match.group(2)[:7]}" if match else "commit not shown"
 
 
+def _telescope(declaration: Declaration) -> Telescope | None:
+    """The declaration's whole type, or None when its binders could not be read."""
+    binders = []
+    for group in declaration.groups:
+        read = binder_group(group) if group and group[0].text in "({[⦃" else None
+        if read is None:
+            return None
+        binders += read
+    return telescope(declaration.type, binders)
+
+
+def _deprecation(old: Declaration, html: str) -> Deprecation | None:
+    """What Mathlib says about the name, and how the new one compares when it is on this page."""
+    said = old.deprecated
+    new = find_declaration(html, said.replacement) if said is not None and said.replacement else None
+    if said is None or new is None:
+        return said
+    ours, theirs = _telescope(old), _telescope(new)
+    same = compare(ours, theirs).difference is None if ours is not None and theirs is not None else None
+    return said.model_copy(update={"same_type": same, "declaration": new.shown})
+
+
 def judge(card: Card, name: str, module: str, html: str) -> Outcome:
-    """Compare the card with the declaration `name` on the docs page of `module`."""
-    url = page_url(module)
+    """Compare the card with the declaration `name` on the docs page of `module`, and say when
+    Mathlib has deprecated that name."""
     declaration = find_declaration(html, name)
+    outcome = _judge(card, name, module, html, declaration)
+    return outcome if declaration is None else replace(outcome, deprecated=_deprecation(declaration, html))
+
+
+def _judge(card: Card, name: str, module: str, html: str, declaration: Declaration | None) -> Outcome:
+    url = page_url(module)
     if declaration is None and (field_of := find_field(html, name)) is not None:
         owner = field_of.structure
         return Outcome(
@@ -364,20 +433,17 @@ def judge(card: Card, name: str, module: str, html: str) -> Outcome:
             link,
             METHOD,
         )
-    docs_binders = []
-    for group in declaration.groups:
-        binders = binder_group(group) if group and group[0].text in "({[⦃" else None
-        if binders is None:
-            return Outcome(
-                Status.unverified,
-                f"could not check: {name} is in {where}, but its binders could not be read; compare by eye",
-                link,
-                METHOD,
-                lasting=False,
-            )
-        docs_binders += binders
+    theirs = _telescope(declaration)
+    if theirs is None:
+        return Outcome(
+            Status.unverified,
+            f"could not check: {name} is in {where}, but its binders could not be read; compare by eye",
+            link,
+            METHOD,
+            lasting=False,
+        )
     ours = signature(card.statement_latex, name) or telescope(tokens(card.statement_latex))
-    result = compare(ours, telescope(declaration.type, docs_binders))
+    result = compare(ours, theirs)
     if result.difference is None:
         evidence = (
             f"found as {declaration.kind} {name} in {where}: the same type, binder by binder, once "

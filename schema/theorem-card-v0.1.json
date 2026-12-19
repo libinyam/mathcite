@@ -272,6 +272,79 @@
       "title": "Convention",
       "type": "object"
     },
+    "Deprecation": {
+      "additionalProperties": false,
+      "description": "A Lean name that Mathlib still has but asks not to use: it compiles with a warning, and is\ndeleted some months later.",
+      "properties": {
+        "since": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The date Mathlib gives, e.g. '2026-10-31'.",
+          "title": "Since"
+        },
+        "replacement": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name to use instead, when Mathlib gives one.",
+          "title": "Replacement"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What Mathlib says about it, when it says it in words.",
+          "title": "Message"
+        },
+        "same_type": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the replacement has the same type as this declaration in the docs; null when the two were not compared.",
+          "title": "Same Type"
+        },
+        "declaration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The replacement as the docs print it, with its type, when it was read.",
+          "title": "Declaration"
+        }
+      },
+      "title": "Deprecation",
+      "type": "object"
+    },
     "Formal": {
       "additionalProperties": false,
       "properties": {
@@ -745,6 +818,18 @@
           "description": "What was found, including every difference noticed.",
           "title": "Evidence",
           "type": "string"
+        },
+        "deprecated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Deprecation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when the declaration was found, but Mathlib has deprecated its name. This is apart from the status: 'passed' still means that the card quotes the declaration as it is."
         }
       },
       "required": [

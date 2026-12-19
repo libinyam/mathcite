@@ -1,0 +1,21 @@
+{
+  "name": "mathlib-deprecated",
+  "description": "live call to mathlib-docs for lean:mathlib4/continuous_subtype_val, recorded with `mathcite verify --record`; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T04:09:14.040330+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "lean:mathlib4/continuous_subtype_val"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/Constructions.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"continuous_subtypeVal\"><div class=\"theorem\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/5dce54b4e8acb784532b732d1e858d1b1958dcf1/Mathlib/Topology/Constructions.lean#L383-L385\">source</a></div><div class=\"decl_header\"><span class=\"decl_kind\">theorem</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../.././Mathlib/Topology/Constructions.html#continuous_subtypeVal\"><span class=\"name\">continuous_subtypeVal</span></a> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">X</span> : <a href=\"../.././foundational_types.html\">Type</a> u}</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../.././Mathlib/Topology/Defs/Basic.html#TopologicalSpace\">TopologicalSpace</a> <span class=\"fn\">X</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">p</span> : <span class=\"fn\"><span class=\"fn\">X</span> → <a href=\"../.././foundational_types.html\">Prop</a></span>}</span></span> </span><span class=\"decl_args\"> :</span><div class=\"decl_type\"><span class=\"fn\"><a href=\"../.././Mathlib/Topology/Defs/Basic.html#Continuous\">Continuous</a> <a href=\"../.././Init/Prelude.html#Subtype.val\">Subtype.val</a></span></div></div></div></div>\n<div class=\"decl\" id=\"continuous_subtype_val\"><div class=\"theorem\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/5dce54b4e8acb784532b732d1e858d1b1958dcf1/Mathlib/Topology/Constructions.lean#L387-L387\">source</a></div><div class=\"attributes\">@[deprecated continuous_subtypeVal (since := \"2026-11-10\")]</div><div class=\"decl_header\"><span class=\"decl_kind\">theorem</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../.././Mathlib/Topology/Constructions.html#continuous_subtype_val\"><span class=\"name\">continuous_subtype_val</span></a> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">X</span> : <a href=\"../.././foundational_types.html\">Type</a> u}</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../.././Mathlib/Topology/Defs/Basic.html#TopologicalSpace\">TopologicalSpace</a> <span class=\"fn\">X</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">p</span> : <span class=\"fn\"><span class=\"fn\">X</span> → <a href=\"../.././foundational_types.html\">Prop</a></span>}</span></span> </span><span class=\"decl_args\"> :</span><div class=\"decl_type\"><span class=\"fn\"><a href=\"../.././Mathlib/Topology/Defs/Basic.html#Continuous\">Continuous</a> <a href=\"../.././Init/Prelude.html#Subtype.val\">Subtype.val</a></span></div></div><p><strong>Alias</strong> of <code><a href=\"../.././Mathlib/Topology/Constructions.html#continuous_subtypeVal\">continuous_subtypeVal</a></code>.</p></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}

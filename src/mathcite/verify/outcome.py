@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
-from ..schema import Status
+from ..schema import Deprecation, Status
 
 if TYPE_CHECKING:
     from ..adapters.base import RateLimit
@@ -53,4 +53,5 @@ class Outcome:
     url: str | None = None
     method: str | None = None  # None: nothing was checked (e.g. a kind of source with no check yet)
     lasting: bool = True  # a fact about the source as read; False when it could not be read now
+    deprecated: Deprecation | None = None  # a Lean name that Mathlib asks not to use any more
     note: str | None = None  # why the paper's publication, asked for at the same time, is not known

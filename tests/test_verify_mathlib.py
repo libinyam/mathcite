@@ -12,7 +12,7 @@ from mathcite.http import Fixture, LiveTransport, ReplayTransport
 from mathcite.pipeline import search
 from mathcite.pipeline.merge import build_cards
 from mathcite.render import render_card
-from mathcite.schema import Card, Status
+from mathcite.schema import Card, Deprecation, Status
 from mathcite.testing import load_fixture, replay
 from mathcite.verify import METHOD_MATHLIB, for_fixture, mathlib_docs, verify_source
 from mathcite.verify.lean_types import compare, signature, telescope, tokens
@@ -39,6 +39,22 @@ EXTRA = {
     "IsPrincipalIdealRing.principal": (
         "Mathlib.RingTheory.Ideal.Span",
         "∀ {R : Type u} {inst : Semiring R} [self : IsPrincipalIdealRing R] (S : Ideal R), Submodule.IsPrincipal S",
+    ),
+    # Names Mathlib has deprecated, with the types the docs gave them on 2026-12-19.
+    "continuous_subtype_val": (
+        "Mathlib.Topology.Constructions",
+        "∀ {X : Type u} [inst : TopologicalSpace X] {p : X → Prop}, Continuous Subtype.val",
+    ),
+    "Finset.sum_nonneg'": (
+        "Mathlib.Algebra.Order.BigOperators.Group.Finset",
+        "∀ {ι : Type u_1} {N : Type u_5} [inst : AddCommMonoid N] [inst_1 : Preorder N] {f : ι → N} {s : Finset ι}"
+        " [AddLeftMono N], (∀ (i : ι), 0 ≤ f i) → 0 ≤ ∑ i ∈ s, f i",
+    ),
+    "starLinearEquiv_symm_apply": (
+        "Mathlib.Algebra.Star.Module",
+        "∀ (R : Type u_1) {A : Type u_2} [inst : CommSemiring R] [inst_1 : StarRing R] [inst_2 : AddCommMonoid A]"
+        " [inst_3 : StarAddMonoid A] [inst_4 : Module R A] [StarModule R A] (x : A),"
+        " (starLinearEquiv R).symm x = starAddEquiv.invFun x",
     ),
 }
 
@@ -95,6 +111,7 @@ def test_a_declaration_with_the_same_type_passes(name, scenario, kind, lines):
     )
     # The link names the commit the docs were built from, so it stays valid.
     assert found.url.startswith(SOURCE_AT) and found.url.endswith(lines)
+    assert found.deprecated is None
     assert outcome.lasting
     assert "- verified: source passed" in render_card(1, card)
 
@@ -435,6 +452,80 @@ def test_find_field_handles_unclosed_li_and_reordered_attributes():
     assert field is not None
     assert field.structure.name == "Foo"
     assert field.shown == "bar : Nat"
+
+
+# --- found, but Mathlib has deprecated the name -------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "scenario", "line"),
+    [
+        (
+            "continuous_subtype_val",
+            "mathlib-deprecated",
+            "(since 2026-11-10): use `continuous_subtypeVal`, which has the same type",
+        ),
+        (
+            "Finset.sum_nonneg'",
+            "mathlib-deprecated-other-type",
+            "(since 2026-09-01): use `Finset.sum_nonneg`, which has a different type, so quote that one: "
+            "`theorem Finset.sum_nonneg {ι : Type u_1} {N : Type u_5} [AddCommMonoid N] [Preorder N] {f : ι → N} "
+            "{s : Finset ι} [AddLeftMono N] (h : ∀ i ∈ s, 0 ≤ f i) : 0 ≤ ∑ i ∈ s, f i`",
+        ),
+        (
+            "starLinearEquiv_symm_apply",
+            "mathlib-deprecated-message",
+            "(since 2026-06-03). Mathlib says: “Use `symm_starLinearEquiv` and `starLinearEquiv_apply` instead”",
+        ),
+    ],
+)
+def test_a_deprecated_name_passes_but_the_card_says_what_to_use(name, scenario, line):
+    card, _ = check(lean_card(name), scenario)
+
+    # The card quotes the declaration as it is, so the check passes: the name is another matter.
+    assert card.verification.source == Status.passed, card.verification.source_check.evidence
+    shown = render_card(1, card)
+    assert f"- deprecated: Mathlib asks not to use this name any more {line}\n- verified: source passed" in shown
+
+
+def test_what_is_deprecated_is_said_whatever_the_status():
+    card, _ = check(with_type(lean_card("continuous_subtype_val"), "Continuous", "IsOpenMap"), "mathlib-deprecated")
+
+    found = card.verification.source_check
+    assert card.verification.source == Status.unverified
+    assert found.evidence.startswith("type may differ:")
+    assert found.deprecated.replacement == "continuous_subtypeVal"
+
+
+def test_a_new_name_on_another_page_is_given_without_comparing():
+    page = Fixture.load(FIXTURES / "mathlib-deprecated.json").calls[0]["res"]["body"]
+    new = mathlib_docs.trim(page, "continuous_subtypeVal").split("\n", 1)[1].rsplit("\n</body>", 1)[0]
+    assert new in page
+
+    outcome = mathlib_docs.judge(
+        lean_card("continuous_subtype_val"), "continuous_subtype_val", "Mathlib.Topology.Constructions",
+        page.replace(new, ""),
+    )
+
+    assert outcome.deprecated == Deprecation(since="2026-11-10", replacement="continuous_subtypeVal")
+
+
+@pytest.mark.parametrize(
+    ("attributes", "said"),
+    [
+        ('@[deprecated Foo.new (since := "2026-10-31")]', Deprecation(since="2026-10-31", replacement="Foo.new")),
+        # One of several attributes, as on CategoryOfElements.CreatesLimitsAux.liftedCone.
+        ("@[implicit_reducible, deprecated A.b₁' (since := \"2026-08-30\")]",
+         Deprecation(since="2026-08-30", replacement="A.b₁'")),
+        ('@[deprecated Foo.new "its \\"h\\" is explicit" (since := "2026-10-31")]',
+         Deprecation(since="2026-10-31", replacement="Foo.new", message='its "h" is explicit')),
+        ("@[deprecated, simp]", Deprecation()),
+        ("@[simp]", None),
+        ("@[my_deprecated Foo.new]", None),
+    ],
+)
+def test_the_parts_of_the_attribute_are_all_optional(attributes, said):
+    assert mathlib_docs.read_deprecation(attributes) == said
 
 
 # --- kept for later searches ------------------------------------------------------

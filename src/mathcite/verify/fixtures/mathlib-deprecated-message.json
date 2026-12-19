@@ -1,0 +1,21 @@
+{
+  "name": "mathlib-deprecated-message",
+  "description": "live call to mathlib-docs for lean:mathlib4/starLinearEquiv_symm_apply, recorded with `mathcite verify --record`; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T04:09:24.329969+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "lean:mathlib4/starLinearEquiv_symm_apply"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://leanprover-community.github.io/mathlib4_docs/Mathlib/Algebra/Star/Module.html"
+      },
+      "res": {
+        "status": 200,
+        "body": "<html><body>\n<div class=\"decl\" id=\"starLinearEquiv_symm_apply\"><div class=\"theorem\"><div class=\"gh_link\"><a href=\"https://github.com/leanprover-community/mathlib4/blob/5dce54b4e8acb784532b732d1e858d1b1958dcf1/Mathlib/Algebra/Star/Module.lean#L124-L128\">source</a></div><div class=\"attributes\">@[deprecated \"Use `symm_starLinearEquiv` and `starLinearEquiv_apply` instead\" (since := \"2026-06-03\")]</div><div class=\"decl_header\"><span class=\"decl_kind\">theorem</span><span class=\"decl_name\"> <a class=\"break_within\" href=\"../../.././Mathlib/Algebra/Star/Module.html#starLinearEquiv_symm_apply\"><span class=\"name\">starLinearEquiv_symm_apply</span></a> </span><span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">R</span> : <a href=\"../../.././foundational_types.html\">Type</a> u_1)</span></span> <span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">{<span class=\"fn\">A</span> : <a href=\"../../.././foundational_types.html\">Type</a> u_2}</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Ring/Defs.html#CommSemiring\">CommSemiring</a> <span class=\"fn\">R</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Star/Basic.html#StarRing\">StarRing</a> <span class=\"fn\">R</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Group/Monoid.html#AddCommMonoid\">AddCommMonoid</a> <span class=\"fn\">A</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Star/Basic.html#StarAddMonoid\">StarAddMonoid</a> <span class=\"fn\">A</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Module/Defs.html#Module\">Module</a> <span class=\"fn\">R</span> <span class=\"fn\">A</span></span>]</span></span> </span><span class=\"impl_arg\"><span class=\"decl_args\"><span class=\"fn\">[<span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Star/Basic.html#StarModule\">StarModule</a> <span class=\"fn\">R</span> <span class=\"fn\">A</span></span>]</span></span> </span><span class=\"decl_args\"><span class=\"fn\">(<span class=\"fn\">x</span> : <span class=\"fn\">A</span>)</span></span> <span class=\"decl_args\"> :</span><div class=\"decl_type\"><span class=\"fn\"><span class=\"fn\"><span class=\"fn\">(<a href=\"../../.././Mathlib/Algebra/Star/Module.html#starLinearEquiv\">starLinearEquiv</a> <span class=\"fn\">R</span>)</span>.<a href=\"../../.././Mathlib/Algebra/Module/Equiv/Defs.html#LinearEquiv.symm\">symm</a></span> <span class=\"fn\">x</span></span> <a href=\"../../.././Init/Prelude.html#Eq\">=</a> <span class=\"fn\"><span class=\"fn\"><a href=\"../../.././Mathlib/Algebra/Star/Basic.html#starAddEquiv\">starAddEquiv</a>.<a href=\"../../.././Batteries/Logic/Equiv.html#Equiv.invFun\">invFun</a></span> <span class=\"fn\">x</span></span></div></div></div></div>\n</body></html>\n"
+      }
+    }
+  ]
+}
