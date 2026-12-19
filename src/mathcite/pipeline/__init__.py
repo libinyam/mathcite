@@ -10,7 +10,7 @@ from ..adapters import FORMAL_UPSTREAMS, Adapter, AdapterResult, Query, run_adap
 from ..http import Transport
 from ..ids import make_card_id
 from ..schema import Formal, FormalMatch, SearchResult
-from ..verify import still_holds, with_source_check
+from ..verify import still_holds, with_kept_publication, with_source_check
 from .merge import build_cards
 
 if TYPE_CHECKING:
@@ -24,7 +24,8 @@ async def search(
 ) -> SearchResult:
     """Ask every adapter at once. An upstream that fails is reported, never fatal.
 
-    With a cache, cards whose source was checked before carry that result, while it still holds.
+    With a cache, cards whose source was checked before carry that result, while it still holds,
+    and cards of a paper whose publication was looked up before carry that.
     """
     return _merged(query, await _ask(adapters, query, transport, cache), cache)
 
@@ -41,6 +42,7 @@ def _merged(query: Query, results: list[AdapterResult], cache: Cache | None) -> 
     if cache is not None:
         checks = {k: v for k, v in cache.get_checks(cards).items() if still_holds(v[1])}
         cards = [with_source_check(c, *checks[c.card_id]) if c.card_id in checks else c for c in cards]
+        cards = [with_kept_publication(c, cache) for c in cards]
         if cards:
             cache.put_cards(cards)
     return SearchResult(

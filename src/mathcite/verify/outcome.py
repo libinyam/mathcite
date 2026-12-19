@@ -53,3 +53,4 @@ class Outcome:
     url: str | None = None
     method: str | None = None  # None: nothing was checked (e.g. a kind of source with no check yet)
     lasting: bool = True  # a fact about the source as read; False when it could not be read now
+    note: str | None = None  # why the paper's publication, asked for at the same time, is not known

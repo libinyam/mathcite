@@ -6,6 +6,7 @@ inside its own line (`_lines`), so none can pass for a line mathcite writes itse
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from statistics import median
@@ -40,6 +41,8 @@ _GROUPS = (
 # its last words are often a condition. A post or an abstract is only an excerpt.
 STATEMENT_SHOWN = 1500
 EXCERPT_SHOWN = 400
+
+_TITLE_PUNCTUATION = re.compile(r"[\W_]+")
 
 
 def _lines(lines: Iterable[str]) -> str:
@@ -95,6 +98,40 @@ def cite_line(source: Source) -> str:
     if source.url:
         parts.append(source.url)
     return ", ".join(parts) or f"{source.type}:{source.id}"
+
+
+VERSIONS_SHOWN = 2  # mostly one; a few papers have a conference version and the journal's
+
+
+def _publication_lines(card: Card) -> list[str]:
+    """Where the paper was published. The number on the card stays the arXiv version's."""
+    if card.publication is None:
+        return []
+    versions = card.publication.versions
+    if not versions:
+        asked = next((p.fetched_at for p in card.provenance if p.field == "publication"), None)
+        when = f" (asked {asked.astimezone(UTC):%Y-%m-%d})" if asked else ""
+        return [f"- published: zbMATH Open lists no published version{when}"]
+    lines = []
+    for version in versions[:VERSIONS_SHOWN]:
+        parts = []
+        if version.title and not _same_title(version.title, card.source.title):
+            parts.append(f"*{version.title}*")
+        if version.citation:
+            parts.append(version.citation.rstrip(". "))
+        if version.doi:
+            parts.append(f"doi:{version.doi}")
+        if version.url:
+            parts.append(version.url)
+        lines.append("- published: " + ", ".join(parts))
+    if len(versions) > VERSIONS_SHOWN:
+        lines[-1] += f" [{len(versions) - VERSIONS_SHOWN} more, see get_card]"
+    lines[-1] += f" (from zbMATH Open, {card.publication.license.spdx}; theorem numbers there can differ)"
+    return lines
+
+
+def _same_title(a: str, b: str | None) -> bool:
+    return b is not None and _TITLE_PUNCTUATION.sub("", a).lower() == _TITLE_PUNCTUATION.sub("", b).lower()
 
 
 def _verification_lines(card: Card) -> list[str]:
@@ -171,6 +208,7 @@ def render_card(number: int, card: Card) -> str:
             r"and first letter (\top reads 'op'): go by the Lean type"
         )
     lines.append(f"- source: {cite_line(card.source)}")
+    lines.extend(_publication_lines(card))
     if card.formal:
         lines.append("- lean: " + ", ".join(f"`{f.name}` ({f.match})" for f in card.formal[:3]))
     if card.also_in:
@@ -181,6 +219,14 @@ def render_card(number: int, card: Card) -> str:
     lines.extend(_ai_lines(card))
     lines.extend(_verification_lines(card))
     return _lines(lines)
+
+
+def render_checked(card: Card, note: str | None) -> str:
+    """A card just checked; `note` says why asking for its publication failed, if it did."""
+    text = render_card(1, card)
+    if note and card.publication is None:  # what an earlier look-up found still stands
+        text += "\n" + _lines([f"- published: not known now: {note}; verify_source asks again"])
+    return text
 
 
 FORMAL_BRIEF = 5  # Lean declarations get_card lists by default

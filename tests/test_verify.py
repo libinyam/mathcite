@@ -23,7 +23,8 @@ CARD_ID = "arxiv:2509.14676v1#thm-2.4"  # CC BY 4.0: its recorded HTML is in the
 
 
 def arxiv(scenario: str) -> ReplayTransport:
-    return ReplayTransport({"arxiv-html": Fixture.load(FIXTURES / f"{scenario}.json")})
+    pages = {"arxiv-html": scenario, "zbmath": "zbmath-preprint"}  # both are asked: test_zbmath.py
+    return ReplayTransport({name: Fixture.load(FIXTURES / f"{page}.json") for name, page in pages.items()})
 
 
 def paper_card() -> Card:

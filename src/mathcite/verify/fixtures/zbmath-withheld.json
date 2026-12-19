@@ -1,0 +1,123 @@
+{
+  "name": "zbmath-withheld",
+  "description": "live call to zbmath for arxiv:1810.07221; the answer is trimmed to what mathcite reads",
+  "recorded_at": "2026-12-19T02:09:19.724682+00:00",
+  "synthetic": false,
+  "query": {
+    "card_id": "arxiv:1810.07221"
+  },
+  "calls": [
+    {
+      "req": {
+        "method": "GET",
+        "url": "https://api.zbmath.org/v1/document/_search",
+        "params": {
+          "search_string": "arxiv:1810.07221",
+          "results_per_page": "20"
+        }
+      },
+      "res": {
+        "status": 200,
+        "body": {
+          "result": [
+            {
+              "contributors": {
+                "authors": [
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "djagba.prudence"
+                    ],
+                    "name": "zbMATH Open Web Interface contents unavailable due to conflicting licenses."
+                  },
+                  {
+                    "aliases": [],
+                    "checked": "0",
+                    "codes": [
+                      "howell.karin-therese"
+                    ],
+                    "name": "zbMATH Open Web Interface contents unavailable due to conflicting licenses."
+                  }
+                ]
+              },
+              "database": "Zbl",
+              "document_type": {
+                "code": "j"
+              },
+              "identifier": "1478.12009",
+              "links": [
+                {
+                  "identifier": "10.1080/03081087.2019.1582610",
+                  "type": "doi",
+                  "url": "https://doi.org/10.1080/03081087.2019.1582610"
+                },
+                {
+                  "identifier": "1810.07221",
+                  "type": "arxiv",
+                  "url": "https://arxiv.org/abs/1810.07221"
+                }
+              ],
+              "msc": [
+                {
+                  "code": "12K05",
+                  "scheme": "msc2020",
+                  "text": "Near-fields"
+                },
+                {
+                  "code": "16Y30",
+                  "scheme": "msc2020",
+                  "text": "Near-rings"
+                }
+              ],
+              "source": {
+                "series": [
+                  {
+                    "acronym": null,
+                    "issn": [
+                      {
+                        "number": "0308-1087",
+                        "type": "print"
+                      },
+                      {
+                        "number": "1563-5139",
+                        "type": "electronic"
+                      }
+                    ],
+                    "issue": "11",
+                    "issue_id": 455112,
+                    "parallel_title": null,
+                    "part": null,
+                    "publisher": "Taylor \\& Francis, Abingdon, Oxfordshire",
+                    "series_id": 147,
+                    "short_title": "Linear Multilinear Algebra",
+                    "title": "Linear and Multilinear Algebra",
+                    "volume": "68",
+                    "year": "2020"
+                  }
+                ],
+                "source": "zbMATH Open Web Interface contents unavailable due to conflicting licenses."
+              },
+              "title": {
+                "title": "zbMATH Open Web Interface contents unavailable due to conflicting licenses."
+              },
+              "year": "2020",
+              "zbmath_url": "https://zbmath.org/7274399"
+            }
+          ],
+          "status": {
+            "execution": "successful request",
+            "execution_bool": true,
+            "internal_code": "ok",
+            "last_id": null,
+            "nr_total_results": 1,
+            "nr_request_results": 1,
+            "query_execution_time_in_seconds": 0.09769678115844727,
+            "status_code": 200,
+            "time_stamp": "2026-12-19T02:09:18Z"
+          }
+        }
+      }
+    }
+  ]
+}
