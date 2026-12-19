@@ -1,0 +1,57 @@
+[
+ {
+  "id": "L06",
+  "answer": "found",
+  "arxiv_id": "1907.07089v1",
+  "title": "Unifying matrix stability concepts with a view to applications",
+  "authors": "Olga Kushel",
+  "year": 2019,
+  "number": "Theorem 13",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 4
+ },
+ {
+  "id": "L07",
+  "answer": "found",
+  "arxiv_id": "1809.03996v2",
+  "title": "Convex functions on graphs: Sum of the eigenvalues",
+  "authors": "Asghar Bahmani",
+  "year": 2018,
+  "number": "Theorem 1.2",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L08",
+  "answer": "found",
+  "arxiv_id": "2404.19255v1",
+  "title": "On a Family of Relaxed Gradient Descent Methods for Quadratic Minimization",
+  "authors": "Liam MacDonald, Rua Murray, Rachael Tappenden",
+  "year": 2024,
+  "number": "Theorem 4",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L09",
+  "answer": "found",
+  "arxiv_id": "2107.06428v1",
+  "title": "For high-dimensional hierarchical models, consider exchangeability of effects across covariates instead of across datasets",
+  "authors": "Brian L. Trippe, Hilary K. Finucane, Tamara Broderick",
+  "year": 2021,
+  "number": "Theorem D.4",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L10",
+  "answer": "found",
+  "arxiv_id": "1804.00840v3",
+  "title": "A refinement of a Hardy type inequality for negative exponents, and sharp applications to Muckenhoupt weights on R",
+  "authors": "Eleftherios N. Nikolidakis, Theodoros Stavropoulos",
+  "year": 2018,
+  "number": "Theorem C",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ }
+]

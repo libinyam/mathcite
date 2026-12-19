@@ -1,0 +1,15 @@
+[
+ {"id": "L01", "verdict": "yes", "reason": "States exactly that a self-map of a complete metric space with a contractive iterate F^p has a unique fixed point."},
+ {"id": "L02", "verdict": "partial", "reason": "Stated only for derivatives of functions differentiable on all of R, whereas the asked result is for a function differentiable on an arbitrary interval; the interval case needs an extra (easy) restriction/extension argument rather than following by specialisation."},
+ {"id": "L03", "verdict": "yes", "reason": "Exactly the integral Gronwall inequality with beta >= 0 and the same conclusion, under the standard continuity hypotheses."},
+ {"id": "L04", "verdict": "yes", "reason": "Contains Weyl's inequality lambda_{i+j-1}(M1+M2) <= lambda_i(M1) + lambda_j(M2) for Hermitian matrices with decreasing eigenvalues (plus the dual inequality)."},
+ {"id": "L05", "verdict": "yes", "reason": "States the Hoffman-Wielandt inequality for normal matrices as a minimum over permutations, which is equivalent to the existence of the asked permutation."},
+ {"id": "L06", "verdict": "yes", "reason": "States the Gershgorin disc theorem with the same centres a_ii and radii sum_{j != i} |a_ij|."},
+ {"id": "L07", "verdict": "yes", "reason": "States Ky Fan's maximum principle for Hermitian A and 1 <= k <= n as the maximum of tr(U*AU) over n x k matrices with orthonormal columns (plus the min version)."},
+ {"id": "L08", "verdict": "yes", "reason": "Gives the Kantorovich bound with m, M the extreme eigenvalues for all x != 0 (normalised by ||x||^4); the version for any enclosing interval [m, M] follows since (M+m)^2/(4Mm) increases with M/m."},
+ {"id": "L09", "verdict": "yes", "reason": "States the Schur-Horn theorem: a vector is the diagonal of a Hermitian matrix with eigenvalues lambda iff it is majorized by lambda."},
+ {"id": "L10", "verdict": "yes", "reason": "States Hardy's integral inequality for p > 1 and nonnegative f with constant (p/(p-1))^p (the L^p assumption is harmless since otherwise the right side is infinite)."},
+ {"id": "L11", "verdict": "yes", "reason": "States Bernstein's inequality sup|T'| <= n sup|T| for trigonometric polynomials of degree at most n."},
+ {"id": "L14", "verdict": "yes", "reason": "States the Gruss inequality with the same bounds and the constant (Phi-phi)(Gamma-gamma)/4."},
+ {"id": "L15", "verdict": "yes", "reason": "States that for a positive matrix the spectral radius (necessarily positive) is an eigenvalue of multiplicity 1 with a positive eigenvector, which is the asked Perron theorem."}
+]

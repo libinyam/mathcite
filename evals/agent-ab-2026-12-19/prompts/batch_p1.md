@@ -1,0 +1,5 @@
+- R1: Let E be a seminormed additive commutative group, s : Finset ι, f : ι → E. Prove ‖∑ i ∈ s, f i‖₊ ≤ ∑ i ∈ s, ‖f i‖₊ (nonnegative norms, NNReal).
+- R2: Let E be an inner product space over 𝕜 (RCLike). Prove ‖⟪x, y⟫_𝕜‖₊ ≤ ‖x‖₊ * ‖y‖₊ (Cauchy–Schwarz with nonnegative norms).
+- N1: Abel summation by parts on Finset.range: for f : ℕ → R (a ring) and g : ℕ → M (an R-module), state and prove the summation-by-parts formula for ∑ i ∈ range n, f i • g i in terms of partial sums of g, citing the Mathlib lemma that gives it.
+- N2: Gronwall's inequality: f : ℝ → E is continuous on [a, b], has right derivative f' on [a, b), ‖f a‖ ≤ δ and ‖f' x‖ ≤ K‖f x‖ + ε there. Prove ‖f x‖ ≤ gronwallBound δ K ε (x - a) for x ∈ [a, b], citing the Mathlib lemma.
+- B1: Baire category theorem: in a complete (pseudo)metric space, a countable intersection of dense open sets f : ℕ → Set X is dense. Prove it citing Mathlib.

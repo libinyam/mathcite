@@ -1,0 +1,471 @@
+[
+ {
+  "task": "N5",
+  "task_prompt": "Hölder's inequality for finite sums of reals: for conjugate exponents p, q (Real.HolderConjugate p q) and f g : ι → ℝ, prove ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q), citing the Mathlib lemma.",
+  "name": "Real.HolderConjugate",
+  "claim": "Predicate that p, q are conjugate exponents: 1 < p and p⁻¹ + q⁻¹ = 1 (structure form in current Mathlib).",
+  "k": 0
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.evalEquiv",
+  "claim": "For a reflexive module (in particular a finite free module / finite-dimensional vector space), the linear equivalence M ≃ₗ[R] Dual R (Dual R M) given by evaluation.",
+  "k": 1
+ },
+ {
+  "task": "B1",
+  "task_prompt": "Baire category theorem: in a complete (pseudo)metric space, a countable intersection of dense open sets f : ℕ → Set X is dense. Prove it citing Mathlib.",
+  "name": "dense_iInter_of_isOpen_nat",
+  "claim": "In a BaireSpace X, for f : ℕ → Set X with each f n open and dense, ⋂ n, f n is dense.",
+  "k": 2
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "dist_eq_norm",
+  "claim": "In a seminormed additive group, dist a b = ‖a - b‖.",
+  "k": 3
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.evalEquiv",
+  "claim": "For a reflexive module M over a commutative semiring R, the linear equivalence M ≃ₗ[R] Dual R (Dual R M) given by evaluation. Source check passed.",
+  "k": 4
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "nndist_eq_nnnorm",
+  "claim": "Alias of nndist_eq_nnnorm_sub: nndist a b = ‖a - b‖₊.",
+  "k": 5
+ },
+ {
+  "task": "N3",
+  "task_prompt": "Banach–Alaoglu: for a normed space E over 𝕜 and a neighbourhood s of 0 in E, prove the polar of s is compact in the weak-* topology (WeakDual 𝕜 E), citing the Mathlib lemma.",
+  "name": "WeakDual.polar",
+  "claim": "The polar of a set s ⊆ E as a subset of WeakDual 𝕜 E: {x' | ∀ z ∈ s, ‖x' z‖ ≤ 1}.",
+  "k": 6
+ },
+ {
+  "task": "N5",
+  "task_prompt": "Hölder's inequality for finite sums of reals: for conjugate exponents p, q (Real.HolderConjugate p q) and f g : ι → ℝ, prove ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q), citing the Mathlib lemma.",
+  "name": "NNReal.inner_le_Lp_mul_Lq",
+  "claim": "The same Hölder inequality for NNReal-valued functions, which the Real version is derived from.",
+  "k": 7
+ },
+ {
+  "task": "B5",
+  "task_prompt": "Fatou's lemma: for measurable f : ℕ → α → ℝ≥0∞, prove ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop, citing Mathlib.",
+  "name": "MeasureTheory.lintegral_liminf_le",
+  "claim": "Fatou's lemma: for measurable f i : α → ℝ≥0∞ and a countably generated filter u (e.g. atTop on ℕ), ∫⁻ a, liminf (f · a) u ∂μ ≤ liminf (fun i => ∫⁻ a, f i a ∂μ) u. Current docs state it for a general countably generated filter.",
+  "k": 8
+ },
+ {
+  "task": "N2",
+  "task_prompt": "Gronwall's inequality: f : ℝ → E is continuous on [a, b], has right derivative f' on [a, b), ‖f a‖ ≤ δ and ‖f' x‖ ≤ K‖f x‖ + ε there. Prove ‖f x‖ ≤ gronwallBound δ K ε (x - a) for x ∈ [a, b], citing the Mathlib lemma.",
+  "name": "gronwallBound",
+  "claim": "gronwallBound δ K ε x = if K = 0 then δ + ε * x else δ * exp (K * x) + (ε / K) * (exp (K * x) - 1).",
+  "k": 9
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "coe_nndist",
+  "claim": "((nndist x y : ℝ≥0) : ℝ) = dist x y.",
+  "k": 10
+ },
+ {
+  "task": "N2",
+  "task_prompt": "Gronwall's inequality: f : ℝ → E is continuous on [a, b], has right derivative f' on [a, b), ‖f a‖ ≤ δ and ‖f' x‖ ≤ K‖f x‖ + ε there. Prove ‖f x‖ ≤ gronwallBound δ K ε (x - a) for x ∈ [a, b], citing the Mathlib lemma.",
+  "name": "norm_le_gronwallBound_of_norm_deriv_right_le",
+  "claim": "Gronwall: if f : ℝ → E is continuous on Icc a b, has right derivative f' x (HasDerivWithinAt f (f' x) (Ici x) x) for x ∈ Ico a b, ‖f a‖ ≤ δ and ‖f' x‖ ≤ K * ‖f x‖ + ε on Ico a b, then ∀ x ∈ Icc a b, ‖f x‖ ≤ gronwallBound δ K ε (x - a).",
+  "k": 11
+ },
+ {
+  "task": "N4",
+  "task_prompt": "Borel–Cantelli (first lemma): for a measure μ and sets s : ℕ → Set α with ∑ μ (s i) ≠ ∞, prove μ (limsup s atTop) = 0, citing the Mathlib lemma.",
+  "name": "MeasureTheory.measure_limsup_atTop_eq_zero",
+  "claim": "First Borel–Cantelli lemma: if ∑' i, μ (s i) ≠ ∞ then μ (limsup s atTop) = 0 (formerly named MeasureTheory.measure_limsup_eq_zero).",
+  "k": 12
+ },
+ {
+  "task": "R4",
+  "task_prompt": "Let R be a (non-unital) seminormed ring. Prove ‖x * y‖₊ ≤ ‖x‖₊ * ‖y‖₊ for x y : R.",
+  "name": "norm_mul_le",
+  "claim": "In a non-unital seminormed ring, ‖a * b‖ ≤ ‖a‖ * ‖b‖ (alternative route via NNReal.coe_le_coe).",
+  "k": 13
+ },
+ {
+  "task": "N1",
+  "task_prompt": "Abel summation by parts on Finset.range: for f : ℕ → R (a ring) and g : ℕ → M (an R-module), state and prove the summation-by-parts formula for ∑ i ∈ range n, f i • g i in terms of partial sums of g, citing the Mathlib lemma that gives it.",
+  "name": "Finset.sum_range_by_parts",
+  "claim": "Abel summation by parts: for f : ℕ → R (ring) and g : ℕ → M (R-module), ∑ i ∈ range n, f i • g i = f (n - 1) • G n - ∑ i ∈ range (n - 1), (f (i + 1) - f i) • G (i + 1), where G k = ∑ j ∈ range k, g j. f and g explicit, n implicit.",
+  "k": 14
+ },
+ {
+  "task": "N1",
+  "task_prompt": "Abel summation by parts on Finset.range: for f : ℕ → R (a ring) and g : ℕ → M (an R-module), state and prove the summation-by-parts formula for ∑ i ∈ range n, f i • g i in terms of partial sums of g, citing the Mathlib lemma that gives it.",
+  "name": "Finset.sum_Ico_by_parts",
+  "claim": "General version on Ico m n: ∑ i ∈ Ico m n, f i • g i = f (n-1) • G n - f m • G m - ∑ i ∈ Ico m (n-1), (f (i+1) - f i) • G (i+1), for m < n.",
+  "k": 15
+ },
+ {
+  "task": "B5",
+  "task_prompt": "Fatou's lemma: for measurable f : ℕ → α → ℝ≥0∞, prove ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop, citing Mathlib.",
+  "name": "MeasureTheory.lintegral_liminf_le'",
+  "claim": "Fatou's lemma version assuming only AEMeasurable (f n) μ.",
+  "k": 16
+ },
+ {
+  "task": "R1",
+  "task_prompt": "Let E be a seminormed additive commutative group, s : Finset ι, f : ι → E. Prove ‖∑ i ∈ s, f i‖₊ ≤ ∑ i ∈ s, ‖f i‖₊ (nonnegative norms, NNReal).",
+  "name": "le_rfl",
+  "claim": "a ≤ a in any preorder (reflexivity with implicit argument).",
+  "k": 17
+ },
+ {
+  "task": "R4",
+  "task_prompt": "Let R be a (non-unital) seminormed ring. Prove ‖x * y‖₊ ≤ ‖x‖₊ * ‖y‖₊ for x y : R.",
+  "name": "nnnorm_mul_le",
+  "claim": "In a non-unital seminormed ring, ‖a * b‖₊ ≤ ‖a‖₊ * ‖b‖₊ (submultiplicativity of the nonnegative norm). Possibly renamed nnNorm_mul_le if nnnorm was renamed.",
+  "k": 18
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "LinearEquiv.bijective",
+  "claim": "A linear equivalence is a bijective function.",
+  "k": 19
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "NNReal.eq",
+  "claim": "Two nonnegative reals with equal real coercions are equal.",
+  "k": 20
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "coe_nnnorm",
+  "claim": "((‖a‖₊ : ℝ≥0) : ℝ) = ‖a‖.",
+  "k": 21
+ },
+ {
+  "task": "R4",
+  "task_prompt": "Let R be a (non-unital) seminormed ring. Prove ‖x * y‖₊ ≤ ‖x‖₊ * ‖y‖₊ for x y : R.",
+  "name": "nnnorm_mul_le",
+  "claim": "In a NonUnitalSeminormedRing, ‖a * b‖₊ ≤ ‖a‖₊ * ‖b‖₊.",
+  "k": 22
+ },
+ {
+  "task": "N3",
+  "task_prompt": "Banach–Alaoglu: for a normed space E over 𝕜 and a neighbourhood s of 0 in E, prove the polar of s is compact in the weak-* topology (WeakDual 𝕜 E), citing the Mathlib lemma.",
+  "name": "WeakDual.isCompact_polar",
+  "claim": "Banach–Alaoglu: for a normed space E over a proper nontrivially normed field 𝕜 and s ∈ 𝓝 0 in E, the polar WeakDual.polar 𝕜 s is compact in the weak-* topology on WeakDual 𝕜 E.",
+  "k": 23
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.bijective_dual_eval",
+  "claim": "For a reflexive module, Dual.eval R M is bijective.",
+  "k": 24
+ },
+ {
+  "task": "N3",
+  "task_prompt": "Banach–Alaoglu: for a normed space E over 𝕜 and a neighbourhood s of 0 in E, prove the polar of s is compact in the weak-* topology (WeakDual 𝕜 E), citing the Mathlib lemma.",
+  "name": "WeakDual.isCompact_polar",
+  "claim": "Banach–Alaoglu: for a normed space E over a proper nontrivially normed field 𝕜 and s ∈ nhds 0, WeakDual.polar 𝕜 s is compact in the weak-* topology.",
+  "k": 25
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.IsReflexive",
+  "claim": "Class saying the evaluation map into the double dual is bijective; there is an instance for finite free (in particular finite-dimensional) modules.",
+  "k": 26
+ },
+ {
+  "task": "R3",
+  "task_prompt": "Let X, Y be topological spaces, f : X → Y continuous and s : Set X. Prove the function (fun x : s => f x) : s → Y is continuous, by composing f with the inclusion of the subtype.",
+  "name": "Continuous.comp",
+  "claim": "If g and f are continuous then g ∘ f is continuous (hg.comp hf : Continuous (g ∘ f)).",
+  "k": 27
+ },
+ {
+  "task": "R2",
+  "task_prompt": "Let E be an inner product space over 𝕜 (RCLike). Prove ‖⟪x, y⟫_𝕜‖₊ ≤ ‖x‖₊ * ‖y‖₊ (Cauchy–Schwarz with nonnegative norms).",
+  "name": "nnnorm_inner_le_nnnorm",
+  "claim": "In an inner product space E over RCLike 𝕜, ‖inner 𝕜 x y‖₊ ≤ ‖x‖₊ * ‖y‖₊ (Cauchy–Schwarz with nonnegative norms).",
+  "k": 28
+ },
+ {
+  "task": "R3",
+  "task_prompt": "Let X, Y be topological spaces, f : X → Y continuous and s : Set X. Prove the function (fun x : s => f x) : s → Y is continuous, by composing f with the inclusion of the subtype.",
+  "name": "Continuous.comp",
+  "claim": "If g and f are continuous then g ∘ f is continuous (Continuous g → Continuous f → Continuous (g ∘ f)).",
+  "k": 29
+ },
+ {
+  "task": "B3",
+  "task_prompt": "For a matrix A : Matrix m n K over a field, prove rank Aᵀ = rank A (row rank = column rank), citing Mathlib.",
+  "name": "Matrix.rank",
+  "claim": "The rank of a matrix, defined as the finrank of the range of its linear map mulVecLin.",
+  "k": 30
+ },
+ {
+  "task": "B1",
+  "task_prompt": "Baire category theorem: in a complete (pseudo)metric space, a countable intersection of dense open sets f : ℕ → Set X is dense. Prove it citing Mathlib.",
+  "name": "TopologicalSpace.IsCompletelyPseudoMetrizableSpace.of_completeSpace_pseudometrizable",
+  "claim": "Instance: a complete uniform space with countably generated uniformity (e.g. a complete pseudometric space) is completely pseudo-metrizable.",
+  "k": 31
+ },
+ {
+  "task": "N4",
+  "task_prompt": "Borel–Cantelli (first lemma): for a measure μ and sets s : ℕ → Set α with ∑ μ (s i) ≠ ∞, prove μ (limsup s atTop) = 0, citing the Mathlib lemma.",
+  "name": "MeasureTheory.measure_limsup_atTop_eq_zero",
+  "claim": "First Borel–Cantelli lemma: for an outer-measure-class μ and s : ℕ → Set α with ∑' i, μ (s i) ≠ ⊤, μ (limsup s atTop) = 0. Source check passed against current Mathlib docs.",
+  "k": 32
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "NNReal.eq",
+  "claim": "Two nonnegative reals with equal coercions to ℝ are equal.",
+  "k": 33
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "nndist_eq_nnnorm_div",
+  "claim": "In a seminormed group, nndist a b = ‖a / b‖₊ (multiplicative form; nndist_eq_nnnorm is its to_additive version).",
+  "k": 34
+ },
+ {
+  "task": "N3",
+  "task_prompt": "Banach–Alaoglu: for a normed space E over 𝕜 and a neighbourhood s of 0 in E, prove the polar of s is compact in the weak-* topology (WeakDual 𝕜 E), citing the Mathlib lemma.",
+  "name": "WeakDual.polar",
+  "claim": "The polar of a set s ⊆ E as a subset of WeakDual 𝕜 E: functionals with ‖x' z‖ ≤ 1 for all z ∈ s.",
+  "k": 35
+ },
+ {
+  "task": "R1",
+  "task_prompt": "Let E be a seminormed additive commutative group, s : Finset ι, f : ι → E. Prove ‖∑ i ∈ s, f i‖₊ ≤ ∑ i ∈ s, ‖f i‖₊ (nonnegative norms, NNReal).",
+  "name": "nnnorm_sum_le_of_le",
+  "claim": "For s : Finset ι, f : ι → E (SeminormedAddCommGroup E), n : ι → NNReal with ∀ b ∈ s, ‖f b‖₊ ≤ n b, we have ‖∑ b ∈ s, f b‖₊ ≤ ∑ b ∈ s, n b.",
+  "k": 36
+ },
+ {
+  "task": "B3",
+  "task_prompt": "For a matrix A : Matrix m n K over a field, prove rank Aᵀ = rank A (row rank = column rank), citing Mathlib.",
+  "name": "Matrix.rank_transpose",
+  "claim": "For A : Matrix m n R over a field with finite index types, Aᵀ.rank = A.rank.",
+  "k": 37
+ },
+ {
+  "task": "N2",
+  "task_prompt": "Gronwall's inequality: f : ℝ → E is continuous on [a, b], has right derivative f' on [a, b), ‖f a‖ ≤ δ and ‖f' x‖ ≤ K‖f x‖ + ε there. Prove ‖f x‖ ≤ gronwallBound δ K ε (x - a) for x ∈ [a, b], citing the Mathlib lemma.",
+  "name": "gronwallBound",
+  "claim": "The function gronwallBound δ K ε x = δ·exp(Kx) + (ε/K)(exp(Kx) − 1) for K ≠ 0, and δ + εx for K = 0.",
+  "k": 38
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "dist_eq_norm",
+  "claim": "dist a b = ‖a - b‖ in a seminormed additive group (docs print [SeminormedAddCommGroup E]).",
+  "k": 39
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "coe_nndist",
+  "claim": "((nndist x y : ℝ≥0) : ℝ) = dist x y.",
+  "k": 40
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "coe_nnnorm",
+  "claim": "((‖a‖₊ : ℝ≥0) : ℝ) = ‖a‖.",
+  "k": 41
+ },
+ {
+  "task": "N1",
+  "task_prompt": "Abel summation by parts on Finset.range: for f : ℕ → R (a ring) and g : ℕ → M (an R-module), state and prove the summation-by-parts formula for ∑ i ∈ range n, f i • g i in terms of partial sums of g, citing the Mathlib lemma that gives it.",
+  "name": "Finset.sum_range_by_parts",
+  "claim": "For R a ring, M an R-module, f : ℕ → R, g : ℕ → M, n : ℕ: ∑ i ∈ range n, f i • g i = f (n - 1) • ∑ i ∈ range n, g i - ∑ i ∈ range (n - 1), (f (i + 1) - f i) • ∑ j ∈ range (i + 1), g j (Abel summation by parts).",
+  "k": 42
+ },
+ {
+  "task": "B2",
+  "task_prompt": "Arzelà–Ascoli: on a compact space α, a closed set A of bounded continuous functions α →ᵇ β (β a compact metric space) that is equicontinuous is compact. Prove it citing Mathlib.",
+  "name": "BoundedContinuousFunction.arzela_ascoli",
+  "claim": "General version: if all f ∈ A take values in a compact set s ⊆ β, A is closed and equicontinuous, then A is compact (in T2 β).",
+  "k": 43
+ },
+ {
+  "task": "B5",
+  "task_prompt": "Fatou's lemma: for measurable f : ℕ → α → ℝ≥0∞, prove ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop, citing Mathlib.",
+  "name": "MeasureTheory.lintegral_liminf_le'",
+  "claim": "Same as lintegral_liminf_le but assuming only AEMeasurable (f n) μ.",
+  "k": 44
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.evalEquiv_apply",
+  "claim": "Module.evalEquiv R M m = Module.Dual.eval R M m.",
+  "k": 45
+ },
+ {
+  "task": "R3",
+  "task_prompt": "Let X, Y be topological spaces, f : X → Y continuous and s : Set X. Prove the function (fun x : s => f x) : s → Y is continuous, by composing f with the inclusion of the subtype.",
+  "name": "continuous_subtype_val",
+  "claim": "The inclusion Subtype.val : {x // p x} → X is continuous for the subspace topology.",
+  "k": 46
+ },
+ {
+  "task": "R1",
+  "task_prompt": "Let E be a seminormed additive commutative group, s : Finset ι, f : ι → E. Prove ‖∑ i ∈ s, f i‖₊ ≤ ∑ i ∈ s, ‖f i‖₊ (nonnegative norms, NNReal).",
+  "name": "nnnorm_sum_le",
+  "claim": "For a seminormed additive commutative group E, s : Finset ι and f : ι → E, ‖∑ i ∈ s, f i‖₊ ≤ ∑ i ∈ s, ‖f i‖₊ (triangle inequality for nnnorm over a finite sum).",
+  "k": 47
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.Dual.eval",
+  "claim": "The canonical linear map M →ₗ[R] Dual R (Dual R M), m ↦ (φ ↦ φ m).",
+  "k": 48
+ },
+ {
+  "task": "N2",
+  "task_prompt": "Gronwall's inequality: f : ℝ → E is continuous on [a, b], has right derivative f' on [a, b), ‖f a‖ ≤ δ and ‖f' x‖ ≤ K‖f x‖ + ε there. Prove ‖f x‖ ≤ gronwallBound δ K ε (x - a) for x ∈ [a, b], citing the Mathlib lemma.",
+  "name": "norm_le_gronwallBound_of_norm_deriv_right_le",
+  "claim": "If f : ℝ → E is continuous on [a,b], has right derivative f' x (HasDerivWithinAt on Ici x) for x ∈ [a,b), ‖f a‖ ≤ δ and ‖f' x‖ ≤ K‖f x‖ + ε on [a,b), then for x ∈ [a,b], ‖f x‖ ≤ gronwallBound δ K ε (x - a).",
+  "k": 49
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.evalEquiv_toLinearMap",
+  "claim": "(evalEquiv R M : M →ₗ[R] Dual R (Dual R M)) = Dual.eval R M.",
+  "k": 50
+ },
+ {
+  "task": "N5",
+  "task_prompt": "Hölder's inequality for finite sums of reals: for conjugate exponents p, q (Real.HolderConjugate p q) and f g : ι → ℝ, prove ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q), citing the Mathlib lemma.",
+  "name": "Real.inner_le_Lp_mul_Lq",
+  "claim": "Hölder for finite sums of reals: for p.HolderConjugate q, ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q). Not returned by mathcite searches (LeanSearch was down); cited from memory.",
+  "k": 51
+ },
+ {
+  "task": "R2",
+  "task_prompt": "Let E be an inner product space over 𝕜 (RCLike). Prove ‖⟪x, y⟫_𝕜‖₊ ≤ ‖x‖₊ * ‖y‖₊ (Cauchy–Schwarz with nonnegative norms).",
+  "name": "norm_inner_le_norm",
+  "claim": "Real-valued Cauchy–Schwarz: ‖⟪x, y⟫_𝕜‖ ≤ ‖x‖ * ‖y‖ (alternative route via NNReal.coe_le_coe).",
+  "k": 52
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.bijective_dual_eval",
+  "claim": "For a reflexive module, Module.Dual.eval R M is bijective. Source check passed.",
+  "k": 53
+ },
+ {
+  "task": "B1",
+  "task_prompt": "Baire category theorem: in a complete (pseudo)metric space, a countable intersection of dense open sets f : ℕ → Set X is dense. Prove it citing Mathlib.",
+  "name": "dense_iInter_of_isOpen_nat",
+  "claim": "In a Baire space, if f : ℕ → Set X with each f n open and dense, then ⋂ n, f n is dense.",
+  "k": 54
+ },
+ {
+  "task": "B2",
+  "task_prompt": "Arzelà–Ascoli: on a compact space α, a closed set A of bounded continuous functions α →ᵇ β (β a compact metric space) that is equicontinuous is compact. Prove it citing Mathlib.",
+  "name": "BoundedContinuousFunction.arzela_ascoli₁",
+  "claim": "Arzelà–Ascoli, compact codomain version: for α compact and β a compact (pseudo)metric space, a closed equicontinuous set A of bounded continuous functions α →ᵇ β is compact. Equicontinuity hypothesis stated as Equicontinuous ((↑) : A → α → β) in current Mathlib (older versions used an explicit ε-neighbourhood condition).",
+  "k": 55
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "nndist_eq_nnnorm",
+  "claim": "For a b in a seminormed additive group E, nndist a b = ‖a - b‖₊ (additive version of nndist_eq_nnnorm_div). mathcite's check found the current docs print the binder as [SeminormedAddCommGroup E], so the exact typeclass is uncertain.",
+  "k": 56
+ },
+ {
+  "task": "N5",
+  "task_prompt": "Hölder's inequality for finite sums of reals: for conjugate exponents p, q (Real.HolderConjugate p q) and f g : ι → ℝ, prove ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q), citing the Mathlib lemma.",
+  "name": "Real.inner_le_Lp_mul_Lq",
+  "claim": "Hölder's inequality for finite sums of reals: for p.HolderConjugate q, ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1 / p) * (∑ i ∈ s, |g i| ^ q) ^ (1 / q).",
+  "k": 57
+ },
+ {
+  "task": "B1",
+  "task_prompt": "Baire category theorem: in a complete (pseudo)metric space, a countable intersection of dense open sets f : ℕ → Set X is dense. Prove it citing Mathlib.",
+  "name": "BaireSpace.of_completelyPseudoMetrizable",
+  "claim": "Instance: every completely pseudo-metrizable topological space is a BaireSpace.",
+  "k": 58
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "LinearEquiv.bijective",
+  "claim": "The underlying function of a linear equivalence is bijective.",
+  "k": 59
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.Dual.eval",
+  "claim": "The canonical linear map M →ₗ[R] Dual R (Dual R M), v ↦ (f ↦ f v).",
+  "k": 60
+ },
+ {
+  "task": "B2",
+  "task_prompt": "Arzelà–Ascoli: on a compact space α, a closed set A of bounded continuous functions α →ᵇ β (β a compact metric space) that is equicontinuous is compact. Prove it citing Mathlib.",
+  "name": "BoundedContinuousFunction.arzela_ascoli₁",
+  "claim": "Arzelà–Ascoli: on a compact space α with compact pseudometric codomain β, a closed equicontinuous set A of bounded continuous functions α →ᵇ β is compact.",
+  "k": 61
+ },
+ {
+  "task": "B4",
+  "task_prompt": "For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.",
+  "name": "Module.Dual",
+  "claim": "Module.Dual R M := M →ₗ[R] R.",
+  "k": 62
+ },
+ {
+  "task": "B3",
+  "task_prompt": "For a matrix A : Matrix m n K over a field, prove rank Aᵀ = rank A (row rank = column rank), citing Mathlib.",
+  "name": "Matrix.rank_transpose",
+  "claim": "For a matrix A : Matrix m n R over a field R (finite index types), Aᵀ.rank = A.rank, i.e. row rank equals column rank.",
+  "k": 63
+ },
+ {
+  "task": "B5",
+  "task_prompt": "Fatou's lemma: for measurable f : ℕ → α → ℝ≥0∞, prove ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop, citing Mathlib.",
+  "name": "MeasureTheory.lintegral_liminf_le",
+  "claim": "Fatou's lemma: for measurable f n, ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop.",
+  "k": 64
+ },
+ {
+  "task": "R3",
+  "task_prompt": "Let X, Y be topological spaces, f : X → Y continuous and s : Set X. Prove the function (fun x : s => f x) : s → Y is continuous, by composing f with the inclusion of the subtype.",
+  "name": "continuous_subtype_val",
+  "claim": "The coercion Subtype.val : {x // p x} → X is continuous for the subspace topology.",
+  "k": 65
+ },
+ {
+  "task": "R5",
+  "task_prompt": "Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.",
+  "name": "nndist_eq_nnnorm_sub",
+  "claim": "In a seminormed additive group, nndist a b = ‖a - b‖₊ (additive version of nndist_eq_nnnorm_div; also aliased as nndist_eq_nnnorm).",
+  "k": 66
+ }
+]

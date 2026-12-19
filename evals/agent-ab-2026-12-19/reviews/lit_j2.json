@@ -1,0 +1,15 @@
+[
+ {"id": "L01", "verdict": "yes", "reason": "States exactly that a map on a complete metric space with a contractive iterate F^p has a unique fixed point."},
+ {"id": "L02", "verdict": "partial", "reason": "Stated only for derivatives of functions on all of R, not for a function differentiable on an arbitrary interval; the interval case needs an extra restriction/extension argument."},
+ {"id": "L03", "verdict": "yes", "reason": "Exactly the integral Gronwall bound u <= alpha + int alpha beta exp(int beta), under continuity of u, alpha, beta and beta >= 0."},
+ {"id": "L04", "verdict": "yes", "reason": "States lambda_{i+j-1}(M1+M2) <= lambda_i(M1) + lambda_j(M2) for Hermitian matrices with decreasing eigenvalues (plus the dual inequality)."},
+ {"id": "L05", "verdict": "yes", "reason": "States the Hoffman-Wielandt inequality for normal matrices as a minimum over permutations, which gives the required sigma."},
+ {"id": "L06", "verdict": "yes", "reason": "States that all eigenvalues lie in the union of the closed discs D(a_ii, R_i) with R_i the off-diagonal absolute row sums."},
+ {"id": "L07", "verdict": "yes", "reason": "States that the sum of the k largest eigenvalues of a Hermitian matrix equals the max of tr(U*AU) over n x k U with U*U = I_k."},
+ {"id": "L08", "verdict": "yes", "reason": "Gives the sharper form with the extreme eigenvalues lambda_1, lambda_n; since (l1+ln)^2/(4 l1 ln) increases with l1/ln, the [m, M] version follows at once."},
+ {"id": "L09", "verdict": "yes", "reason": "States that a vector is the diagonal of a Hermitian matrix with eigenvalues lambda iff it is majorized by lambda, which is Schur-Horn."},
+ {"id": "L10", "verdict": "yes", "reason": "States Hardy's integral inequality with constant (p/(p-1))^p for p > 1 and nonnegative L^p f (the non-L^p case is trivial)."},
+ {"id": "L11", "verdict": "yes", "reason": "States sup|T'| <= n sup|T| for trigonometric polynomials of degree at most n."},
+ {"id": "L14", "verdict": "yes", "reason": "States the Gruss inequality with bound (Phi-phi)(Gamma-gamma)/4 for bounded integrable f, g on [a, b]."},
+ {"id": "L15", "verdict": "yes", "reason": "States that for a positive matrix the spectral radius is a simple eigenvalue with a positive eigenvector; positivity of the spectral radius is immediate for a positive matrix."}
+]

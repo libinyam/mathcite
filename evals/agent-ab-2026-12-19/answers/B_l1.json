@@ -1,0 +1,57 @@
+[
+ {
+  "id": "L01",
+  "answer": "found",
+  "arxiv_id": "1706.04139v1",
+  "title": "Global continuation of homoclinic solutions",
+  "authors": "Christian Potzsche, Robert Skiba",
+  "year": 2017,
+  "number": "Lemma C.1",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 3
+ },
+ {
+  "id": "L02",
+  "answer": "found",
+  "arxiv_id": "1806.10994v1",
+  "title": "Differentiability versus continuity: Restriction and extension theorems and monstrous examples",
+  "authors": "Krzysztof C. Ciesielski, Juan B. Seoane Sepúlveda",
+  "year": 2018,
+  "number": "Theorem 2.1",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L03",
+  "answer": "found",
+  "arxiv_id": "2204.04957v2",
+  "title": "Wellposedness of NLS in Modulation Spaces",
+  "authors": "Friedrich Klaus",
+  "year": 2022,
+  "number": "Lemma 5.8",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L04",
+  "answer": "found",
+  "arxiv_id": "2506.02816v1",
+  "title": "Eigenvalue bounds for preconditioned symmetric multiple saddle-point matrices",
+  "authors": "L. Bergamaschi et al.",
+  "year": 2025,
+  "number": "Lemma 7",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L05",
+  "answer": "found",
+  "arxiv_id": "2505.10555v1",
+  "title": "Spectra of contractions of the Gaussian Orthogonal Tensor Ensemble",
+  "authors": "Soumendu Sundar Mukherjee, Himasish Talukdar",
+  "year": 2025,
+  "number": "Lemma A.1",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ }
+]

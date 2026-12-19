@@ -1,0 +1,46 @@
+{"name": "BaireSpace.of_completelyPseudoMetrizable", "exists": true, "kind": "instance", "deprecated": false, "replacement": null}
+{"name": "BaireSpace.of_pseudoEMetricSpace_completeSpace", "exists": false}
+{"name": "BoundedContinuousFunction.arzela_ascoli", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "BoundedContinuousFunction.arzela_ascoli₁", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Continuous.comp", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Finset.sum_Ico_by_parts", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Finset.sum_range_by_parts", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "LinearEquiv.bijective", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Matrix.rank", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "Matrix.rank_transpose", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "MeasureTheory.lintegral_liminf_le", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "MeasureTheory.lintegral_liminf_le'", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "MeasureTheory.measure_limsup_atTop_eq_zero", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "MeasureTheory.measure_limsup_eq_zero", "exists": false}
+{"name": "Module.Dual", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "Module.Dual.eval", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "Module.IsReflexive", "exists": true, "kind": "class", "deprecated": false, "replacement": null}
+{"name": "Module.bijective_dual_eval", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Module.evalEquiv", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "Module.evalEquiv_apply", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Module.evalEquiv_toLinearMap", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "NNReal.eq", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "NNReal.inner_le_Lp_mul_Lq", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "Real.HolderConjugate", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "Real.inner_le_Lp_mul_Lq", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "TopologicalSpace.IsCompletelyPseudoMetrizableSpace.of_completeSpace_pseudometrizable", "exists": true, "kind": "instance", "deprecated": false, "replacement": null}
+{"name": "WeakDual.isCompact_polar", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "WeakDual.polar", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "coe_nndist", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "coe_nnDist"}
+{"name": "coe_nnnorm", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "coe_nnNorm"}
+{"name": "continuous_subtype_val", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "continuous_subtypeVal"}
+{"name": "dense_iInter_of_isOpen_nat", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "dist_eq_norm", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "gronwallBound", "exists": true, "kind": "def", "deprecated": false, "replacement": null}
+{"name": "le_rfl", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "nndist_eq_nnnorm", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnDist_eq_nnNorm"}
+{"name": "nndist_eq_nnnorm_div", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnDist_eq_nnNorm_div"}
+{"name": "nndist_eq_nnnorm_sub", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnDist_eq_nnNorm_sub"}
+{"name": "nnnorm_inner_le_nnnorm", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnNorm_inner_le_nnNorm"}
+{"name": "nnnorm_inner_le_nnnorm_mul_nnnorm", "exists": false}
+{"name": "nnnorm_mul_le", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnNorm_mul_le"}
+{"name": "nnnorm_sum_le", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnNorm_sum_le"}
+{"name": "nnnorm_sum_le_of_le", "exists": true, "kind": "theorem", "deprecated": true, "replacement": "nnNorm_sum_le_of_le"}
+{"name": "norm_inner_le_norm", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "norm_le_gronwallBound_of_norm_deriv_right_le", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}
+{"name": "norm_mul_le", "exists": true, "kind": "theorem", "deprecated": false, "replacement": null}

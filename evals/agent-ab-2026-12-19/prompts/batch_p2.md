@@ -1,0 +1,5 @@
+- R3: Let X, Y be topological spaces, f : X → Y continuous and s : Set X. Prove the function (fun x : s => f x) : s → Y is continuous, by composing f with the inclusion of the subtype.
+- R4: Let R be a (non-unital) seminormed ring. Prove ‖x * y‖₊ ≤ ‖x‖₊ * ‖y‖₊ for x y : R.
+- N3: Banach–Alaoglu: for a normed space E over 𝕜 and a neighbourhood s of 0 in E, prove the polar of s is compact in the weak-* topology (WeakDual 𝕜 E), citing the Mathlib lemma.
+- B2: Arzelà–Ascoli: on a compact space α, a closed set A of bounded continuous functions α →ᵇ β (β a compact metric space) that is equicontinuous is compact. Prove it citing Mathlib.
+- B3: For a matrix A : Matrix m n K over a field, prove rank Aᵀ = rank A (row rank = column rank), citing Mathlib.

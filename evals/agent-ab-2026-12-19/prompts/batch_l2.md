@@ -1,0 +1,5 @@
+- L06: Gershgorin circle theorem: every eigenvalue of a complex square matrix lies in the union of the discs centred at a_ii with radius Σ_{j≠i} |a_ij|.
+- L07: Ky Fan's maximum principle: for a Hermitian n×n matrix A and k ≤ n, the sum of its k largest eigenvalues equals the maximum of trace(Uᴴ A U) over n×k matrices U with orthonormal columns.
+- L08: Kantorovich inequality: for a positive definite matrix A with eigenvalues in [m, M] and unit vector x, (xᵀAx)(xᵀA⁻¹x) ≤ (M+m)²/(4Mm).
+- L09: Schur–Horn theorem: a real vector d is the diagonal of a Hermitian matrix with eigenvalues λ if and only if d is majorized by λ.
+- L10: Hardy's inequality (integral form): for p > 1 and nonnegative f, ∫_0^∞ ((1/x)∫_0^x f(t) dt)^p dx ≤ (p/(p−1))^p ∫_0^∞ f(x)^p dx.

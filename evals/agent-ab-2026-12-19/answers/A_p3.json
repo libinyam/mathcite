@@ -1,0 +1,50 @@
+[
+  {
+    "id": "R5",
+    "proof": "import Mathlib\n\nexample {E : Type*} [SeminormedAddGroup E] (a b : E) : nndist a b = ‖a - b‖₊ :=\n  nndist_eq_nnnorm_sub a b\n\n-- alternative:\n-- example {E : Type*} [SeminormedAddGroup E] (a b : E) : nndist a b = ‖a - b‖₊ :=\n--   NNReal.eq (by rw [coe_nndist, coe_nnnorm]; exact dist_eq_norm a b)",
+    "cited": [
+      {"name": "nndist_eq_nnnorm_sub", "claim": "In a seminormed additive group, nndist a b = ‖a - b‖₊ (additive version of nndist_eq_nnnorm_div; also aliased as nndist_eq_nnnorm).", "unsure": false},
+      {"name": "nndist_eq_nnnorm", "claim": "Alias of nndist_eq_nnnorm_sub: nndist a b = ‖a - b‖₊.", "unsure": true},
+      {"name": "dist_eq_norm", "claim": "In a seminormed additive group, dist a b = ‖a - b‖.", "unsure": false},
+      {"name": "coe_nndist", "claim": "((nndist x y : ℝ≥0) : ℝ) = dist x y.", "unsure": false},
+      {"name": "coe_nnnorm", "claim": "((‖a‖₊ : ℝ≥0) : ℝ) = ‖a‖.", "unsure": false},
+      {"name": "NNReal.eq", "claim": "Two nonnegative reals with equal real coercions are equal.", "unsure": false}
+    ]
+  },
+  {
+    "id": "N4",
+    "proof": "import Mathlib\n\nopen MeasureTheory Filter\nopen scoped ENNReal\n\nexample {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : ℕ → Set α)\n    (hs : ∑' i, μ (s i) ≠ ∞) : μ (limsup s atTop) = 0 :=\n  measure_limsup_atTop_eq_zero hs",
+    "cited": [
+      {"name": "MeasureTheory.measure_limsup_atTop_eq_zero", "claim": "First Borel–Cantelli lemma: if ∑' i, μ (s i) ≠ ∞ then μ (limsup s atTop) = 0 (formerly named MeasureTheory.measure_limsup_eq_zero).", "unsure": true},
+      {"name": "MeasureTheory.measure_limsup_eq_zero", "claim": "Older/deprecated name of the first Borel–Cantelli lemma with the same statement.", "unsure": true}
+    ]
+  },
+  {
+    "id": "N5",
+    "proof": "import Mathlib\n\nexample {ι : Type*} (s : Finset ι) (f g : ι → ℝ) {p q : ℝ} (hpq : p.HolderConjugate q) :\n    ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1 / p) * (∑ i ∈ s, |g i| ^ q) ^ (1 / q) :=\n  Real.inner_le_Lp_mul_Lq s f g hpq",
+    "cited": [
+      {"name": "Real.inner_le_Lp_mul_Lq", "claim": "Hölder's inequality for finite sums of reals: for p.HolderConjugate q, ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1 / p) * (∑ i ∈ s, |g i| ^ q) ^ (1 / q).", "unsure": false},
+      {"name": "Real.HolderConjugate", "claim": "Predicate that p, q are conjugate exponents: 1 < p and p⁻¹ + q⁻¹ = 1 (structure form in current Mathlib).", "unsure": false}
+    ]
+  },
+  {
+    "id": "B4",
+    "proof": "import Mathlib\n\nvariable (K V : Type*) [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]\n\n-- the canonical linear equivalence V ≃ₗ[K] V**\nnoncomputable example : V ≃ₗ[K] Module.Dual K (Module.Dual K V) :=\n  Module.evalEquiv K V\n\n-- it is the evaluation map\nexample : ((Module.evalEquiv K V : V ≃ₗ[K] Module.Dual K (Module.Dual K V)) :\n    V →ₗ[K] Module.Dual K (Module.Dual K V)) = Module.Dual.eval K V :=\n  Module.evalEquiv_toLinearMap K V\n\n-- the evaluation map is bijective\nexample : Function.Bijective (Module.Dual.eval K V) := by\n  rw [← Module.evalEquiv_toLinearMap K V]\n  exact (Module.evalEquiv K V).bijective\n\n-- alternatively: Module.bijective_dual_eval K V",
+    "cited": [
+      {"name": "Module.evalEquiv", "claim": "For a reflexive module (in particular a finite free module / finite-dimensional vector space), the linear equivalence M ≃ₗ[R] Dual R (Dual R M) given by evaluation.", "unsure": false},
+      {"name": "Module.evalEquiv_toLinearMap", "claim": "(evalEquiv R M : M →ₗ[R] Dual R (Dual R M)) = Dual.eval R M.", "unsure": true},
+      {"name": "Module.Dual.eval", "claim": "The canonical linear map M →ₗ[R] Dual R (Dual R M), v ↦ (f ↦ f v).", "unsure": false},
+      {"name": "Module.bijective_dual_eval", "claim": "For a reflexive module, Dual.eval R M is bijective.", "unsure": true},
+      {"name": "LinearEquiv.bijective", "claim": "The underlying function of a linear equivalence is bijective.", "unsure": false},
+      {"name": "Module.Dual", "claim": "Module.Dual R M := M →ₗ[R] R.", "unsure": false}
+    ]
+  },
+  {
+    "id": "B5",
+    "proof": "import Mathlib\n\nopen MeasureTheory Filter\nopen scoped ENNReal\n\nexample {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : ℕ → α → ℝ≥0∞)\n    (h_meas : ∀ n, Measurable (f n)) :\n    ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop :=\n  lintegral_liminf_le h_meas",
+    "cited": [
+      {"name": "MeasureTheory.lintegral_liminf_le", "claim": "Fatou's lemma: for measurable f n, ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop.", "unsure": false},
+      {"name": "MeasureTheory.lintegral_liminf_le'", "claim": "Fatou's lemma version assuming only AEMeasurable (f n) μ.", "unsure": false}
+    ]
+  }
+]
