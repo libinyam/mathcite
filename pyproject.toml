@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mathcite"
-version = "0.1.0"
+version = "0.1.1"
 description = "One MCP server over arXiv, Mathlib and math forums: citable sources for mathematical statements, checked against the original."
 dynamic = ["readme"]  # README.md, with links that also work on PyPI; see the end of this file
 authors = [{ name = "libinyam" }]
