@@ -71,13 +71,6 @@ def to_record(item: Any, fetched_at: datetime) -> SourceRecord:
 ADAPTER = Adapter(
     name=NAME,
     summary="Mathlib declarations by a constant, part of a name, or the shape of a type.",
-    description=(
-        "Exact search over the types and names of Lean and Mathlib declarations: by a constant (Real.sin), "
-        "a part of the name (\"two_pi\"), a subexpression with _ or ?a for anything, or a conclusion "
-        "(|- _ < _). Everything it returns matches the pattern. The order is that of the modules, basic "
-        "ones first, not relevance. Use it when you know what the Lean statement looks like. It cannot "
-        "read a sentence in words: use leansearch or theoremgraph for that."
-    ),
     docs_url="https://loogle.lean-lang.org/",
     covers=(SourceType.lean,),
     terms=(

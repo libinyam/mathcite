@@ -27,6 +27,7 @@ bench/                   基准集
 ## 命令
 
 ```bash
+git config core.hooksPath .githooks            # 每个克隆做一次：以后 git push 前先跑下面三项，不过就不推
 python -m ruff check                                # 代码规范检查；CI 跑这个
 python -m ty check                                  # 静态类型检查；CI 跑这个
 python -m pytest                                    # 回放 fixture + 架构不变量，不联网；CI 跑这个
@@ -49,7 +50,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 - `build_request(query) -> HttpRequest`：不做 IO。
 - `items(body) -> list`：不做 IO，从解析好的响应里取出结果列表，原样返回。多于 `query.limit` 的由 `run_adapter` 截掉。HTTP 200 的响应里写着上游自己出错时，抛 `UpstreamFailure`（如 Loogle 的后端崩溃）。
 - `to_record(item, fetched_at) -> SourceRecord | None`：不做 IO，读其中一条。格式不对就让它抛异常，不要自己接住：`run_adapter` 会跳过这一条，并在状态里写明。返回 `None` 表示有意不收（如 Hexagon 已撤稿的论文），不计数。
-- 声明部分：`summary`（一行）、`description`、`docs_url`、`covers`、`terms`、`timeout_s`、`rate_limit`、`auth`、`notes`、`cache_ttl_s`（缓存多久内不再问上游，默认 1 天；上游内容变得慢、查一次又贵的可以调长）。其中 `summary`、`covers`、`terms`、`rate_limit`、`notes`、`docs_url` 会经 `list_upstreams` 原样给 agent 看，所以只和开发有关的事（比如 fixture 怎么录的）写进模块的 docstring，不写进 `notes`。
+- 声明部分：`name`、`summary`（一行）、`docs_url`、`covers`、`terms`、`timeout_s`、`rate_limit`、`auth`、`notes`、`cache_ttl_s`（缓存多久内不再问上游，默认 1 天；上游内容变得慢、查一次又贵的可以调长）。其中 `name`、`summary`、`covers`、`terms`、`rate_limit`、`notes`、`docs_url` 会经 `list_upstreams` 给 agent 看（`tests/test_architecture.py` 照这一句检查），所以只和开发有关的事（比如 fixture 怎么录的）写进模块的 docstring，不写进 `notes`。
 - 可选的 `read_remark(body, query) -> str | None`：结果以外值得告诉 agent 的一句话，比如一共匹配多少条、查询为什么没法用，写进状态的 `detail`。
 
 限速、凭证、超时、缓存，以及把失败转成 `UpstreamStatus`，都由 `run_adapter` 和 `http.py` 统一处理，适配器里不要写这些。测试和 `record` 不经过缓存。
@@ -66,7 +67,7 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 6. **凭证只在传输层加。** 适配器、fixture 和缓存里永远不出现 key；本地用环境变量（如 `STACKEXCHANGE_KEY`）。
 7. **mathcite 自己不跑验证（不编译 Lean），只如实记录上游的验证结果。** AI 产出结果的 `ai_origin.claim_status` 是生产方的说法，照抄并注明来源，不要把它当成 mathcite 的核验，也不要因此改 `verification`。
 8. **`schema.py` 改了就重新导出并提交** `schema/theorem-card-v0.1.json`；破坏兼容的改动要升 `SCHEMA_VERSION`。
-9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖，也不经 HTTP 调用模型服务。合并、排序、核验都用确定的规则：不做语义去重，不判断 Lean 对应程度，不拆假设，这些要理解数学的判断交给宿主 agent。上游用模型做出的内容可以收（LeanSearch 的名称和说明、AI 产出的结果、TheoremGraph 的配对），但 `provenance` 要写明是哪家，适配器说明或 `match_evidence` 要写明是模型做的；`formal.match` 不能因此标 `exact`，`verification` 也不能因此改。远程适配器里不做任何文件、网络、数据库或环境变量访问。`tests/test_architecture.py` 会检查依赖和 import 里没有模型 SDK，以及适配器是纯函数；经 HTTP 调模型服务它查不出来，审代码时要看。
+9. **保持 Zero-LLM 与纯函数适配器。** `mathcite` 自身不引入任何大模型或向量模型依赖，也不经 HTTP 调用模型服务。合并、排序、核验都用确定的规则：不做语义去重，不判断 Lean 对应程度，不拆假设，这些要理解数学的判断交给宿主 agent。上游用模型做出的内容可以收（LeanSearch 的名称和说明、AI 产出的结果、TheoremGraph 的配对），但 `provenance` 要写明是哪家，适配器的 `notes` 或 `match_evidence` 要写明是模型做的；`formal.match` 不能因此标 `exact`，`verification` 也不能因此改。远程适配器里不做任何文件、网络、数据库或环境变量访问。`tests/test_architecture.py` 会检查依赖和 import 里没有模型 SDK，以及适配器是纯函数；经 HTTP 调模型服务它查不出来，审代码时要看。
 10. **上游的文字是引用，不能冒充 mathcite 的话。** 标题、作者名、帖子、报错信息都是别人写的，里面可能有换行，甚至有写给 agent 的指令。`render.py` 里一项就是一行，由 `_lines` 拼接；不要自己用 `\n` 把上游文字拼进 Markdown。
 11. **改了工具或核验说明的开头，同步改 `skills/mathcite/SKILL.md`。** `tests/test_skill.py` 会检查工具名和每种开头（如 `type may differ:`）都写到了。
 
@@ -79,9 +80,10 @@ python -m mathcite ingest-ai-results --checkout openai-math=PATH ...   # 改了 
 5. 写 `test_adapter.py`：回放 happy 检查关键字段；回放出错场景检查状态；再加一个 `@pytest.mark.live` 的实时测试。`tests/test_unreadable_results.py` 里也要给它加一种弄坏一条结果的办法。
 6. `python -m ruff check`、`python -m ty check`、`python -m pytest` 全部通过（不联网），再开 PR。
 
-## `description` 怎么写
+## 给 agent 看的文字怎么写
 
-agent 选工具、选上游，看的就是这段文字。写清三件事：它做什么，它不做什么，不合适时该改用哪一个。有坑就写进 `notes`，一条一件事（例如“`label` 字段为空，定理编号在 `name` 里”）。
+- **工具的 `description`（`mcp_server.py`）：** agent 选工具看的就是它。写清三件事：它做什么，它不做什么，不合适时该改用哪一个。
+- **上游的 `summary` 和 `notes`（`adapter.py`）：** agent 在 `list_upstreams` 里看到。`summary` 一行说它搜什么；`notes` 一条一件事，写坑（例如“`label` 字段为空，定理编号在 `name` 里”），也写哪些文字是模型写的、什么时候换一家更合适。
 
 ## 风格
 

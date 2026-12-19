@@ -81,7 +81,6 @@ def _rate_limited_by_status(response: HttpResponse) -> bool:
 class Adapter:
     name: str
     summary: str  # one line, for lists
-    description: str  # what it does, what it does not, what to use instead
     docs_url: str
     covers: tuple[SourceType, ...]
     terms: str  # license of the content and terms of the service, as far as known
@@ -99,7 +98,8 @@ class Adapter:
     # An environment variable with the address of one's own copy, for a service people can run
     # themselves. Requests then go there, without the pace meant for the public one.
     url_env: str | None = None
-    notes: tuple[str, ...] = ()  # operational caveats, one fact each
+    # What an agent should know before asking it or reading its answers, one fact each.
+    notes: tuple[str, ...] = ()
     fixtures_subdir: str = ""
     # How long a cached answer is used without asking again. After that it is
     # only a fallback for when the upstream fails (cache.RESPONSE_MAX_AGE).

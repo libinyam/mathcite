@@ -6,20 +6,33 @@ These pin the boundaries described in AGENT.md:
 - Every schema model rejects unknown fields (`extra="forbid"`).
 - Recorded fixtures carry no credentials or headers, match `synthetic-` naming, and stay trimmed.
 - Slice bounds never use `.find()` / `.rfind()` directly (a miss returns -1 and slices to the end).
+- What an adapter says to agents reaches them, in list_upstreams (#55).
+- No upstream's answer, and no local source's data, makes run_adapter raise (#56).
+- Every field of a card names the record it came from, with that record's time (#57).
 """
 
 from __future__ import annotations
 
 import ast
+import asyncio
+import dataclasses
 import inspect
 import json
+import re
 import tomllib
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
 from pydantic import BaseModel
 
 from mathcite import schema
-from mathcite.adapters import ADAPTERS
+from mathcite.adapters import ADAPTERS, Adapter, Query, run_adapter
+from mathcite.http import HttpResponse, ReplayTransport
+from mathcite.pipeline.merge import build_cards
+from mathcite.render import render_upstream_list
+from mathcite.schema import Card, SourceRecord, UpstreamState
+from mathcite.testing import replay
 
 ROOT = Path(__file__).parents[1]
 SRC = ROOT / "src" / "mathcite"
@@ -111,13 +124,111 @@ def test_every_registered_adapter_fulfills_the_adapter_contract():
         assert key == adapter.name
         assert (adapter.build_request is None) != (adapter.local_search is None), adapter.name
         assert adapter.summary.strip(), f"{adapter.name}: missing summary"
-        assert len(adapter.description.strip()) >= 100, f"{adapter.name}: description too short for agents"
         assert adapter.terms.strip(), f"{adapter.name}: missing terms/license note"
         assert adapter.docs_url.startswith("https://"), f"{adapter.name}: docs_url must be an https URL"
         assert adapter.covers, f"{adapter.name}: covers is empty"
         assert (adapter.home / "test_adapter.py").is_file(), f"{adapter.name}: missing test_adapter.py"
         if not adapter.is_local:
             assert (adapter.fixtures_dir / "happy.json").is_file(), f"{adapter.name}: missing happy.json fixture"
+
+
+# Fields that only tell the code what to do. One with something to say to agents does not belong here:
+# it goes in render._upstream_lines and in the sentence of AGENT.md that the test below reads.
+NOT_FOR_AGENTS = frozenset(
+    {
+        "auth", "build_request", "cache_ttl_s", "fixtures_subdir", "home", "is_rate_limited", "items",
+        "local_search", "read_quota", "read_remark", "timeout_s", "to_record", "url_env",
+    }
+)
+
+
+def _as_shown(adapter: Adapter, field: str) -> list[str]:
+    """What list_upstreams has to contain for this field."""
+    value = getattr(adapter, field)
+    if field == "rate_limit":
+        pace, per_day = value.min_interval_s, value.per_day
+        return [f"every {pace:g} s"] * bool(pace) + [f"{per_day} requests a day"] * bool(per_day)
+    return [value] if isinstance(value, str) else list(value)
+
+
+def test_list_upstreams_shows_agents_what_agent_md_says_it_does():
+    sentence = re.search(r"其中 (.+?) 会经 `list_upstreams`", (ROOT / "AGENT.md").read_text(encoding="utf-8"))
+    assert sentence, "AGENT.md no longer says which Adapter fields list_upstreams shows"
+    shown = set(re.findall(r"`(\w+)`", sentence[1]))
+    fields = {field.name for field in dataclasses.fields(Adapter)}
+    assert shown.isdisjoint(NOT_FOR_AGENTS)
+    assert shown | NOT_FOR_AGENTS == fields, "say in AGENT.md that agents see it, or list it in NOT_FOR_AGENTS"
+
+    blocks = render_upstream_list(None).split("\n\n")
+    for adapter in ADAPTERS.values():
+        [block] = [b for b in blocks if b.startswith(f"**{adapter.name}**")]
+        for field in shown:
+            for text in _as_shown(adapter, field):
+                assert text in block, f"list_upstreams leaves out {adapter.name}'s {field}: {text!r}"
+
+
+ODD_BODIES = (
+    None, "", "<html>busy</html>", 7, True, [], [None], [[]], [[None]], {}, {"error": None}, {"error": 5},
+    {"error": {"message": "x"}}, {"items": None}, {"items": [None]},
+)
+
+
+class _Answers:
+    """A transport that always gives this answer."""
+
+    def __init__(self, status: int, body: object) -> None:
+        self.response = HttpResponse(status, body, datetime(2026, 12, 18, tzinfo=UTC))
+
+    async def send(self, adapter, request):
+        return self.response
+
+
+@pytest.mark.parametrize("name", [a.name for a in ADAPTERS.values() if not a.is_local])
+def test_no_answer_of_an_upstream_makes_run_adapter_raise(name):
+    for status in (200, 400, 403, 429, 500):
+        for body in ODD_BODIES:
+            result = asyncio.run(run_adapter(ADAPTERS[name], Query(text="x"), _Answers(status, body)))
+            assert result.records == []
+            assert status == 200 or result.status.state != UpstreamState.ok, (status, body)
+
+
+@pytest.mark.parametrize("name", [a.name for a in ADAPTERS.values() if a.is_local])
+@pytest.mark.parametrize("error", [OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError])
+def test_no_error_in_a_local_source_makes_run_adapter_raise(name, error):
+    def fails(query: Query) -> HttpResponse:
+        raise error("broken")
+
+    adapter = dataclasses.replace(ADAPTERS[name], local_search=fails)
+    result = asyncio.run(run_adapter(adapter, Query(text="x"), ReplayTransport({})))
+
+    assert (result.records, result.status.state) == ([], UpstreamState.error)
+    assert error.__name__ in (result.status.detail or "")
+
+
+@pytest.mark.parametrize("ending", ["", " ..."])  # "..." is how LeanSearch marks a type it cut
+@pytest.mark.parametrize("name", [a.name for a in ADAPTERS.values() if not a.is_local])
+def test_every_field_of_a_card_names_the_record_it_came_from(name, ending):
+    copied = set(Card.model_fields) & set(SourceRecord.model_fields)
+    for found in replay(ADAPTERS[name], "happy").records:
+        first = found.model_copy(update={"statement_latex": found.statement_latex + ending})
+        # The same result from another upstream, fetched at another time, that says all of it differently.
+        second = found.model_copy(
+            update={
+                "upstream": "second",
+                "fetched_at": found.fetched_at + timedelta(days=1),
+                "statement_latex": f"{found.statement_latex} (second)",
+                "statement_text": "second",
+                "title": "second",
+            }
+        )
+        records = {(r.upstream, r.fetched_at): r for r in (first, second)}
+        for card in build_cards([first, second]):
+            filled = {field for field in copied if getattr(card, field) not in (None, [])}
+            assert {p.field for p in card.provenance} == filled
+            for p in card.provenance:
+                record = records.get((p.upstream, p.fetched_at))
+                assert record is not None, f"{p.field}: no record is from {p.upstream} at {p.fetched_at}"
+                assert getattr(record, p.field) == getattr(card, p.field), p.field
 
 
 def test_every_schema_model_forbids_unknown_fields():

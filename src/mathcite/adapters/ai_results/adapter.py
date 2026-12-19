@@ -132,17 +132,6 @@ ADAPTER = Adapter(
         "AI-produced results published by OpenAI, Anthropic and Google, "
         "read from their repositories at pinned commits."
     ),
-    description=(
-        "Searches results that AI systems produced and their makers published on GitHub: "
-        "openai/math (manuscripts, many with Lean proofs), anthropics/formal-math (Lean "
-        "projects with papers) and google/gemini-math (papers, two with Lean). Each card says "
-        "who produced the result and what backs it: 'formal' (the producer publishes a Lean proof "
-        "it says has no sorry), 'paper' (a manuscript only) or 'claim'. These are new, mostly "
-        "unrefereed results: treat them as claims to check, never as established theorems. "
-        "Answers from a local catalog, so it is fast and works offline. For established results "
-        "use theoremsearch (papers) or leansearch (Mathlib); for other AI-assisted preprints use "
-        "hexagon."
-    ),
     docs_url="https://github.com/libinyam/mathcite/blob/main/src/mathcite/ai_results/manifest.toml",
     covers=(SourceType.preprint,),
     terms=(
@@ -155,6 +144,8 @@ ADAPTER = Adapter(
     home=Path(__file__).parent,
     local_search=search_catalog,
     notes=(
+        "openai/math holds manuscripts, many with Lean proofs; anthropics/formal-math Lean projects "
+        "with papers; google/gemini-math a few papers.",
         "Local: answers from ai_results/catalog.json, read at the commits in manifest.toml; "
         "new results appear only after the catalog is rebuilt.",
         "'formal' is the producer's statement, backed by its own checks (e.g. formal-math's CI). "

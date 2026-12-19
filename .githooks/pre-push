@@ -1,0 +1,50 @@
+#!/bin/sh
+# Runs what the `test` job of .github/workflows/ci.yml runs, before anything is pushed.
+# Turn it on once per clone:  git config core.hooksPath .githooks
+# Push without it:            git push --no-verify
+
+# git tells a hook which commits are pushed, one ref per line. Deleting a branch pushes none.
+head=$(git rev-parse HEAD)
+pushed=
+other=
+while read -r _ commit _ _; do
+    case $commit in *[!0]*) ;; *) continue ;; esac
+    pushed=yes
+    [ "$commit" = "$head" ] || other=yes
+done
+[ -n "$pushed" ] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+if [ -n "$other" ] || [ -n "$(git status --porcelain)" ]; then
+    echo "pre-push: the files checked are those in $root, which are not exactly what is pushed" >&2
+fi
+
+# The tests run git themselves, and must not be pointed at this repository.
+unset $(git rev-parse --local-env-vars)
+cd "$root" || exit 1
+
+# A worktree has no .venv of its own: use the main folder's, but this worktree's code.
+python=$(command -v python || command -v python3)
+for venv in "$root/.venv" "$main/.venv"; do
+    for candidate in "$venv/Scripts/python.exe" "$venv/bin/python"; do
+        if [ -x "$candidate" ]; then
+            python=$candidate
+            break 2
+        fi
+    done
+done
+export PYTHONPATH="$root/src"
+
+check() {
+    echo "pre-push: $1" >&2
+    shift
+    "$python" -m "$@" >&2 && return
+    echo "pre-push: not pushed. Fix it, or skip the checks with: git push --no-verify" >&2
+    echo "pre-push: if a module is missing: $python -m pip install -e \".[dev]\"" >&2
+    exit 1
+}
+
+check "ruff" ruff check --quiet
+check "ty" ty check --quiet --python "$("$python" -c 'import sys; print(sys.prefix)')"
+check "pytest" pytest -q

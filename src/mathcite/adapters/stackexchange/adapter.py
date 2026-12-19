@@ -169,14 +169,6 @@ def make_adapter(name: str, site: str, site_label: str) -> Adapter:
     return Adapter(
         name=name,
         summary=f"Questions on {site_label}, through the official Stack Exchange API.",
-        description=(
-            f"Search questions on {site_label} by relevance, optionally by tag or only "
-            "those with an accepted answer. Each hit is one question: title, body, link, "
-            "author and its CC BY-SA license, with up to two answers (the accepted one, then "
-            "the highest-scored) as posted, each with its own author and license. Use it for "
-            "research-level questions, counterexamples and 'where is this proved'; for "
-            "theorem statements use theoremsearch."
-        ),
         docs_url="https://api.stackexchange.com/docs/advanced-search",
         covers=(SourceType.forum,),
         terms=(
