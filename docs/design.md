@@ -369,7 +369,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 本地 SQLite 缓存：省额度、上游失败时降级、`get_card` 跨会话（2026-12-09）
 - [x] 基准集第一版约 100 条（分析、线性代数各 50 条；其中 70 条只做过 AI 对抗审核，见 `bench/README.md`）
   - [x] 评测脚本和第一份分数，并据此定了搜索的默认条数（#18、#22；2026-12-12）
-- [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
+- [x] README、演示动图、安装说明（2026-12-18；用法细节在 `docs/usage.md`，开发说明在 `CONTRIBUTING.md`）
   - [x] 一行安装：`uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server`，仓库根目录带 `.mcp.json`（2026-12-09）。用 `python -m` 而不用 `mathcite-mcp`：Windows 上 uv 和 pip 生成的启动器 `.exe` 都没有签名，开着智能应用控制时会被拦下（本机实测：uv 刚生成的那次被拦下，之后有时又能跑，靠不住）。发 PyPI、登记 MCP Registry、插件清单等决定公开时再做（issue #11）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）
 - [x] 在本机录 Hexagon 的真实 fixture（2026-12-09）
@@ -403,19 +403,9 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 
 注意：“没查到后续进展”不等于问题仍然开放，卡片要写明查到哪一天、查了哪些来源。难度和是否适合自己做，仍要你和导师判断。
 
-## README 大纲与项目名
+## README 与项目名
 
-**README 大纲**
-
-1. 一句话：把散落的数学检索统一成 agent 能直接引用的定理卡片
-2. 一个动图或终端截图：问一句话，拿回一张带出处和 Lean 名的卡片
-3. 快速开始：安装、在 Claude Code / Codex 里添加 MCP server、命令行示例
-4. 卡片格式：字段说明，链到 JSON Schema
-5. 上游与致谢：每个上游的链接、论文引用、覆盖范围
-6. 评测：基准集说明和最新分数表
-7. 许可与数据来源：代码许可、卡片如何继承来源许可、私有笔记不上传
-8. 路线图
-9. 怎么贡献：最低门槛是贡献基准条目；其次是新上游适配器
+**README（2026-12-18 定）：** 首页只放一句话定位、动图、几条亮点、安装命令、可以照抄的问题和两条使用前须知，其余链到 `docs/usage.md`（用法、核对结果的含义、排错）和 `CONTRIBUTING.md`（开发）。新的细节加到那两份里，不加到首页。
 
 **仓库结构（已按此搭好）**
 

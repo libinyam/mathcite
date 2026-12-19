@@ -43,5 +43,5 @@ body:
     id: log
     attributes:
       label: 报错信息（装不上时）
-      description: 在终端跑 README 安装第 2 步的命令，把输出贴过来。
+      description: 在终端跑 README 安装一节里的搜索命令，把输出贴过来。
       render: text
