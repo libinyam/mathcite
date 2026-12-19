@@ -44,8 +44,10 @@ from typing import Any
 
 from .adapters import FORMAL_UPSTREAMS, LEANSEARCH, THEOREMGRAPH, THEOREMSEARCH, Adapter, Query, run_adapter
 from .cache import Cache
-from .http import LiveTransport, Transport
+from .http import HttpRequest, LiveTransport, Transport
 from .schema import SourceRecord, SourceType, UpstreamState
+from .verify.mathlib_docs import ENDPOINT as MATHLIB_DOCS
+from .verify.mathlib_docs import find_declaration, page_url
 
 UPSTREAMS = (THEOREMSEARCH, LEANSEARCH, THEOREMGRAPH)  # what search_theorems and find_formal ask
 LEAN = frozenset(a.name for a in FORMAL_UPSTREAMS)  # judged by name
@@ -78,6 +80,80 @@ def load_entries(bench_dir: Path, drafts: bool) -> tuple[list[dict[str, Any]], i
         return entries, 0
     checked = [e for e in entries if e.get("checked_by")]
     return checked, len(entries) - len(checked)
+
+
+def all_entries(bench_dir: Path) -> list[dict[str, Any]]:
+    """Every entry, checked or not: the files in bench_dir and in its drafts folder."""
+    checked, _ = load_entries(bench_dir, drafts=False)
+    drafts, _ = load_entries(bench_dir, drafts=True)
+    return checked + drafts
+
+
+# --- sources -------------------------------------------------------------------
+#
+# An entry's `expected.source` is the Mathlib docs page of its first Lean name, so
+# anyone can open it and a program can check it. Textbook chapters were left out:
+# written from memory they are easy to get wrong, and nothing could check them.
+
+
+def mathlib_source(name: str, module: str) -> dict[str, str]:
+    """The source of an entry whose first Lean name is `name`, declared in `module`."""
+    return {"type": "lean", "id": f"mathlib4/{name}", "title": module, "url": f"{page_url(module)}#{name}"}
+
+
+def source_problems(entry: dict[str, Any]) -> list[str]:
+    """What is wrong with an entry's source without opening it: shape, name, address."""
+    where = entry["id"]
+    source = entry["expected"].get("source")
+    if not source:
+        return [f"{where}: no source"]
+    names = entry["expected"].get("lean") or []
+    name = source.get("id", "").removeprefix("mathlib4/")
+    problems = []
+    if source.get("type") != "lean" or not source.get("id", "").startswith("mathlib4/"):
+        problems.append(f"{where}: the source is not a Mathlib declaration")
+    if name not in names:
+        problems.append(f"{where}: the source names {name}, which is not in expected.lean")
+    module = source.get("title") or ""
+    if source.get("url") != f"{page_url(module)}#{name}":
+        problems.append(f"{where}: the source's url is not the docs page of {module} at #{name}")
+    return problems
+
+
+async def _source_pages(
+    entries: Sequence[dict[str, Any]], transport: Transport, progress: Callable[[str], None] | None
+) -> list[str]:
+    by_page: dict[str, list[tuple[str, str]]] = {}
+    for entry in entries:
+        source = entry["expected"].get("source") or {}
+        url = source.get("url") or ""
+        if "#" in url:
+            page, name = url.split("#", 1)
+            by_page.setdefault(page, []).append((entry["id"], name))
+    problems = []
+    for page, wanted in by_page.items():
+        try:
+            response = await transport.send(MATHLIB_DOCS, HttpRequest("GET", page))
+        except Exception as e:  # any failure to open a page is reported, not raised
+            problems += [f"{where}: could not open {page} ({type(e).__name__}: {e})" for where, _ in wanted]
+            continue
+        if response.status != 200 or not isinstance(response.body, str):
+            problems += [f"{where}: {page} answered HTTP {response.status}" for where, _ in wanted]
+            continue
+        for where, name in wanted:
+            if find_declaration(response.body, name) is None:
+                problems.append(f"{where}: {page} has no declaration {name}")
+        if progress:
+            progress(f"{page}: {len(wanted)} checked")
+    return problems
+
+
+def check_sources(
+    entries: Sequence[dict[str, Any]], transport: Transport, progress: Callable[[str], None] | None = None
+) -> list[str]:
+    """Open each entry's source and check that its page has the declaration. Live."""
+    problems = [p for entry in entries for p in source_problems(entry)]
+    return problems + asyncio.run(_source_pages(entries, transport, progress))
 
 
 # --- asking the upstreams --------------------------------------------------------

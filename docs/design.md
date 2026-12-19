@@ -361,7 +361,7 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 出处核验（arXiv）：读 arXiv 那个版本的 HTML，确认陈述和编号存在；MCP 工具 `verify_source`（2026-12-09）
 - [x] 出处核验（Mathlib）：确认声明在当前 Mathlib 里，类型和卡片一致（2026-12-09）
 - [x] 本地 SQLite 缓存：省额度、上游失败时降级、`get_card` 跨会话（2026-12-09）
-- [ ] 基准集第一版约 100 条（已有 30 条，见 `bench/README.md`）
+- [x] 基准集第一版约 100 条（分析、线性代数各 50 条；其中 70 条只做过 AI 对抗审核，见 `bench/README.md`）
   - [x] 评测脚本和第一份分数，并据此定了搜索的默认条数（#18、#22；2026-12-12）
 - [ ] README、示例、在 Claude Code 里的安装说明（初版已有，缺演示动图）
   - [x] 一行安装：`uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server`，仓库根目录带 `.mcp.json`（2026-12-09）。用 `python -m` 而不用 `mathcite-mcp`：Windows 上 uv 和 pip 生成的启动器 `.exe` 都没有签名，开着智能应用控制时会被拦下（本机实测：uv 刚生成的那次被拦下，之后有时又能跑，靠不住）。发 PyPI、登记 MCP Registry、插件清单等决定公开时再做（issue #11）
