@@ -4,9 +4,9 @@
 
 ## 安装
 
-基本步骤见 [README](../README.md#安装)。先在终端跑一次不能省：第一次启动约 40 秒，而 Claude Code 默认只等 30 秒，Codex 只等 10 秒。
+基本步骤见 [README](../README.md#安装)。先在终端跑一次不能省：第一次启动要下载，实测 40 到 80 秒，而 Claude Code 默认只等 30 秒，Codex 只等 10 秒。
 
-**Codex 还要多改一处。** 装好以后每次启动也要 7–8 秒，离 10 秒太近。在 `~/.codex/config.toml` 的 `[mcp_servers.mathcite]` 下面加一行：
+**Codex 还要多改一处。** 装好以后每次启动也要 7–11 秒，会超过 10 秒。在 `~/.codex/config.toml` 的 `[mcp_servers.mathcite]` 下面加一行：
 
 ```toml
 startup_timeout_sec = 60
@@ -107,4 +107,4 @@ arXiv 要求请求间隔 15 秒，所以连着核对几篇会慢一些。Mathlib
 - **找不到 `uvx`：** 装完 uv 要重开终端和 agent。还找不到就把命令里的 `uvx` 换成完整路径（Windows 用 `where.exe uvx` 查，macOS 和 Linux 用 `which uvx`）。
 - **搜索很慢或少了结果：** 看末尾的 `upstreams:` 一行，多半是某家服务出了故障。
 - **为什么写 `python -m` 而不用 `mathcite-mcp`：** 后者在 Windows 上是没有签名的 `.exe`，开着“智能应用控制”时会被拦下。
-- **系统：** 安装步骤目前只在 Windows 11 上完整走过。macOS 和 Linux 上遇到问题，请[告诉我们](https://github.com/libinyam/mathcite/issues/new/choose)。
+- **系统：** 安装步骤在 Windows 11 上完整走过；Linux 上只有自动测试；macOS 没试过。遇到问题，请[告诉我们](https://github.com/libinyam/mathcite/issues/new/choose)。

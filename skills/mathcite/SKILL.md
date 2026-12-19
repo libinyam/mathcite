@@ -72,4 +72,4 @@ claude mcp add --scope user mathcite -- uvx --from git+https://github.com/libiny
 codex mcp add mathcite -- uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server
 ```
 
-Before that, run `uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "Banach fixed point theorem"` once in a terminal: the first start downloads for about 40 seconds, longer than Claude Code (30 s) or Codex (10 s) waits for a server.
+Before that, run `uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "Banach fixed point theorem"` once in a terminal: the first start downloads for about a minute, longer than Claude Code (30 s) or Codex (10 s) waits for a server.

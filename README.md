@@ -15,7 +15,7 @@
 
 ## 安装
 
-不用注册，也不用 API key。先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 git，在终端跑一次（第一次约 40 秒，跳过的话 agent 多半会连不上）：
+不用注册，也不用 API key。先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 git，在终端跑一次（第一次要下载，约一分钟；跳过的话 agent 多半会连不上）：
 
 ```bash
 uvx --from git+https://github.com/libinyam/mathcite python -m mathcite search "Banach fixed point theorem"
