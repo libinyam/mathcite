@@ -1,8 +1,8 @@
 # mathcite
 
-给 AI agent 找可引用的数学出处，并对照原文核对。
+一个 MCP 就能搜 arXiv 论文、Mathlib 和数学论坛，给 AI agent 找可引用的数学出处，并对照原文核对。
 
-*Citable sources for mathematical statements, checked against the original, for AI agents. Docs are in Chinese.*
+*One MCP server that searches arXiv papers, Mathlib and math forums, and gives AI agents citable sources checked against the original. Docs are in Chinese.*
 
 ![agent 用 mathcite 找到 Green–Tao 定理的原论文，核对编号和原文，给出引用](docs/demo.gif)
 
