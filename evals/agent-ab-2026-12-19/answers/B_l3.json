@@ -1,0 +1,57 @@
+[
+ {
+  "id": "L11",
+  "answer": "found",
+  "arxiv_id": "1903.10801v1",
+  "title": "On Bernstein's inequality for polynomials",
+  "authors": "Hervé Queffélec, Rachid Zarouf",
+  "year": 2019,
+  "number": "Theorem 1.1",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L12",
+  "answer": "not_found",
+  "arxiv_id": "",
+  "title": "",
+  "authors": "",
+  "year": "",
+  "number": "",
+  "quote": "",
+  "searches": 5
+ },
+ {
+  "id": "L13",
+  "answer": "not_found",
+  "arxiv_id": "",
+  "title": "",
+  "authors": "",
+  "year": "",
+  "number": "",
+  "quote": "",
+  "searches": 3
+ },
+ {
+  "id": "L14",
+  "answer": "found",
+  "arxiv_id": "1205.1135v2",
+  "title": "Some companions of perturbed Ostrowski type inequalities for functions whose second derivatives are bounded and application",
+  "authors": "Wenjun Liu, Yiting Zhu",
+  "year": 2012,
+  "number": "Lemma 2.2",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ },
+ {
+  "id": "L15",
+  "answer": "found",
+  "arxiv_id": "1901.00540v1",
+  "title": "Perron and Frobenius meet Carathéodory",
+  "authors": "Márton Naszódi, Alexandr Polyanskii",
+  "year": 2019,
+  "number": "Lemma 1",
+  "quote": "(removed: quoted from the paper; see checks/arxiv_check.jsonl for the match)",
+  "searches": 2
+ }
+]

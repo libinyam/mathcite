@@ -1,0 +1,5 @@
+- L01: A complete metric space and a map T such that some iterate T^N is a contraction: T has a unique fixed point.
+- L02: Darboux's theorem: the derivative of a function differentiable on an interval has the intermediate value property.
+- L03: Gronwall's inequality in integral form: if u(t) ≤ α(t) + ∫_a^t β(s) u(s) ds with β ≥ 0, then u(t) ≤ α(t) + ∫_a^t α(s) β(s) exp(∫_s^t β(r) dr) ds.
+- L04: Weyl's inequality for eigenvalues of a sum of Hermitian matrices: λ_{i+j-1}(A+B) ≤ λ_i(A) + λ_j(B) (eigenvalues in decreasing order).
+- L05: The Hoffman–Wielandt inequality: for normal matrices A and B, there is a permutation σ with Σ |λ_i(A) − λ_σ(i)(B)|² ≤ ‖A − B‖_F².

@@ -1,0 +1,5 @@
+- L11: Bernstein's inequality for trigonometric polynomials: if T is a trigonometric polynomial of degree n, then ‖T'‖_∞ ≤ n ‖T‖_∞.
+- L12: Carleman's inequality: for nonnegative a_n, Σ_{n≥1} (a_1 a_2 ⋯ a_n)^{1/n} ≤ e Σ_{n≥1} a_n.
+- L13: Opial's inequality: if f is absolutely continuous on [0, h] with f(0) = 0, then ∫_0^h |f f'| dx ≤ (h/2) ∫_0^h (f')² dx.
+- L14: Grüss inequality: if m ≤ f ≤ M and n ≤ g ≤ N on [a, b], then |(1/(b−a))∫fg − (1/(b−a))²∫f∫g| ≤ (M−m)(N−n)/4.
+- L15: Perron–Frobenius for positive matrices: a square matrix with all entries positive has a simple positive eigenvalue equal to its spectral radius, with an eigenvector whose entries are all positive.

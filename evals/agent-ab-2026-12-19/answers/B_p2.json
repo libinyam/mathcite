@@ -1,0 +1,44 @@
+[
+  {
+    "id": "R3",
+    "searches": 4,
+    "proof": "import Mathlib\n\nexample {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}\n    (hf : Continuous f) (s : Set X) : Continuous (fun x : s => f x) :=\n  hf.comp continuous_subtype_val",
+    "cited": [
+      {"name": "Continuous.comp", "claim": "If g and f are continuous then g ∘ f is continuous (hg.comp hf : Continuous (g ∘ f)).", "unsure": false, "via_mathcite": true},
+      {"name": "continuous_subtype_val", "claim": "The inclusion Subtype.val : {x // p x} → X is continuous for the subspace topology.", "unsure": false, "via_mathcite": true}
+    ]
+  },
+  {
+    "id": "R4",
+    "searches": 1,
+    "proof": "import Mathlib\n\nexample {R : Type*} [NonUnitalSeminormedRing R] (x y : R) : ‖x * y‖₊ ≤ ‖x‖₊ * ‖y‖₊ :=\n  nnnorm_mul_le x y",
+    "cited": [
+      {"name": "nnnorm_mul_le", "claim": "In a NonUnitalSeminormedRing, ‖a * b‖₊ ≤ ‖a‖₊ * ‖b‖₊.", "unsure": false, "via_mathcite": true}
+    ]
+  },
+  {
+    "id": "N3",
+    "searches": 1,
+    "proof": "import Mathlib\n\nexample (𝕜 : Type*) [NontriviallyNormedField 𝕜] [ProperSpace 𝕜] {E : Type*}\n    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {s : Set E} (hs : s ∈ nhds (0 : E)) :\n    IsCompact (WeakDual.polar 𝕜 s) :=\n  WeakDual.isCompact_polar 𝕜 hs",
+    "cited": [
+      {"name": "WeakDual.isCompact_polar", "claim": "Banach–Alaoglu: for a normed space E over a proper nontrivially normed field 𝕜 and s ∈ nhds 0, WeakDual.polar 𝕜 s is compact in the weak-* topology.", "unsure": false, "via_mathcite": true},
+      {"name": "WeakDual.polar", "claim": "The polar of a set s ⊆ E as a subset of WeakDual 𝕜 E: functionals with ‖x' z‖ ≤ 1 for all z ∈ s.", "unsure": false, "via_mathcite": true}
+    ]
+  },
+  {
+    "id": "B2",
+    "searches": 1,
+    "proof": "import Mathlib\n\nexample {α β : Type*} [TopologicalSpace α] [CompactSpace α] [PseudoMetricSpace β]\n    [CompactSpace β] (A : Set (α →ᵇ β)) (closed : IsClosed A)\n    (H : Equicontinuous ((↑) : A → α → β)) : IsCompact A :=\n  BoundedContinuousFunction.arzela_ascoli₁ A closed H",
+    "cited": [
+      {"name": "BoundedContinuousFunction.arzela_ascoli₁", "claim": "Arzelà–Ascoli: on a compact space α with compact pseudometric codomain β, a closed equicontinuous set A of bounded continuous functions α →ᵇ β is compact.", "unsure": false, "via_mathcite": true}
+    ]
+  },
+  {
+    "id": "B3",
+    "searches": 1,
+    "proof": "import Mathlib\n\nexample {m n K : Type*} [Fintype m] [Fintype n] [Field K] (A : Matrix m n K) :\n    Aᵀ.rank = A.rank :=\n  Matrix.rank_transpose A",
+    "cited": [
+      {"name": "Matrix.rank_transpose", "claim": "For A : Matrix m n R over a field with finite index types, Aᵀ.rank = A.rank.", "unsure": false, "via_mathcite": true}
+    ]
+  }
+]

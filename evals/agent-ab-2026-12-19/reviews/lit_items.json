@@ -1,0 +1,80 @@
+[
+ {
+  "id": "L01",
+  "asked": "A complete metric space and a map T such that some iterate T^N is a contraction: T has a unique fixed point.",
+  "paper": "Global continuation of homoclinic solutions",
+  "number": "Lemma C.1"
+ },
+ {
+  "id": "L02",
+  "asked": "Darboux's theorem: the derivative of a function differentiable on an interval has the intermediate value property.",
+  "paper": "Differentiability versus continuity: Restriction and extension theorems and monstrous examples",
+  "number": "Theorem 2.1"
+ },
+ {
+  "id": "L03",
+  "asked": "Gronwall's inequality in integral form: if u(t) ≤ α(t) + ∫_a^t β(s) u(s) ds with β ≥ 0, then u(t) ≤ α(t) + ∫_a^t α(s) β(s) exp(∫_s^t β(r) dr) ds.",
+  "paper": "Wellposedness of NLS in Modulation Spaces",
+  "number": "Lemma 5.8"
+ },
+ {
+  "id": "L04",
+  "asked": "Weyl's inequality for eigenvalues of a sum of Hermitian matrices: λ_{i+j-1}(A+B) ≤ λ_i(A) + λ_j(B) (eigenvalues in decreasing order).",
+  "paper": "Eigenvalue bounds for preconditioned symmetric multiple saddle-point matrices",
+  "number": "Lemma 7"
+ },
+ {
+  "id": "L05",
+  "asked": "The Hoffman–Wielandt inequality: for normal matrices A and B, there is a permutation σ with Σ |λ_i(A) − λ_σ(i)(B)|² ≤ ‖A − B‖_F².",
+  "paper": "Spectra of contractions of the Gaussian Orthogonal Tensor Ensemble",
+  "number": "Lemma A.1"
+ },
+ {
+  "id": "L06",
+  "asked": "Gershgorin circle theorem: every eigenvalue of a complex square matrix lies in the union of the discs centred at a_ii with radius Σ_{j≠i} |a_ij|.",
+  "paper": "Unifying matrix stability concepts with a view to applications",
+  "number": "Theorem 13"
+ },
+ {
+  "id": "L07",
+  "asked": "Ky Fan's maximum principle: for a Hermitian n×n matrix A and k ≤ n, the sum of its k largest eigenvalues equals the maximum of trace(Uᴴ A U) over n×k matrices U with orthonormal columns.",
+  "paper": "Convex functions on graphs: Sum of the eigenvalues",
+  "number": "Theorem 1.2"
+ },
+ {
+  "id": "L08",
+  "asked": "Kantorovich inequality: for a positive definite matrix A with eigenvalues in [m, M] and unit vector x, (xᵀAx)(xᵀA⁻¹x) ≤ (M+m)²/(4Mm).",
+  "paper": "On a Family of Relaxed Gradient Descent Methods for Quadratic Minimization",
+  "number": "Theorem 4"
+ },
+ {
+  "id": "L09",
+  "asked": "Schur–Horn theorem: a real vector d is the diagonal of a Hermitian matrix with eigenvalues λ if and only if d is majorized by λ.",
+  "paper": "For high-dimensional hierarchical models, consider exchangeability of effects across covariates instead of across datasets",
+  "number": "Theorem D.4"
+ },
+ {
+  "id": "L10",
+  "asked": "Hardy's inequality (integral form): for p > 1 and nonnegative f, ∫_0^∞ ((1/x)∫_0^x f(t) dt)^p dx ≤ (p/(p−1))^p ∫_0^∞ f(x)^p dx.",
+  "paper": "A refinement of a Hardy type inequality for negative exponents, and sharp applications to Muckenhoupt weights on R",
+  "number": "Theorem C"
+ },
+ {
+  "id": "L11",
+  "asked": "Bernstein's inequality for trigonometric polynomials: if T is a trigonometric polynomial of degree n, then ‖T'‖_∞ ≤ n ‖T‖_∞.",
+  "paper": "On Bernstein's inequality for polynomials",
+  "number": "Theorem 1.1"
+ },
+ {
+  "id": "L14",
+  "asked": "Grüss inequality: if m ≤ f ≤ M and n ≤ g ≤ N on [a, b], then |(1/(b−a))∫fg − (1/(b−a))²∫f∫g| ≤ (M−m)(N−n)/4.",
+  "paper": "Some companions of perturbed Ostrowski type inequalities for functions whose second derivatives are bounded and application",
+  "number": "Lemma 2.2"
+ },
+ {
+  "id": "L15",
+  "asked": "Perron–Frobenius for positive matrices: a square matrix with all entries positive has a simple positive eigenvalue equal to its spectral radius, with an eigenvector whose entries are all positive.",
+  "paper": "Perron and Frobenius meet Carathéodory",
+  "number": "Lemma 1"
+ }
+]

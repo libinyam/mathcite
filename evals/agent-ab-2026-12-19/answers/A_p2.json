@@ -1,0 +1,42 @@
+[
+  {
+    "id": "R3",
+    "proof": "import Mathlib\n\nexample {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]\n    (f : X → Y) (hf : Continuous f) (s : Set X) :\n    Continuous (fun x : s => f x) :=\n  hf.comp continuous_subtype_val",
+    "cited": [
+      {"name": "Continuous.comp", "claim": "If g and f are continuous then g ∘ f is continuous (Continuous g → Continuous f → Continuous (g ∘ f)).", "unsure": false},
+      {"name": "continuous_subtype_val", "claim": "The coercion Subtype.val : {x // p x} → X is continuous for the subspace topology.", "unsure": false}
+    ]
+  },
+  {
+    "id": "R4",
+    "proof": "import Mathlib\n\nexample {R : Type*} [NonUnitalSeminormedRing R] (x y : R) :\n    ‖x * y‖₊ ≤ ‖x‖₊ * ‖y‖₊ :=\n  nnnorm_mul_le x y",
+    "cited": [
+      {"name": "nnnorm_mul_le", "claim": "In a non-unital seminormed ring, ‖a * b‖₊ ≤ ‖a‖₊ * ‖b‖₊ (submultiplicativity of the nonnegative norm). Possibly renamed nnNorm_mul_le if nnnorm was renamed.", "unsure": true},
+      {"name": "norm_mul_le", "claim": "In a non-unital seminormed ring, ‖a * b‖ ≤ ‖a‖ * ‖b‖ (alternative route via NNReal.coe_le_coe).", "unsure": false}
+    ]
+  },
+  {
+    "id": "N3",
+    "proof": "import Mathlib\n\nopen Topology\n\nexample {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]\n    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]\n    {s : Set E} (hs : s ∈ 𝓝 (0 : E)) :\n    IsCompact (WeakDual.polar 𝕜 s) :=\n  WeakDual.isCompact_polar (𝕜 := 𝕜) hs",
+    "cited": [
+      {"name": "WeakDual.isCompact_polar", "claim": "Banach–Alaoglu: for a normed space E over a proper nontrivially normed field 𝕜 and s ∈ 𝓝 0 in E, the polar WeakDual.polar 𝕜 s is compact in the weak-* topology on WeakDual 𝕜 E.", "unsure": false},
+      {"name": "WeakDual.polar", "claim": "The polar of a set s ⊆ E as a subset of WeakDual 𝕜 E: {x' | ∀ z ∈ s, ‖x' z‖ ≤ 1}.", "unsure": false}
+    ]
+  },
+  {
+    "id": "B2",
+    "proof": "import Mathlib\n\nexample {α β : Type*} [TopologicalSpace α] [CompactSpace α]\n    [PseudoMetricSpace β] [CompactSpace β]\n    (A : Set (α →ᵇ β)) (closed : IsClosed A)\n    (H : Equicontinuous ((↑) : A → α → β)) :\n    IsCompact A :=\n  BoundedContinuousFunction.arzela_ascoli₁ A closed H",
+    "cited": [
+      {"name": "BoundedContinuousFunction.arzela_ascoli₁", "claim": "Arzelà–Ascoli, compact codomain version: for α compact and β a compact (pseudo)metric space, a closed equicontinuous set A of bounded continuous functions α →ᵇ β is compact. Equicontinuity hypothesis stated as Equicontinuous ((↑) : A → α → β) in current Mathlib (older versions used an explicit ε-neighbourhood condition).", "unsure": true},
+      {"name": "BoundedContinuousFunction.arzela_ascoli", "claim": "General version: if all f ∈ A take values in a compact set s ⊆ β, A is closed and equicontinuous, then A is compact (in T2 β).", "unsure": false}
+    ]
+  },
+  {
+    "id": "B3",
+    "proof": "import Mathlib\n\nexample {m n K : Type*} [Fintype m] [Fintype n] [Field K]\n    (A : Matrix m n K) : Aᵀ.rank = A.rank :=\n  Matrix.rank_transpose A",
+    "cited": [
+      {"name": "Matrix.rank_transpose", "claim": "For a matrix A : Matrix m n R over a field R (finite index types), Aᵀ.rank = A.rank, i.e. row rank equals column rank.", "unsure": false},
+      {"name": "Matrix.rank", "claim": "The rank of a matrix, defined as the finrank of the range of its linear map mulVecLin.", "unsure": false}
+    ]
+  }
+]

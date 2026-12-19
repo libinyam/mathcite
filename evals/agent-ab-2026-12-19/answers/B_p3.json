@@ -1,0 +1,54 @@
+[
+  {
+    "id": "R5",
+    "searches": 3,
+    "proof": "example {E : Type*} [SeminormedAddGroup E] (a b : E) : nndist a b = ‖a - b‖₊ := by\n  first\n  | exact nndist_eq_nnnorm a b\n  | (apply NNReal.eq\n     rw [coe_nndist, coe_nnnorm]\n     exact dist_eq_norm a b)",
+    "cited": [
+      {"name": "nndist_eq_nnnorm", "claim": "For a b in a seminormed additive group E, nndist a b = ‖a - b‖₊ (additive version of nndist_eq_nnnorm_div). mathcite's check found the current docs print the binder as [SeminormedAddCommGroup E], so the exact typeclass is uncertain.", "unsure": true, "via_mathcite": true},
+      {"name": "nndist_eq_nnnorm_div", "claim": "In a seminormed group, nndist a b = ‖a / b‖₊ (multiplicative form; nndist_eq_nnnorm is its to_additive version).", "unsure": false, "via_mathcite": true},
+      {"name": "dist_eq_norm", "claim": "dist a b = ‖a - b‖ in a seminormed additive group (docs print [SeminormedAddCommGroup E]).", "unsure": true, "via_mathcite": true},
+      {"name": "coe_nndist", "claim": "((nndist x y : ℝ≥0) : ℝ) = dist x y.", "unsure": false, "via_mathcite": false},
+      {"name": "coe_nnnorm", "claim": "((‖a‖₊ : ℝ≥0) : ℝ) = ‖a‖.", "unsure": false, "via_mathcite": false},
+      {"name": "NNReal.eq", "claim": "Two nonnegative reals with equal coercions to ℝ are equal.", "unsure": false, "via_mathcite": false}
+    ]
+  },
+  {
+    "id": "N4",
+    "searches": 2,
+    "proof": "open MeasureTheory Filter in\nexample {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : ℕ → Set α)\n    (hs : ∑' i, μ (s i) ≠ ∞) : μ (limsup s atTop) = 0 :=\n  measure_limsup_atTop_eq_zero hs",
+    "cited": [
+      {"name": "MeasureTheory.measure_limsup_atTop_eq_zero", "claim": "First Borel–Cantelli lemma: for an outer-measure-class μ and s : ℕ → Set α with ∑' i, μ (s i) ≠ ⊤, μ (limsup s atTop) = 0. Source check passed against current Mathlib docs.", "unsure": false, "via_mathcite": true}
+    ]
+  },
+  {
+    "id": "N5",
+    "searches": 3,
+    "proof": "example {ι : Type*} (s : Finset ι) (f g : ι → ℝ) {p q : ℝ} (hpq : p.HolderConjugate q) :\n    ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1 / p) * (∑ i ∈ s, |g i| ^ q) ^ (1 / q) :=\n  Real.inner_le_Lp_mul_Lq s f g hpq",
+    "cited": [
+      {"name": "Real.inner_le_Lp_mul_Lq", "claim": "Hölder for finite sums of reals: for p.HolderConjugate q, ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q). Not returned by mathcite searches (LeanSearch was down); cited from memory.", "unsure": true, "via_mathcite": false},
+      {"name": "NNReal.inner_le_Lp_mul_Lq", "claim": "The same Hölder inequality for NNReal-valued functions, which the Real version is derived from.", "unsure": false, "via_mathcite": true}
+    ]
+  },
+  {
+    "id": "B4",
+    "searches": 4,
+    "proof": "section\nvariable (K V : Type*) [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]\n\n-- finite-dimensional vector spaces are reflexive (instance found by typeclass search)\nnoncomputable def doubleDualEquiv : V ≃ₗ[K] Module.Dual K (Module.Dual K V) :=\n  Module.evalEquiv K V\n\nexample (v : V) : doubleDualEquiv K V v = Module.Dual.eval K V v :=\n  Module.evalEquiv_apply K V v\n\nexample : Function.Bijective (Module.Dual.eval K V) :=\n  Module.bijective_dual_eval K V\n\nexample : Function.Bijective (doubleDualEquiv K V) :=\n  (doubleDualEquiv K V).bijective\nend",
+    "cited": [
+      {"name": "Module.evalEquiv", "claim": "For a reflexive module M over a commutative semiring R, the linear equivalence M ≃ₗ[R] Dual R (Dual R M) given by evaluation. Source check passed.", "unsure": false, "via_mathcite": true},
+      {"name": "Module.evalEquiv_apply", "claim": "Module.evalEquiv R M m = Module.Dual.eval R M m.", "unsure": false, "via_mathcite": true},
+      {"name": "Module.Dual.eval", "claim": "The canonical linear map M →ₗ[R] Dual R (Dual R M), m ↦ (φ ↦ φ m).", "unsure": false, "via_mathcite": true},
+      {"name": "Module.bijective_dual_eval", "claim": "For a reflexive module, Module.Dual.eval R M is bijective. Source check passed.", "unsure": false, "via_mathcite": true},
+      {"name": "Module.IsReflexive", "claim": "Class saying the evaluation map into the double dual is bijective; there is an instance for finite free (in particular finite-dimensional) modules.", "unsure": false, "via_mathcite": true},
+      {"name": "LinearEquiv.bijective", "claim": "A linear equivalence is a bijective function.", "unsure": false, "via_mathcite": false}
+    ]
+  },
+  {
+    "id": "B5",
+    "searches": 2,
+    "proof": "open MeasureTheory Filter in\nexample {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : ℕ → α → ℝ≥0∞)\n    (hf : ∀ n, Measurable (f n)) :\n    ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop :=\n  lintegral_liminf_le hf",
+    "cited": [
+      {"name": "MeasureTheory.lintegral_liminf_le", "claim": "Fatou's lemma: for measurable f i : α → ℝ≥0∞ and a countably generated filter u (e.g. atTop on ℕ), ∫⁻ a, liminf (f · a) u ∂μ ≤ liminf (fun i => ∫⁻ a, f i a ∂μ) u. Current docs state it for a general countably generated filter.", "unsure": false, "via_mathcite": true},
+      {"name": "MeasureTheory.lintegral_liminf_le'", "claim": "Same as lintegral_liminf_le but assuming only AEMeasurable (f n) μ.", "unsure": false, "via_mathcite": true}
+    ]
+  }
+]

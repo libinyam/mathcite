@@ -1,0 +1,5 @@
+- R5: Let E be a seminormed additive group. Prove nndist a b = ‖a - b‖₊ for a b : E.
+- N4: Borel–Cantelli (first lemma): for a measure μ and sets s : ℕ → Set α with ∑ μ (s i) ≠ ∞, prove μ (limsup s atTop) = 0, citing the Mathlib lemma.
+- N5: Hölder's inequality for finite sums of reals: for conjugate exponents p, q (Real.HolderConjugate p q) and f g : ι → ℝ, prove ∑ i ∈ s, f i * g i ≤ (∑ i ∈ s, |f i| ^ p) ^ (1/p) * (∑ i ∈ s, |g i| ^ q) ^ (1/q), citing the Mathlib lemma.
+- B4: For a finite-dimensional vector space V over a field K, give the linear equivalence V ≃ₗ[K] Module.Dual K (Module.Dual K V) (canonical evaluation map) and prove it is bijective, citing Mathlib.
+- B5: Fatou's lemma: for measurable f : ℕ → α → ℝ≥0∞, prove ∫⁻ a, liminf (fun n => f n a) atTop ∂μ ≤ liminf (fun n => ∫⁻ a, f n a ∂μ) atTop, citing Mathlib.
