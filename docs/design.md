@@ -370,7 +370,9 @@ MVP 的完成标准：在 Claude Code 里装上 MCP server，问一句自然语�
 - [x] 基准集第一版约 100 条（分析、线性代数各 50 条；其中 70 条只做过 AI 对抗审核，见 `bench/README.md`）
   - [x] 评测脚本和第一份分数，并据此定了搜索的默认条数（#18、#22；2026-12-12）
 - [x] README、演示动图、安装说明（2026-12-18；用法细节在 `docs/usage.md`，开发说明在 `CONTRIBUTING.md`）
-  - [x] 一行安装：`uvx --from git+https://github.com/libinyam/mathcite python -m mathcite.mcp_server`，仓库根目录带 `.mcp.json`（2026-12-09）。用 `python -m` 而不用 `mathcite-mcp`：Windows 上 uv 和 pip 生成的启动器 `.exe` 都没有签名，开着智能应用控制时会被拦下（本机实测：uv 刚生成的那次被拦下，之后有时又能跑，靠不住）。发 PyPI、登记 MCP Registry、插件清单等决定公开时再做（issue #11）
+  - [x] 一行安装：`uvx --from mathcite python -m mathcite.mcp_server`，仓库根目录带 `.mcp.json`（2026-12-09；2026-12-18 起从 PyPI 装，不再从 GitHub 装：启动从 7–11 秒降到约 1 秒，也不用装 git）。用 `python -m` 而不用 `mathcite-mcp`：Windows 上 uv 和 pip 生成的启动器 `.exe` 都没有签名，开着智能应用控制时会被拦下（本机实测：uv 刚生成的那次被拦下，之后有时又能跑，靠不住）。MCP Registry 的客户端运行的是 `uvx mathcite mcp`，绕不开启动器；2026-12-18 在同一台机器上试了多次都没被拦
+  - [x] v0.1.0 发到 PyPI，登记到 MCP Registry（`io.github.libinyam/mathcite`；2026-12-18）。发布步骤见 `AGENT.md`
+  - [ ] Claude Code / Codex 插件清单，把 skill 一起装上（issue #11）
 - [x] AI 产出的结果：openai/math、anthropics/formal-math、google/gemini-math（本地目录）和 Hexagon，MCP 工具 `search_ai_results`（2026-12-09）
 - [x] 在本机录 Hexagon 的真实 fixture（2026-12-09）
 - [x] 给 agent 的 skill，上游文字标明是引用（#10）；`list_upstreams` 和只问部分上游（#9；2026-12-12）

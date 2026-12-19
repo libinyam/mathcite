@@ -4,17 +4,11 @@
 
 ## 安装
 
-基本步骤见 [README](../README.md#安装)。先在终端跑一次不能省：第一次启动要下载，实测 40 到 80 秒，而 Claude Code 默认只等 30 秒，Codex 只等 10 秒。
-
-**Codex 还要多改一处。** 装好以后每次启动也要 7–11 秒，会超过 10 秒。在 `~/.codex/config.toml` 的 `[mcp_servers.mathcite]` 下面加一行：
-
-```toml
-startup_timeout_sec = 60
-```
+基本步骤见 [README](../README.md#安装)。先在终端跑一次不能省：第一次启动要下载，实测 19 到 28 秒，网速慢会更久，而 Claude Code 默认只等 30 秒，Codex 只等 10 秒。装好以后每次启动约 1 秒。
 
 **skill（可选，推荐）。** 把 [skills/mathcite](../skills/mathcite/SKILL.md) 整个文件夹复制到 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex）。它告诉 agent 什么时候用哪个工具、引用前怎么核对、论坛和 AI 的结果怎么署名。不装也能用，要紧的几条工具描述里都有。
 
-**固定版本（可选）。** 默认每次启动都会用 main 的最新版。想固定，就在地址后面加 `@<commit 或 tag>`，如 `git+https://github.com/libinyam/mathcite@b438cfb`。
+**更新和固定版本。** 默认启动时会向 PyPI 查有没有新版，有就换上。想固定在某一版，就把 `--from mathcite` 写成 `--from mathcite==0.1.0`。想试还没发布的改动，写成 `--from git+https://github.com/libinyam/mathcite`（要装 git，启动也慢一些）。
 
 ## 工具
 
@@ -29,7 +23,7 @@ startup_timeout_sec = 60
 | `get_card` | 取一张卡片的完整 JSON |
 | `list_upstreams` | 每家检索服务覆盖什么、有什么限制、最近通不通 |
 
-命令行也能用，前面都加 `uvx --from git+https://github.com/libinyam/mathcite python -m`：
+命令行也能用，前面都加 `uvx --from mathcite python -m`：
 
 ```bash
 mathcite search "every continuous function on a compact set is uniformly continuous"
@@ -103,7 +97,8 @@ arXiv 要求请求间隔 15 秒，所以连着核对几篇会慢一些。Mathlib
 
 ## 排错
 
-- **显示连接失败：** 先在终端跑一次 [README](../README.md#安装) 里的搜索命令。还不行就把等待时间调长：Claude Code 启动前设环境变量 `MCP_TIMEOUT=60000`（毫秒），Codex 见[上面](#安装)。
+- **显示连接失败：** 先在终端跑一次 [README](../README.md#安装) 里的搜索命令。还不行就把等待时间调长：Claude Code 启动前设环境变量 `MCP_TIMEOUT=60000`（毫秒）；Codex 在 `~/.codex/config.toml` 的 `[mcp_servers.mathcite]` 下面加一行 `startup_timeout_sec = 60`。
+- **连不上 PyPI：** 启动时查不了新版，就会启动失败。装好以后可以在命令的 `uvx` 后面加 `--offline`，不再查新版；想更新时再去掉。
 - **找不到 `uvx`：** 装完 uv 要重开终端和 agent。还找不到就把命令里的 `uvx` 换成完整路径（Windows 用 `where.exe uvx` 查，macOS 和 Linux 用 `which uvx`）。
 - **搜索很慢或少了结果：** 看末尾的 `upstreams:` 一行，多半是某家服务出了故障。
 - **为什么写 `python -m` 而不用 `mathcite-mcp`：** 后者在 Windows 上是没有签名的 `.exe`，开着“智能应用控制”时会被拦下。

@@ -1,6 +1,6 @@
 """The ways to start the server that the README, .mcp.json and the skill give agree with each other.
 
-That the command itself works is checked by hand (uvx from GitHub, cold and warm, 2026-12-09)
+That the command itself works is checked by hand (uvx from PyPI, cold and warm, 2026-12-18)
 and, for the installed package started as `python -m mathcite.mcp_server`, by
 scripts/smoke_wheel.py in CI.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 # `python -m`, not the `mathcite-mcp` launcher: on Windows that is an unsigned .exe, which
 # Smart App Control refuses to run.
-UVX = ["uvx", "--from", "git+https://github.com/libinyam/mathcite", "python", "-m", "mathcite.mcp_server"]
+UVX = ["uvx", "--from", "mathcite", "python", "-m", "mathcite.mcp_server"]
 
 
 def test_mcp_json_starts_the_server_through_uvx():
