@@ -263,9 +263,11 @@ async def run_adapter(
 
     if adapter.local_search is not None:
         try:
-            return done(_read(adapter, adapter.local_search(query), query))
-        except OSError as exc:  # the data file is missing or unreadable
-            return done(_Outcome(state=UpstreamState.error, detail=f"{type(exc).__name__}: {exc}"))
+            response = adapter.local_search(query)
+        except Exception as exc:  # the data file is missing, damaged or in another format
+            detail = f"cannot read its local data ({_problem(exc)})"
+            return done(_Outcome(state=UpstreamState.error, detail=detail))
+        return done(_read(adapter, response, query))
 
     assert adapter.build_request is not None
     request = adapter.build_request(query)
