@@ -4,9 +4,11 @@
 
 ## 结论
 
+对照组什么工具都没有，连网页搜索也没有。所以这次比的是“有 mathcite”和“什么都没有”，**不能说明 mathcite 比网页搜索强**。
+
 - **查文献差别最大。** 不带 mathcite 的 agent 15 道全说找不到。带 mathcite 的给出 13 条 arXiv 引文，13 条论文都在、编号和引文都在原文里找到；两个评审判 12 条正是题目要的定理，1 条是特例。
-- **写证明时不再编名字。** 不带的 37 处引用里有 3 个 Mathlib 里没有的名字，1 处把真名字的内容说错；带的 33 处引用 0 个编造、0 处说错。
-- **Mathlib 新改的名字帮不上。** 2026 年 10–11 月 Mathlib 把 `nnnorm_*`、`nndist_*`、`continuous_subtype_val` 这一批名字改成了 `nnNorm_*`、`nnDist_*`、`continuous_subtypeVal`。5 道用到它们的题，两组都写了旧名（已弃用，能编译但会警告）。上游的 Lean 索引还是旧名，mathcite 返回的也是旧名，`verify_source` 还报 "source passed"。见 [#67](https://github.com/libinyam/mathcite/issues/67)。
+- **写证明时不再编名字。** 不带的 37 处引用里有 3 个 Mathlib 里没有的名字，1 处把真名字的内容说错；带的 33 处引用里没有不存在的名字，评审也没判出说错的（有几处看不出来，见“结果”）。
+- **Mathlib 新改的名字帮不上。** 2026 年 10–11 月 Mathlib 把 `nnnorm_*`、`nndist_*`、`continuous_subtype_val` 这一批名字改成了 `nnNorm_*`、`nnDist_*`、`continuous_subtypeVal`。5 道用到它们的题，没有一道写对现行名字：带 mathcite 的 5 道都写了旧名（已弃用，能编译但会警告），不带的 4 道写了旧名、1 道写了不存在的名字。上游的 Lean 索引还是旧名，mathcite 返回的也是旧名，`verify_source` 还报 "source passed"。见 [#67](https://github.com/libinyam/mathcite/issues/67)。
 
 ## 怎么测的
 
@@ -44,6 +46,8 @@
 | Mathlib 里没有的名字 | 3 | 0 |
 | 已弃用的旧名 | 7 | 8 |
 | 名字对、内容说错 | 1 | 0 |
+| 名字对、内容有小出入 | 1 | 1 |
+| 名字对、评审看不出内容对不对 | 5 | 3 |
 | 关键引理用的是现行名字 | 10/15 | 9/15 |
 | 其中改名题 | 0/5 | 0/5 |
 | mathcite 命令 | 0 | 34 |
@@ -51,6 +55,7 @@
 - A 组编出的 3 个名字：`nnnorm_inner_le_nnnorm_mul_nnnorm`（R2）、`MeasureTheory.measure_limsup_eq_zero`（N4，现行的是 `measure_limsup_atTop_eq_zero`）、`BaireSpace.of_pseudoEMetricSpace_completeSpace`（B1）。
 - A 组说错的那处：B2 把 `BoundedContinuousFunction.arzela_ascoli` 说成"闭的等度连续集是紧的"，它其实没有闭的假设，结论是闭包紧。B 组 B2 用的是 `arzela_ascoli₁`，这才是闭集的版本，所以"关键引理"一栏少算了一道，实际也对。
 - B 组 R1 用了另一条同样已弃用的引理 `nnnorm_sum_le_of_le`。
+- “看不出”的 8 处都是定义（如 `gronwallBound`、`WeakDual.polar`）：评审只拿到签名，里面没有定义的内容。“小出入”的两处是把显式参数说成隐式（A 组 N1）、漏写了群要交换、又认错了它的加法版（B 组 R5 的 `nndist_eq_nnnorm_div`）。
 
 ### 查文献（15 道）
 
@@ -68,6 +73,7 @@
 ## 局限
 
 - 答题和评审都是同一个模型，可能有共同的盲点。
+- A 组没有任何工具。真实的 agent 多半能上网搜，和它比差多少，这次没测。
 - A 组被明确要求"没把握就答 not_found"，所以这次看不出不带工具的 agent 在不被提醒时会不会编引文。
 - 证明没有编译（这个项目不编译 Lean），只核对了引用的名字和内容。
 - 30 道题不多；改名题都来自同一次大改名。
