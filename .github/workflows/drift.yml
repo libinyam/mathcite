@@ -1,8 +1,10 @@
 name: drift
 
 # Has an upstream changed under us? Calls every upstream for real, once a week.
-# A failure here means an upstream moved (new response shape, new limits, down),
-# not that our code broke. Re-record its fixture with
+# A failure here means an upstream moved (new response shape, new limits),
+# not that our code broke. An upstream that is down that day (no answer in time,
+# no connection, a 5xx) skips its test and shows as a warning on the run instead.
+# When a test fails, re-record its fixture with
 #   python -m mathcite record <upstream> happy --query "..."
 # then fix the adapter until `python -m pytest` passes again.
 on:
@@ -20,7 +22,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - name: Live upstream tests
-        run: python -m pytest -m live
+        run: python -m pytest -m live -rs
         env:
           MATHCITE_LIVE: "1"
           STACKEXCHANGE_KEY: ${{ secrets.STACKEXCHANGE_KEY }}
